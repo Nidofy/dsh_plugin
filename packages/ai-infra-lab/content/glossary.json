@@ -1207,5 +1207,37 @@
       "en": "Like checking each sealed item against a packing list."
     },
     "firstLessonId": "G04"
+  },
+  {
+    "term": "Chunked Prefill",
+    "title": {
+      "zh": "分块预填充",
+      "en": "Chunked prefill"
+    },
+    "short": {
+      "zh": "把一份长提示拆成有上限的工作块，与已就绪的解码交错。",
+      "en": "Split a long prompt into bounded chunks interleaved with ready decodes."
+    },
+    "analogy": {
+      "zh": "如同每趟货车给其他请求留座。",
+      "en": "Leave room for other jobs on each trip."
+    },
+    "firstLessonId": "H03"
+  },
+  {
+    "term": "Tensor Stride",
+    "title": {
+      "zh": "张量步幅",
+      "en": "Tensor stride"
+    },
+    "short": {
+      "zh": "沿某根轴前进一步时底层存储跨越的元素个数。",
+      "en": "Number of storage elements crossed when advancing one step along an axis."
+    },
+    "analogy": {
+      "zh": "像换一种索引顺序查看同一批书页。",
+      "en": "Read the same pages through a reordered index."
+    },
+    "firstLessonId": "H04"
   }
 ]

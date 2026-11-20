@@ -65,7 +65,16 @@ export interface SimulatorTargetSpec {
   goalDescription: BilingualText
 }
 
+export interface ProjectFile {name:string;editable:boolean;starter:string;reference:string}
+export interface Incident {
+  severity:'P0'|'P1'
+  symptoms:BilingualText
+  telemetry:{label:BilingualText;value:string;bad?:boolean}[]
+  rootCauseQuiz:QuizSpec
+}
 export interface Exercise {
+  projectFiles?:ProjectFile[]
+  incident?:Incident
   id: string
   lessonId: string
   title: BilingualText
@@ -90,7 +99,7 @@ export interface Exercise {
 
 export interface Lesson {
   id: string
-  stage: 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G'
+  stage: 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H'
   title: BilingualText
   summary: BilingualText
   prerequisites: string[]
@@ -181,7 +190,7 @@ export interface Evidence {
   exerciseId: string
   concept: string
   sweepId?: string
-  kind: 'sweep' | 'reading' | 'quiz' | 'estimate' | 'simulation' | 'implementation' | 'explanation'
+  kind: 'diagnosis' | 'sweep' | 'reading' | 'quiz' | 'estimate' | 'simulation' | 'implementation' | 'explanation'
   dataSource?: DataSourceKind
   source: 'program' | 'learner'
   help: HelpLevel

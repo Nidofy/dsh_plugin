@@ -4,6 +4,7 @@ import { access, mkdir, readdir, rmdir, writeFile } from 'node:fs/promises'
 import { availableParallelism } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { canonicalProject, validateProject } from './projects.ts'
 import type { EnvironmentStatus, Exercise, ResourceProfile, RunEvent, RunRecord } from './types.ts'
 
 const runtimeDir = fileURLToPath(new URL('../runtime', import.meta.url))
@@ -343,7 +344,15 @@ export class LocalDockerCpuRunner implements RunnerBackend {
       await rmdir(dir).catch(() => {})
       throw Error('运行归档已满，请先导出并清理旧记录 / Run archive full')
     }
-    await writeFile(join(dir, 'submission.py'), r.code)
+    if(exercise.projectFiles) {
+      validateProject(exercise.projectFiles)
+      const submitted=JSON.parse(canonicalProject(exercise,r.code)) as Record<string,string>
+      const projectRoot=join(dir,'project')
+      await mkdir(projectRoot,{recursive:true})
+      for(const f of exercise.projectFiles) await writeFile(join(projectRoot,f.name),f.editable?submitted[f.name]!:f.starter)
+      const caller=exercise.projectFiles.find(f=>!f.editable)!
+      await writeFile(join(dir,'submission.py'),'from '+caller.name.slice(0,-3)+' import *\n')
+    } else await writeFile(join(dir, 'submission.py'), r.code)
     await writeFile(join(dir, 'snapshot.json'), JSON.stringify(r))
 
     const exe = await resolveDockerExecutable()

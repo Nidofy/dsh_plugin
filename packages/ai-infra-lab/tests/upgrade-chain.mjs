@@ -15,7 +15,7 @@ let original, runId, archivedSweep
 try {
   for (const [version,revision,contentVersion = version] of [
     ['0.1.0','145f85e'], ['0.2.0','58492c3'], ['0.3.0','3d0f63b'],
-    ['0.4.0','e689c13'], ['0.5.0','f88bad2'], ['0.6.0','31d3a4b'], ['0.6.1','47dd1c6','0.6.0'], ['0.7.0','93ca5df'], ['0.8.0',null],
+    ['0.4.0','e689c13'], ['0.5.0','f88bad2'], ['0.6.0','31d3a4b'], ['0.6.1','47dd1c6','0.6.0'], ['0.7.0','93ca5df'], ['0.8.0','9fff27f'], ['0.9.0',null],
   ]) {
     let Engine=Candidate
     if (revision) {
@@ -63,6 +63,15 @@ try {
         const bytes=points.map(r=>r.events.find(e=>e.name==='hbm_reads_bytes' && e.step==='tiled_matmul_step').value)
         assert.equal(bytes[0],4*bytes[1])
         archivedSweep=engine.experiments.conclude(sweep.id,sweep.revision,'The wider tile reduced HBM reads by four.','Traffic model, not device wall time.')
+        original=snapshot(engine)
+      }
+      if (version==='0.9.0') {
+        const ex=engine.exercise('H01-code')
+        assert.equal(engine.answer(ex.id,ex.incident.rootCauseQuiz.correctOptionId).status,'passed')
+        engine.saveDraft(ex.id,ex.reference,0)
+        const fixed=await engine.waitRun((await engine.start(ex.id,ex.reference)).id)
+        assert.equal(fixed.check_status,'passed')
+        assert.deepEqual(JSON.parse(fixed.code),JSON.parse(ex.reference))
         original=snapshot(engine)
       }
       if (archivedSweep) assert.deepEqual(engine.store.sweep(archivedSweep.id),archivedSweep)

@@ -1,7 +1,7 @@
 {
   "id": "ai-infra-lab",
-  "version": "0.8.0",
-  "stage": "G",
+  "version": "0.9.0",
+  "stage": "H",
   "glossary": [],
   "lessons": [
     {
@@ -5550,6 +5550,688 @@
               "title": {
                 "zh": "分开检查计算与通信",
                 "en": "Separate compute and communication outliers"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H01",
+      "stage": "H",
+      "title": {
+        "zh": "第 3 步出现 NaN 的训练事故",
+        "en": "Training diverges at step three"
+      },
+      "prerequisites": [
+        "C03",
+        "C04"
+      ],
+      "objectives": [
+        {
+          "zh": "安全处理完全被遮挡的查询",
+          "en": "Handle a fully masked query safely"
+        },
+        {
+          "zh": "验证跳步确实保护主权重",
+          "en": "Verify that a skipped update protects master weights"
+        }
+      ],
+      "exercises": [
+        {
+          "id": "H01-code",
+          "lessonId": "H01",
+          "title": {
+            "zh": "修复掩码与跳步两个模块",
+            "en": "Repair masking and skipped updates"
+          },
+          "kind": "code",
+          "dataSource": "cpu_measured",
+          "prompt": {
+            "zh": "根据遥测选择根因，再修复注意力与 AMP 更新。只读训练驱动会注入一次溢出并检查整个八步轨迹。",
+            "en": "Diagnose the telemetry, then repair attention and AMP updates. The read-only driver injects an overflow and checks the eight-step trajectory."
+          },
+          "starter": "{\"amp_step.py\":\"import torch\\n\\ndef amp_step(master, scaled_grad, scale, lr):\\n    # 输入 · FP32 主权重、已缩放梯度及两个标量 scale、lr。\\n    # Input · FP32 master weight, scaled gradient and scalar scale and lr.\\n    # 边界 · 出现 Inf 或 NaN 时不更新权重，scale 最小为一。\\n    # Edge · On Inf or NaN skip the update and clamp scale at one.\\n    # 思路 · 有限性检查必须位于写权重之前，否则跳步已经太晚。\\n    # Guide · Test finiteness before the weight update so skipping still protects the state.\\n    finite = bool(torch.isfinite(scaled_grad).all())\\n    if not finite:\\n        scale = max(1.,scale/2)\\n    return master-lr*scaled_grad.float()/scale, scale, not finite\\n\",\"attention.py\":\"import torch\\n\\ndef safe_masked_softmax(scores, mask):\\n    # 输入 · scores[R,K] 为 FP16，mask 同形且为布尔值。\\n    # Input · scores[R,K] is FP16 and mask is boolean with the same shape.\\n    # 边界 · 一行完全被遮挡时，返回同形全零。\\n    # Edge · An entirely masked row must return zeros of the same shape.\\n    # 思路 · 对至少有一项可见的行在 FP32 里做减最大值归一化。\\n    # Guide · Normalize nonempty rows in FP32 after subtracting their maxima.\\n    floor = torch.tensor(-1e9,dtype=scores.dtype)\\n    return torch.softmax(scores.masked_fill(~mask,floor),-1)\\n\"}",
+          "reference": "{\"amp_step.py\":\"import torch\\n\\ndef amp_step(master, scaled_grad, scale, lr):\\n    if not torch.isfinite(scaled_grad).all():\\n        return master.clone(), max(1.,scale/2), True\\n    return master-lr*scaled_grad.float()/scale, scale, False\\n\",\"attention.py\":\"import torch\\n\\ndef safe_masked_softmax(scores, mask):\\n    values = scores.float().masked_fill(~mask,-float(\\\"inf\\\"))\\n    valid = mask.any(dim=-1)\\n    out = torch.zeros_like(values)\\n    out[valid] = torch.softmax(values[valid],dim=-1)\\n    return out.to(scores.dtype)\\n\"}",
+          "concepts": [
+            "loss-scaling",
+            "online-softmax"
+          ],
+          "testVersion": "1",
+          "commonErrors": [
+            {
+              "zh": "降低学习率不会把已经写入的 NaN 恢复为有限数。",
+              "en": "A smaller learning rate cannot turn an already stored NaN back into a finite weight."
+            },
+            {
+              "zh": "对所有元素都为负无穷的行减最大值会得到未定义结果。",
+              "en": "Subtracting the maximum of an all-negative-infinity row is undefined."
+            }
+          ],
+          "hints": [
+            {
+              "zh": "观察哪个值最早失去有限性，再跟踪第一次权重写入。",
+              "en": "Find the first nonfinite value, then follow the first weight write after it."
+            },
+            {
+              "zh": "分开测试仍有可见键的行、完全不可见的行和非有限梯度。",
+              "en": "Test a partially visible row, an entirely masked row and a nonfinite gradient separately."
+            },
+            {
+              "zh": "全遮挡行定义概率全零；缩小 scale 的步骤必须保存原主权重。",
+              "en": "Define an all-masked row as zero probability. A scale reduction must preserve the old master weight."
+            },
+            {
+              "zh": "先用 any 筛出有效行单独 softmax。有限性检测若失败就直接返回旧权重和新比例。",
+              "en": "Select valid rows with any before softmax. On a failed finiteness check, return the original weight and reduced scale immediately."
+            }
+          ],
+          "runtimeKey": "h01-nan-incident-v1",
+          "resourceProfile": "scalar-cpu",
+          "incident": {
+            "severity": "P0",
+            "symptoms": {
+              "zh": "FP16 训练第三步出现非有限 loss。减小学习率后再跑，主权重仍然损坏。",
+              "en": "The third FP16 step produces a nonfinite loss. Reducing the learning rate leaves the master weight corrupted."
+            },
+            "telemetry": [
+              {
+                "label": {
+                  "zh": "非有限行",
+                  "en": "Nonfinite rows"
+                },
+                "value": "1 / 3",
+                "bad": true
+              },
+              {
+                "label": {
+                  "zh": "首次异常步",
+                  "en": "First bad step"
+                },
+                "value": "3",
+                "bad": true
+              },
+              {
+                "label": {
+                  "zh": "主权重精度",
+                  "en": "Master dtype"
+                },
+                "value": "FP32",
+                "bad": false
+              }
+            ],
+            "rootCauseQuiz": {
+              "options": [
+                {
+                  "id": "lr",
+                  "label": {
+                    "zh": "学习率过高是两个症状的唯一原因。",
+                    "en": "Both symptoms are solely due to the learning rate."
+                  }
+                },
+                {
+                  "id": "mask-skip",
+                  "label": {
+                    "zh": "全掩码行归一化无定义，非有限步又写入了主权重。",
+                    "en": "An all-masked row is undefined, and the nonfinite update still writes the master weight."
+                  }
+                },
+                {
+                  "id": "width",
+                  "label": {
+                    "zh": "批量太小导致内存池无法分配。",
+                    "en": "The batch is too small for the memory allocator."
+                  }
+                }
+              ],
+              "correctOptionId": "mask-skip"
+            }
+          },
+          "projectFiles": [
+            {
+              "name": "attention.py",
+              "editable": true,
+              "starter": "import torch\n\ndef safe_masked_softmax(scores, mask):\n    # 输入 · scores[R,K] 为 FP16，mask 同形且为布尔值。\n    # Input · scores[R,K] is FP16 and mask is boolean with the same shape.\n    # 边界 · 一行完全被遮挡时，返回同形全零。\n    # Edge · An entirely masked row must return zeros of the same shape.\n    # 思路 · 对至少有一项可见的行在 FP32 里做减最大值归一化。\n    # Guide · Normalize nonempty rows in FP32 after subtracting their maxima.\n    floor = torch.tensor(-1e9,dtype=scores.dtype)\n    return torch.softmax(scores.masked_fill(~mask,floor),-1)\n",
+              "reference": "import torch\n\ndef safe_masked_softmax(scores, mask):\n    values = scores.float().masked_fill(~mask,-float(\"inf\"))\n    valid = mask.any(dim=-1)\n    out = torch.zeros_like(values)\n    out[valid] = torch.softmax(values[valid],dim=-1)\n    return out.to(scores.dtype)\n"
+            },
+            {
+              "name": "amp_step.py",
+              "editable": true,
+              "starter": "import torch\n\ndef amp_step(master, scaled_grad, scale, lr):\n    # 输入 · FP32 主权重、已缩放梯度及两个标量 scale、lr。\n    # Input · FP32 master weight, scaled gradient and scalar scale and lr.\n    # 边界 · 出现 Inf 或 NaN 时不更新权重，scale 最小为一。\n    # Edge · On Inf or NaN skip the update and clamp scale at one.\n    # 思路 · 有限性检查必须位于写权重之前，否则跳步已经太晚。\n    # Guide · Test finiteness before the weight update so skipping still protects the state.\n    finite = bool(torch.isfinite(scaled_grad).all())\n    if not finite:\n        scale = max(1.,scale/2)\n    return master-lr*scaled_grad.float()/scale, scale, not finite\n",
+              "reference": "import torch\n\ndef amp_step(master, scaled_grad, scale, lr):\n    if not torch.isfinite(scaled_grad).all():\n        return master.clone(), max(1.,scale/2), True\n    return master-lr*scaled_grad.float()/scale, scale, False\n"
+            },
+            {
+              "name": "model_harness.py",
+              "editable": false,
+              "starter": "\"\"\"只读八步训练轨迹 / Read-only eight-step training trace.\"\"\"\nimport torch\nfrom attention import safe_masked_softmax\nfrom amp_step import amp_step\n\ndef train_trace():\n    weight=torch.tensor([2.],dtype=torch.float32)\n    logits=torch.tensor([[1.,2.],[0.,0.]],dtype=torch.float16)\n    mask=torch.tensor([[True,True],[False,False]])\n    feature=safe_masked_softmax(logits,mask).float().sum()\n    scale=32.\n    losses,scales,skips=[],[],[]\n    for i in range(8):\n        gradient=2*weight*feature*scale\n        if i==2: gradient.fill_(float(\"inf\"))\n        weight,scale,skipped=amp_step(weight,gradient,scale,.1)\n        if skipped: skips.append(i)\n        loss=float((weight*feature).square().sum())\n        if not torch.isfinite(torch.tensor(loss)): return {\"finite\":False}\n        losses.append(loss)\n        scales.append(scale)\n    return {\"finite\":True,\"loss\":losses,\"scales\":scales,\"skipped\":skips}\n",
+              "reference": "\"\"\"只读八步训练轨迹 / Read-only eight-step training trace.\"\"\"\nimport torch\nfrom attention import safe_masked_softmax\nfrom amp_step import amp_step\n\ndef train_trace():\n    weight=torch.tensor([2.],dtype=torch.float32)\n    logits=torch.tensor([[1.,2.],[0.,0.]],dtype=torch.float16)\n    mask=torch.tensor([[True,True],[False,False]])\n    feature=safe_masked_softmax(logits,mask).float().sum()\n    scale=32.\n    losses,scales,skips=[],[],[]\n    for i in range(8):\n        gradient=2*weight*feature*scale\n        if i==2: gradient.fill_(float(\"inf\"))\n        weight,scale,skipped=amp_step(weight,gradient,scale,.1)\n        if skipped: skips.append(i)\n        loss=float((weight*feature).square().sum())\n        if not torch.isfinite(torch.tensor(loss)): return {\"finite\":False}\n        losses.append(loss)\n        scales.append(scale)\n    return {\"finite\":True,\"loss\":losses,\"scales\":scales,\"skipped\":skips}\n"
+            }
+          ],
+          "steps": [
+            {
+              "name": "safe_masked_softmax",
+              "title": {
+                "zh": "对可见键归一化",
+                "en": "Normalize visible keys"
+              }
+            },
+            {
+              "name": "amp_step",
+              "title": {
+                "zh": "阻止非有限值污染主权重",
+                "en": "Keep nonfinite values out of master weights"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H02",
+      "stage": "H",
+      "title": {
+        "zh": "四卡验证停顿与梯度错位",
+        "en": "Four-rank validation stalls and misaligned gradients"
+      },
+      "prerequisites": [
+        "D03",
+        "D04",
+        "G02"
+      ],
+      "objectives": [
+        {
+          "zh": "让空分片仍参与汇总",
+          "en": "Keep empty shards in the reduction"
+        },
+        {
+          "zh": "用固定参数名恢复梯度桶对应关系",
+          "en": "Recover bucket identity from stable parameter names"
+        }
+      ],
+      "exercises": [
+        {
+          "id": "H02-code",
+          "lessonId": "H02",
+          "title": {
+            "zh": "修复四进程验证归约与梯度桶",
+            "en": "Repair four-process validation and gradient buckets"
+          },
+          "kind": "code",
+          "dataSource": "cpu_measured",
+          "prompt": {
+            "zh": "阅读集群驱动，定位有样本但权重分歧与没有样本时卡死的共同通信契约。修复两个模块并对照每个 rank 的结果。",
+            "en": "Read the cluster driver and diagnose both the silent weight divergence and the stall. Repair both modules and compare every rank with the expected model."
+          },
+          "starter": "{\"ddp_sync.py\":\"import torch\\nimport torch.distributed as dist\\n\\ndef sync_named_grads(grads):\\n    # 输入 · 字典把参数名映射为同形 FP32 张量，四卡插入顺序不同。\\n    # Input · A dictionary maps names to FP32 tensors; insertion order differs by rank.\\n    # 边界 · 不同参数可能恰好同形，不能用长度识别层。\\n    # Edge · Distinct parameters can have equal shapes, so lengths cannot identify layers.\\n    # 思路 · 共同排序后整桶求和再除以进程数，按原尺寸恢复。\\n    # Guide · Sort identically, sum the flat buffer, divide by world size and restore each shape.\\n    names = list(grads)\\n    flat = torch.cat([grads[name].reshape(-1) for name in names])\\n    dist.all_reduce(flat)\\n    flat /= dist.get_world_size()\\n    parts = flat.split([grads[name].numel() for name in names])\\n    return {name: part.reshape_as(grads[name]) for name, part in zip(names, parts)}\\n\",\"sharded_eval.py\":\"import torch\\nimport torch.distributed as dist\\n\\ndef eval_total(values):\\n    # 输入 · 本地一维浮点分数张量可能长度为零。\\n    # Input · The local score tensor is one-dimensional and may be empty.\\n    # 边界 · 空输入仍要用相同形状和次序发起集合操作。\\n    # Edge · An empty input still calls the collective with the same shape and order.\\n    # 思路 · 二元统计量等于本地求和与样本数，逐列求和。\\n    # Guide · Pack the local sum and count and reduce them column by column.\\n    if values.numel() == 0:\\n        return [0., 0.]\\n    stats = torch.tensor([values.sum().item(), values.numel()], dtype=torch.float32)\\n    dist.all_reduce(stats)\\n    return stats.tolist()\\n\"}",
+          "reference": "{\"ddp_sync.py\":\"import torch\\nimport torch.distributed as dist\\n\\ndef sync_named_grads(grads):\\n    names = sorted(grads)\\n    flat = torch.cat([grads[name].reshape(-1) for name in names])\\n    dist.all_reduce(flat)\\n    flat /= dist.get_world_size()\\n    parts = flat.split([grads[name].numel() for name in names])\\n    return {name: part.reshape_as(grads[name]) for name, part in zip(names, parts)}\\n\",\"sharded_eval.py\":\"import torch\\nimport torch.distributed as dist\\n\\ndef eval_total(values):\\n    stats = torch.tensor([values.sum().item(), values.numel()], dtype=torch.float32)\\n    dist.all_reduce(stats)\\n    return stats.tolist()\\n\"}",
+          "concepts": [
+            "All-Reduce",
+            "Gradient Bucket"
+          ],
+          "testVersion": "1",
+          "commonErrors": [
+            {
+              "zh": "把零样本误当作退出通信组的许可",
+              "en": "Treating an empty shard as permission to leave the collective"
+            },
+            {
+              "zh": "只比较桶长度而忽略参数名",
+              "en": "Comparing bucket lengths while ignoring parameter identity"
+            }
+          ],
+          "hints": [
+            {
+              "zh": "在四列纸上写下各 rank 的调用序列，再给每个桶槽位贴上参数名。",
+              "en": "Write one call sequence per rank and label every bucket slot with a parameter name."
+            },
+            {
+              "zh": "贡献可以为零，进程却仍要发起相同原语；键相同的字典也可能有不同的遍历顺序。",
+              "en": "A contribution can be zero while participation stays mandatory. Equal dictionaries may iterate in different orders."
+            },
+            {
+              "zh": "每次汇总发送 [本地和, 本地计数]；按参数名排序，把平均后的扁平桶按原尺寸切开。",
+              "en": "Reduce [local sum, local count] each time. Sort names, average the flat buffer, then split it by original sizes."
+            },
+            {
+              "zh": "先手算空进程的两个零，再给 a、b 不同的哨兵值。四份输出都应等于按名字计算的全局平均。",
+              "en": "Work through the empty rank’s pair of zeros. Give a and b different sentinel gradients and compare all four outputs with per-name means."
+            }
+          ],
+          "runtimeKey": "h02-deadlock-incident-v1",
+          "resourceProfile": "distributed-gloo",
+          "incident": {
+            "severity": "P0",
+            "symptoms": {
+              "zh": "四个进程都活着。三个验证样本时最后一个集合操作未返回；数据够分时任务完成，两个同形状参数却学到了彼此的更新。",
+              "en": "Four processes are alive. With three validation samples the last collective never finishes. A larger batch completes, yet two equal-shaped parameters learn each other’s updates."
+            },
+            "telemetry": [
+              {
+                "label": {
+                  "zh": "参与最后一次归约的进程",
+                  "en": "Ranks in the last reduction"
+                },
+                "value": "3 / 4",
+                "bad": true
+              },
+              {
+                "label": {
+                  "zh": "同一桶首槽中的名字",
+                  "en": "Names in the first bucket slot"
+                },
+                "value": "a / b",
+                "bad": true
+              },
+              {
+                "label": {
+                  "zh": "通信组进程数",
+                  "en": "Process group size"
+                },
+                "value": "4",
+                "bad": false
+              }
+            ],
+            "rootCauseQuiz": {
+              "options": [
+                {
+                  "id": "order",
+                  "label": {
+                    "zh": "空分片跳过归约，梯度桶的槽位又取决于本地顺序",
+                    "en": "Empty shards skip the reduction and bucket slots depend on local order"
+                  }
+                },
+                {
+                  "id": "network",
+                  "label": {
+                    "zh": "网络带宽不足使空张量丢失",
+                    "en": "Insufficient link bandwidth drops empty tensors"
+                  }
+                },
+                {
+                  "id": "lr",
+                  "label": {
+                    "zh": "步长过大会使某次通信调用消失",
+                    "en": "A large learning rate removes a collective call"
+                  }
+                }
+              ],
+              "correctOptionId": "order"
+            }
+          },
+          "projectFiles": [
+            {
+              "name": "ddp_sync.py",
+              "editable": true,
+              "starter": "import torch\nimport torch.distributed as dist\n\ndef sync_named_grads(grads):\n    # 输入 · 字典把参数名映射为同形 FP32 张量，四卡插入顺序不同。\n    # Input · A dictionary maps names to FP32 tensors; insertion order differs by rank.\n    # 边界 · 不同参数可能恰好同形，不能用长度识别层。\n    # Edge · Distinct parameters can have equal shapes, so lengths cannot identify layers.\n    # 思路 · 共同排序后整桶求和再除以进程数，按原尺寸恢复。\n    # Guide · Sort identically, sum the flat buffer, divide by world size and restore each shape.\n    names = list(grads)\n    flat = torch.cat([grads[name].reshape(-1) for name in names])\n    dist.all_reduce(flat)\n    flat /= dist.get_world_size()\n    parts = flat.split([grads[name].numel() for name in names])\n    return {name: part.reshape_as(grads[name]) for name, part in zip(names, parts)}\n",
+              "reference": "import torch\nimport torch.distributed as dist\n\ndef sync_named_grads(grads):\n    names = sorted(grads)\n    flat = torch.cat([grads[name].reshape(-1) for name in names])\n    dist.all_reduce(flat)\n    flat /= dist.get_world_size()\n    parts = flat.split([grads[name].numel() for name in names])\n    return {name: part.reshape_as(grads[name]) for name, part in zip(names, parts)}\n"
+            },
+            {
+              "name": "sharded_eval.py",
+              "editable": true,
+              "starter": "import torch\nimport torch.distributed as dist\n\ndef eval_total(values):\n    # 输入 · 本地一维浮点分数张量可能长度为零。\n    # Input · The local score tensor is one-dimensional and may be empty.\n    # 边界 · 空输入仍要用相同形状和次序发起集合操作。\n    # Edge · An empty input still calls the collective with the same shape and order.\n    # 思路 · 二元统计量等于本地求和与样本数，逐列求和。\n    # Guide · Pack the local sum and count and reduce them column by column.\n    if values.numel() == 0:\n        return [0., 0.]\n    stats = torch.tensor([values.sum().item(), values.numel()], dtype=torch.float32)\n    dist.all_reduce(stats)\n    return stats.tolist()\n",
+              "reference": "import torch\nimport torch.distributed as dist\n\ndef eval_total(values):\n    stats = torch.tensor([values.sum().item(), values.numel()], dtype=torch.float32)\n    dist.all_reduce(stats)\n    return stats.tolist()\n"
+            },
+            {
+              "name": "cluster_driver.py",
+              "editable": false,
+              "starter": "\"\"\"四个进程各自导入相同调用方。 / Each of four ranks imports this caller.\"\"\"\nfrom ddp_sync import sync_named_grads\nfrom sharded_eval import eval_total\n",
+              "reference": "\"\"\"四个进程各自导入相同调用方。 / Each of four ranks imports this caller.\"\"\"\nfrom ddp_sync import sync_named_grads\nfrom sharded_eval import eval_total\n"
+            }
+          ],
+          "steps": [
+            {
+              "name": "sync_named_grads",
+              "title": {
+                "zh": "给同名梯度固定桶槽位",
+                "en": "Align same-named gradients in the bucket"
+              }
+            },
+            {
+              "name": "eval_total",
+              "title": {
+                "zh": "汇总空分片与非空分片",
+                "en": "Reduce empty and populated validation shards"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H03",
+      "stage": "H",
+      "title": {
+        "zh": "短对话排队与前缀页泄漏",
+        "en": "Short chats behind long prompts and leaking prefix pages"
+      },
+      "prerequisites": [
+        "E02",
+        "G01"
+      ],
+      "objectives": [
+        {
+          "zh": "用短请求尾延迟衡量分块预填充",
+          "en": "Measure chunked prefill with short-request tail latency"
+        },
+        {
+          "zh": "核对取消后的页引用与空闲表",
+          "en": "Reconcile page references and free lists after cancellation"
+        }
+      ],
+      "exercises": [
+        {
+          "id": "H03-code",
+          "lessonId": "H03",
+          "title": {
+            "zh": "修复队头阻塞与超时页泄漏",
+            "en": "Fix head-of-line blocking and cancellation leaks"
+          },
+          "kind": "code",
+          "dataSource": "cpu_measured",
+          "prompt": {
+            "zh": "在两个模块中分别修复调度与资源回收。交付证据包含同一到达轨迹下短请求的首字 P95、最大预填充分块，以及共享者退出后的全部物理页。",
+            "en": "Repair scheduling and reclamation in their respective modules. Collect short-request P95 time to first token and maximum prefill chunk on the same arrival trace, then account for every physical page as sharers leave."
+          },
+          "starter": "{\"chunked_scheduler.py\":\"def schedule_tick(requests, budget, max_prefill_chunk):\\n    # 输入 · 每个请求有 id、剩余 prefill/decode。返回 (id,阶段,token数) 列表。\\n    # Input · Each request has an id and remaining prefill/decode. Return (id, phase, token count) actions.\\n    # 边界 · 单拍不能超预算，未读完提示的请求不能开始解码。\\n    # Edge · A tick cannot exceed budget or decode an unfinished prompt.\\n    # 思路 · 先排就绪解码，再给未完成提示逐个分配有限块。\\n    # Guide · Schedule ready decodes first, then assign one bounded chunk per unfinished prompt.\\n    actions = []\\n    for req in requests:\\n        phase = \\\"prefill\\\" if req[\\\"prefill\\\"] else \\\"decode\\\"\\n        n = min(budget, req[\\\"prefill\\\"] if phase == \\\"prefill\\\" else 1)\\n        if n:\\n            actions.append((req[\\\"id\\\"], phase, n))\\n            budget -= n\\n    return actions\\n\",\"paged_cache.py\":\"def abort_request(pool, name):\\n    # 输入 · pool 含 refs 数组、free 列表和按请求名索引的 pages。\\n    # Input · The pool holds a refs array, free list and per-request pages.\\n    # 边界 · 重复取消要幂等，仍在共享的页不能重复进入空闲池。\\n    # Edge · Repeated cancellation is idempotent and shared pages must stay allocated.\\n    # 思路 · 遍历移除的页表，ref 减到零才归还页号。\\n    # Guide · Walk the removed page list and append an id only when its count falls to zero.\\n    pool[\\\"pages\\\"].pop(name, None)\\n\"}",
+          "reference": "{\"chunked_scheduler.py\":\"def schedule_tick(requests, budget, max_prefill_chunk):\\n    actions = []\\n    for req in requests:\\n        if budget and not req[\\\"prefill\\\"] and req[\\\"decode\\\"]:\\n            actions.append((req[\\\"id\\\"], \\\"decode\\\", 1))\\n            budget -= 1\\n    for req in requests:\\n        amount = min(req[\\\"prefill\\\"], max_prefill_chunk, budget)\\n        if amount:\\n            actions.append((req[\\\"id\\\"], \\\"prefill\\\", amount))\\n            budget -= amount\\n    return actions\\n\",\"paged_cache.py\":\"def abort_request(pool, name):\\n    for page in pool[\\\"pages\\\"].pop(name, []):\\n        pool[\\\"refs\\\"][page] -= 1\\n        if pool[\\\"refs\\\"][page] == 0:\\n            pool[\\\"free\\\"].append(page)\\n\"}",
+          "concepts": [
+            "Chunked Prefill",
+            "Prefix Sharing"
+          ],
+          "testVersion": "1",
+          "commonErrors": [
+            {
+              "zh": "请求退出就回收仍被别人引用的物理页",
+              "en": "Freeing a physical page while another request still owns it"
+            },
+            {
+              "zh": "只看平均吞吐，漏掉短请求尾延迟",
+              "en": "Inspecting average throughput while missing short-request tail delay"
+            }
+          ],
+          "hints": [
+            {
+              "zh": "把每个请求拆成读提示词和逐字生成两栏，另列一张逻辑页到物理页的对应表。",
+              "en": "Separate prompt ingestion from token generation and draw a second table mapping logical pages to physical pages."
+            },
+            {
+              "zh": "一拍可服务多个请求。比较新到短提示背后的剩余长前缀，并数一数被取消者持有几张共享票。",
+              "en": "Several requests can share a tick. Inspect the long prefix ahead of a short prompt and count the ownership tickets held by a cancelled request."
+            },
+            {
+              "zh": "优先给已就绪解码者各一个 token，再用 min(余量, 分块上限, 剩余提示) 分配；每释放一票把计数减一。",
+              "en": "Give ready decodes one token each, then cap prefill by remaining budget, chunk limit and prompt. Subtract one reference per released ownership ticket."
+            },
+            {
+              "zh": "用两个请求共享页 0 再分别取消；二次取消应无动作。对相同到达序列计算两种策略的首个解码拍。",
+              "en": "Let two requests share page zero and cancel each in turn. A repeated abort is a no-op. Compare first decode ticks for identical arrivals."
+            }
+          ],
+          "runtimeKey": "h03-serving-incident-v1",
+          "resourceProfile": "scalar-cpu",
+          "incident": {
+            "severity": "P0",
+            "symptoms": {
+              "zh": "首字高峰与 2048-token 文档同时出现，短对话延迟涨至平日的十五倍；请求已清空，服务仍报告 KV 页耗尽。",
+              "en": "First-token spikes coincide with 2,048-token documents and short chats wait fifteen times longer. Even with an empty request table the service runs out of KV pages."
+            },
+            "telemetry": [
+              {
+                "label": {
+                  "zh": "短请求首字延迟",
+                  "en": "Short-chat first-token latency"
+                },
+                "value": "15×",
+                "bad": true
+              },
+              {
+                "label": {
+                  "zh": "空载时可用页",
+                  "en": "Free pages after idle"
+                },
+                "value": "0 / 64",
+                "bad": true
+              },
+              {
+                "label": {
+                  "zh": "单拍 token 预算",
+                  "en": "Token budget per tick"
+                },
+                "value": "32",
+                "bad": false
+              }
+            ],
+            "rootCauseQuiz": {
+              "options": [
+                {
+                  "id": "leak",
+                  "label": {
+                    "zh": "长提示独占预算，取消分支又遗漏共享页减引用",
+                    "en": "Long prefills monopolize the budget and cancellation misses shared-page decrements"
+                  }
+                },
+                {
+                  "id": "clock",
+                  "label": {
+                    "zh": "提高时钟即可恢复空闲页",
+                    "en": "Increasing clock speed replenishes the page pool"
+                  }
+                },
+                {
+                  "id": "rate",
+                  "label": {
+                    "zh": "调大输出长度上限即可降低首字延迟",
+                    "en": "Increasing the output limit reduces first-token delay"
+                  }
+                }
+              ],
+              "correctOptionId": "leak"
+            }
+          },
+          "projectFiles": [
+            {
+              "name": "paged_cache.py",
+              "editable": true,
+              "starter": "def abort_request(pool, name):\n    # 输入 · pool 含 refs 数组、free 列表和按请求名索引的 pages。\n    # Input · The pool holds a refs array, free list and per-request pages.\n    # 边界 · 重复取消要幂等，仍在共享的页不能重复进入空闲池。\n    # Edge · Repeated cancellation is idempotent and shared pages must stay allocated.\n    # 思路 · 遍历移除的页表，ref 减到零才归还页号。\n    # Guide · Walk the removed page list and append an id only when its count falls to zero.\n    pool[\"pages\"].pop(name, None)\n",
+              "reference": "def abort_request(pool, name):\n    for page in pool[\"pages\"].pop(name, []):\n        pool[\"refs\"][page] -= 1\n        if pool[\"refs\"][page] == 0:\n            pool[\"free\"].append(page)\n"
+            },
+            {
+              "name": "chunked_scheduler.py",
+              "editable": true,
+              "starter": "def schedule_tick(requests, budget, max_prefill_chunk):\n    # 输入 · 每个请求有 id、剩余 prefill/decode。返回 (id,阶段,token数) 列表。\n    # Input · Each request has an id and remaining prefill/decode. Return (id, phase, token count) actions.\n    # 边界 · 单拍不能超预算，未读完提示的请求不能开始解码。\n    # Edge · A tick cannot exceed budget or decode an unfinished prompt.\n    # 思路 · 先排就绪解码，再给未完成提示逐个分配有限块。\n    # Guide · Schedule ready decodes first, then assign one bounded chunk per unfinished prompt.\n    actions = []\n    for req in requests:\n        phase = \"prefill\" if req[\"prefill\"] else \"decode\"\n        n = min(budget, req[\"prefill\"] if phase == \"prefill\" else 1)\n        if n:\n            actions.append((req[\"id\"], phase, n))\n            budget -= n\n    return actions\n",
+              "reference": "def schedule_tick(requests, budget, max_prefill_chunk):\n    actions = []\n    for req in requests:\n        if budget and not req[\"prefill\"] and req[\"decode\"]:\n            actions.append((req[\"id\"], \"decode\", 1))\n            budget -= 1\n    for req in requests:\n        amount = min(req[\"prefill\"], max_prefill_chunk, budget)\n        if amount:\n            actions.append((req[\"id\"], \"prefill\", amount))\n            budget -= amount\n    return actions\n"
+            },
+            {
+              "name": "workload_trace.py",
+              "editable": false,
+              "starter": "\"\"\"相同轨迹、完整工作量、离散拍。 / Identical arrivals, complete work, discrete ticks.\"\"\"\nfrom paged_cache import abort_request\nfrom chunked_scheduler import schedule_tick\n\ndef _fifo(rows, budget, limit):\n    actions = []\n    for row in rows:\n        phase = \"prefill\" if row[\"prefill\"] else \"decode\"\n        n = min(row[\"prefill\"] if phase == \"prefill\" else 1, budget)\n        if n:\n            actions.append((row[\"id\"], phase, n))\n            budget -= n\n    return actions\n\ndef _simulate(trace, budget, chunk, schedule):\n    active, first, largest = {}, {}, 0\n    for tick in range(600):\n        for name, arrival, prompt, decode in trace:\n            if arrival == tick:\n                active[name] = dict(id=name, arrival=arrival, prefill=prompt, decode=decode)\n        remaining, seen = budget, set()\n        for name, phase, n in schedule([dict(r) for r in active.values()], budget, chunk):\n            if name not in active or name in seen or type(n) is not int or not 0 < n <= remaining:\n                return {\"valid\":False}\n            row = active[name]\n            if phase not in (\"decode\",\"prefill\") or n > row[phase] or (phase == \"decode\" and (row[\"prefill\"] or n != 1)):\n                return {\"valid\":False}\n            if phase == \"decode\":\n                first.setdefault(name, tick-row[\"arrival\"]+1)\n            else:\n                largest = max(largest,n)\n            row[phase] -= n\n            remaining -= n\n            seen.add(name)\n            if not row[\"prefill\"] and not row[\"decode\"]:\n                del active[name]\n        if not active and len(first)==len(trace):\n            return {\"valid\":True,\"complete\":True,\"max_chunk\":largest,\"short\":[first[n] for n,_,_,_ in trace if n != \"long\"]}\n    return {\"valid\":True,\"complete\":False}\n\ndef replay(trace, budget, chunk):\n    actual = _simulate(trace, budget, chunk, schedule_tick)\n    actual[\"fifo_short\"] = _simulate(trace, budget, chunk, _fifo)[\"short\"]\n    return actual\n",
+              "reference": "\"\"\"相同轨迹、完整工作量、离散拍。 / Identical arrivals, complete work, discrete ticks.\"\"\"\nfrom paged_cache import abort_request\nfrom chunked_scheduler import schedule_tick\n\ndef _fifo(rows, budget, limit):\n    actions = []\n    for row in rows:\n        phase = \"prefill\" if row[\"prefill\"] else \"decode\"\n        n = min(row[\"prefill\"] if phase == \"prefill\" else 1, budget)\n        if n:\n            actions.append((row[\"id\"], phase, n))\n            budget -= n\n    return actions\n\ndef _simulate(trace, budget, chunk, schedule):\n    active, first, largest = {}, {}, 0\n    for tick in range(600):\n        for name, arrival, prompt, decode in trace:\n            if arrival == tick:\n                active[name] = dict(id=name, arrival=arrival, prefill=prompt, decode=decode)\n        remaining, seen = budget, set()\n        for name, phase, n in schedule([dict(r) for r in active.values()], budget, chunk):\n            if name not in active or name in seen or type(n) is not int or not 0 < n <= remaining:\n                return {\"valid\":False}\n            row = active[name]\n            if phase not in (\"decode\",\"prefill\") or n > row[phase] or (phase == \"decode\" and (row[\"prefill\"] or n != 1)):\n                return {\"valid\":False}\n            if phase == \"decode\":\n                first.setdefault(name, tick-row[\"arrival\"]+1)\n            else:\n                largest = max(largest,n)\n            row[phase] -= n\n            remaining -= n\n            seen.add(name)\n            if not row[\"prefill\"] and not row[\"decode\"]:\n                del active[name]\n        if not active and len(first)==len(trace):\n            return {\"valid\":True,\"complete\":True,\"max_chunk\":largest,\"short\":[first[n] for n,_,_,_ in trace if n != \"long\"]}\n    return {\"valid\":True,\"complete\":False}\n\ndef replay(trace, budget, chunk):\n    actual = _simulate(trace, budget, chunk, schedule_tick)\n    actual[\"fifo_short\"] = _simulate(trace, budget, chunk, _fifo)[\"short\"]\n    return actual\n"
+            }
+          ],
+          "steps": [
+            {
+              "name": "abort_request",
+              "title": {
+                "zh": "归还取消者的每张页票",
+                "en": "Release every page ticket owned by a cancelled request"
+              }
+            },
+            {
+              "name": "schedule_tick",
+              "title": {
+                "zh": "交错预填充与逐字解码",
+                "en": "Interleave bounded prefill with decoding"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H04",
+      "stage": "H",
+      "title": {
+        "zh": "解码循环中的隐式整段拷贝",
+        "en": "Hidden full-history copies in a decode loop"
+      },
+      "prerequisites": [
+        "A05",
+        "F02",
+        "F03"
+      ],
+      "objectives": [
+        {
+          "zh": "让缓存追加的搬运随长度线性增长",
+          "en": "Keep cache assembly traffic linear in sequence length"
+        },
+        {
+          "zh": "在转置视图上广播偶奇旋转",
+          "en": "Broadcast paired rotations over a transposed view"
+        }
+      ],
+      "exercises": [
+        {
+          "id": "H04-code",
+          "lessonId": "H04",
+          "title": {
+            "zh": "修复缓存拼接与旋转预处理",
+            "en": "Repair cache assembly and rotary preprocessing"
+          },
+          "kind": "code",
+          "dataSource": "cpu_measured",
+          "prompt": {
+            "zh": "保持调用方给定的形状与旋转数值，优化两个热点。提交两种长度下的分配趋势与重复采样中位数，核对是否只是把拷贝移到另一行。",
+            "en": "Preserve the caller’s shapes and rotation values while repairing both hotspots. Inspect allocations at two lengths and repeated timing medians to check whether the copy merely moved elsewhere."
+          },
+          "starter": "{\"kv_assembler.py\":\"import torch\\n\\ndef assemble_kv(chunks):\\n    # 输入 · 非空列表含同类型 [B,1,D] 张量，返回 [B,S,D]。\\n    # Input · A nonempty list contains same-dtype [B,1,D] tensors; return [B,S,D].\\n    # 边界 · 保留设备、类型和位置顺序，只有一个词也要正确。\\n    # Edge · Preserve device, dtype and order, including a one-token sequence.\\n    # 思路 · 预留最终缓冲，每个新片段只占其对应列。\\n    # Guide · Reserve the final allocation and put each fragment in its own column.\\n    history = chunks[0]\\n    for token in chunks[1:]:\\n        history = torch.cat((history,token), dim=1)\\n    return history\\n\",\"rope_layout.py\":\"import torch\\n\\ndef apply_rope(x, cos, sin):\\n    # 输入 · x 为 [B,H,S,D] 转置视图，相位为 [S,D/2]。\\n    # Input · x is a transposed [B,H,S,D] view; phases have shape [S,D/2].\\n    # 边界 · 偶奇切片共同依赖旧值，不能先覆写输入。\\n    # Edge · Both outputs need the original pair. Avoid overwriting input early.\\n    # 思路 · 偶支乘余弦减奇支乘正弦，奇支用相反的交叉项相加。\\n    # Guide · Even output is even times cosine minus odd times sine; the odd branch adds the cross term.\\n    out = torch.empty_like(x)\\n    for index in range(x.shape[2]):\\n        row = x.contiguous()[:,:,index,:]\\n        a,b = row[...,::2],row[...,1::2]\\n        out[:,:,index,::2] = a*cos[index] - b*sin[index]\\n        out[:,:,index,1::2] = a*sin[index] + b*cos[index]\\n    return out\\n\"}",
+          "reference": "{\"kv_assembler.py\":\"import torch\\n\\ndef assemble_kv(chunks):\\n    first = chunks[0]\\n    out = first.new_empty((first.shape[0],len(chunks),first.shape[2]))\\n    torch.cat(chunks, dim=1, out=out)\\n    return out\\n\",\"rope_layout.py\":\"import torch\\n\\ndef apply_rope(x, cos, sin):\\n    even, odd = x[..., ::2], x[..., 1::2]\\n    out = torch.empty_like(x)\\n    out[..., ::2] = even*cos - odd*sin\\n    out[..., 1::2] = even*sin + odd*cos\\n    return out\\n\"}",
+          "concepts": [
+            "Memory Traffic",
+            "Tensor Stride"
+          ],
+          "testVersion": "1",
+          "commonErrors": [
+            {
+              "zh": "把转置视图误当作已经复制的数据",
+              "en": "Assuming a transposed view has already copied its data"
+            },
+            {
+              "zh": "用末次分配量代替累计分配量",
+              "en": "Reporting the last allocation instead of cumulative allocations"
+            }
+          ],
+          "hints": [
+            {
+              "zh": "给每个分配标注它涵盖的序列范围，特别留意循环内不断增长的张量。",
+              "en": "Label each allocation with the sequence range it covers, especially tensors growing inside the loop."
+            },
+            {
+              "zh": "转置可以只改步幅，随后要求连续才会搬整个底层张量。检查该要求被执行多少次。",
+              "en": "A transpose can change strides alone. Demanding a contiguous result can copy the whole tensor; count how often it happens."
+            },
+            {
+              "zh": "按最终形状预留空间，再对新切片写入。旋转的偶奇两支允许把位置相位同时广播给所有头。",
+              "en": "Reserve the final shape and write arriving slices. Broadcast position phases across heads for both even and odd rotation branches."
+            },
+            {
+              "zh": "核对每个输出元素后把长度翻倍，同时读分配字节与五次中位耗时；避免用一个偏快样本推断加速。",
+              "en": "Check every output, double the length, then inspect allocated bytes and five-sample median time together rather than relying on one fast sample."
+            }
+          ],
+          "runtimeKey": "h04-perf-incident-v1",
+          "resourceProfile": "scalar-cpu",
+          "incident": {
+            "severity": "P1",
+            "symptoms": {
+              "zh": "计算单元多数时间空闲。拼接历史与旋转预处理占去解码步八成时间，观测吞吐只有理论内存带宽的百分之五。",
+              "en": "Compute units are mostly idle. History assembly and rotary preprocessing take eighty percent of decode time, with effective throughput at five percent of nominal memory bandwidth."
+            },
+            "telemetry": [
+              {
+                "label": {
+                  "zh": "准备算子占比",
+                  "en": "Preparation share"
+                },
+                "value": "80%",
+                "bad": true
+              },
+              {
+                "label": {
+                  "zh": "有效带宽占比",
+                  "en": "Effective bandwidth"
+                },
+                "value": "5%",
+                "bad": true
+              },
+              {
+                "label": {
+                  "zh": "允许的输出绝对误差",
+                  "en": "Allowed absolute error"
+                },
+                "value": "< 1e-6",
+                "bad": false
+              }
+            ],
+            "rootCauseQuiz": {
+              "options": [
+                {
+                  "id": "copy",
+                  "label": {
+                    "zh": "重复拼接旧历史并在逐位置循环中重复物化转置视图",
+                    "en": "Concatenation recopies history and a position loop repeatedly materializes the transposed view"
+                  }
+                },
+                {
+                  "id": "shape",
+                  "label": {
+                    "zh": "批大小过小导致结果轴顺序错误",
+                    "en": "A small batch rearranges the output axes"
+                  }
+                },
+                {
+                  "id": "phase",
+                  "label": {
+                    "zh": "相位表使用弧度造成带宽损失",
+                    "en": "A phase table in radians reduces memory bandwidth"
+                  }
+                }
+              ],
+              "correctOptionId": "copy"
+            }
+          },
+          "projectFiles": [
+            {
+              "name": "kv_assembler.py",
+              "editable": true,
+              "starter": "import torch\n\ndef assemble_kv(chunks):\n    # 输入 · 非空列表含同类型 [B,1,D] 张量，返回 [B,S,D]。\n    # Input · A nonempty list contains same-dtype [B,1,D] tensors; return [B,S,D].\n    # 边界 · 保留设备、类型和位置顺序，只有一个词也要正确。\n    # Edge · Preserve device, dtype and order, including a one-token sequence.\n    # 思路 · 预留最终缓冲，每个新片段只占其对应列。\n    # Guide · Reserve the final allocation and put each fragment in its own column.\n    history = chunks[0]\n    for token in chunks[1:]:\n        history = torch.cat((history,token), dim=1)\n    return history\n",
+              "reference": "import torch\n\ndef assemble_kv(chunks):\n    first = chunks[0]\n    out = first.new_empty((first.shape[0],len(chunks),first.shape[2]))\n    torch.cat(chunks, dim=1, out=out)\n    return out\n"
+            },
+            {
+              "name": "rope_layout.py",
+              "editable": true,
+              "starter": "import torch\n\ndef apply_rope(x, cos, sin):\n    # 输入 · x 为 [B,H,S,D] 转置视图，相位为 [S,D/2]。\n    # Input · x is a transposed [B,H,S,D] view; phases have shape [S,D/2].\n    # 边界 · 偶奇切片共同依赖旧值，不能先覆写输入。\n    # Edge · Both outputs need the original pair. Avoid overwriting input early.\n    # 思路 · 偶支乘余弦减奇支乘正弦，奇支用相反的交叉项相加。\n    # Guide · Even output is even times cosine minus odd times sine; the odd branch adds the cross term.\n    out = torch.empty_like(x)\n    for index in range(x.shape[2]):\n        row = x.contiguous()[:,:,index,:]\n        a,b = row[...,::2],row[...,1::2]\n        out[:,:,index,::2] = a*cos[index] - b*sin[index]\n        out[:,:,index,1::2] = a*sin[index] + b*cos[index]\n    return out\n",
+              "reference": "import torch\n\ndef apply_rope(x, cos, sin):\n    even, odd = x[..., ::2], x[..., 1::2]\n    out = torch.empty_like(x)\n    out[..., ::2] = even*cos - odd*sin\n    out[..., 1::2] = even*sin + odd*cos\n    return out\n"
+            },
+            {
+              "name": "bench_harness.py",
+              "editable": false,
+              "starter": "\"\"\"固定输入和慢速对照。 / Fixed inputs and independent slow baselines.\"\"\"\nimport torch\nfrom kv_assembler import assemble_kv\nfrom rope_layout import apply_rope\n\ndef _copy_history(chunks):\n    result = chunks[0]\n    for part in chunks[1:]:\n        result = torch.cat((result,part),dim=1)\n    return result\n\ndef _copy_rows(x,cos,sin):\n    out = torch.empty_like(x)\n    for i in range(x.shape[2]):\n        row = x.contiguous()[:,:,i,:]\n        a,b = row[...,::2],row[...,1::2]\n        out[:,:,i,::2] = a*cos[i]-b*sin[i]\n        out[:,:,i,1::2] = a*sin[i]+b*cos[i]\n    return out\n\ndef fixture(step,n):\n    gen = torch.Generator().manual_seed(107)\n    if step==\"assemble_kv\":\n        return ([torch.randn(4,1,192,generator=gen) for _ in range(n)],),_copy_history\n    x = torch.randn(2,n,4,32,generator=gen).transpose(1,2)\n    phase = torch.randn(n,16,generator=gen)\n    return (x,phase.cos(),phase.sin()),_copy_rows\n",
+              "reference": "\"\"\"固定输入和慢速对照。 / Fixed inputs and independent slow baselines.\"\"\"\nimport torch\nfrom kv_assembler import assemble_kv\nfrom rope_layout import apply_rope\n\ndef _copy_history(chunks):\n    result = chunks[0]\n    for part in chunks[1:]:\n        result = torch.cat((result,part),dim=1)\n    return result\n\ndef _copy_rows(x,cos,sin):\n    out = torch.empty_like(x)\n    for i in range(x.shape[2]):\n        row = x.contiguous()[:,:,i,:]\n        a,b = row[...,::2],row[...,1::2]\n        out[:,:,i,::2] = a*cos[i]-b*sin[i]\n        out[:,:,i,1::2] = a*sin[i]+b*cos[i]\n    return out\n\ndef fixture(step,n):\n    gen = torch.Generator().manual_seed(107)\n    if step==\"assemble_kv\":\n        return ([torch.randn(4,1,192,generator=gen) for _ in range(n)],),_copy_history\n    x = torch.randn(2,n,4,32,generator=gen).transpose(1,2)\n    phase = torch.randn(n,16,generator=gen)\n    return (x,phase.cos(),phase.sin()),_copy_rows\n"
+            }
+          ],
+          "steps": [
+            {
+              "name": "assemble_kv",
+              "title": {
+                "zh": "将每份缓存片段写一次",
+                "en": "Write each cache fragment once"
+              }
+            },
+            {
+              "name": "apply_rope",
+              "title": {
+                "zh": "沿非连续视图广播相位",
+                "en": "Broadcast phases over a noncontiguous view"
               }
             }
           ]

@@ -56,8 +56,12 @@ def _worker(rank, size, port, origin, states, hold, pipe, submission, step, case
                 setattr(dist, name, monitored(name, original))
                 scope.callback(setattr, dist, name, original)
             states[rank] = OPS.index("compute")
-            fn = getattr(_load_submission(submission), step)
-            if step in ("ep_all_to_all_exchange", "causal_ring_attention"):
+            module = _load_submission(submission)
+            fn = getattr(module, step)
+            if step in ("sync_named_grads", "eval_total"):
+                from infra_sim.stage_h import rank_step
+                result = rank_step(module,step,case,rank,tensor)
+            elif step in ("ep_all_to_all_exchange", "causal_ring_attention"):
                 from infra_sim.stage_g import rank_step
                 result = rank_step(fn,step,case,rank,tensor)
             elif step == "ring_all_gather":

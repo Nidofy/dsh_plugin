@@ -23,6 +23,8 @@ import { DataSourceBadge } from './DataSourceBadge.tsx'
 import { DecodeTimingChart } from './DecodeTimingChart.tsx'
 import { RankTimelineChart } from './RankTimelineChart.tsx'
 import { TrafficComparisonChart } from './TrafficComparisonChart.tsx'
+import { IncidentWarRoom } from './IncidentWarRoom.tsx'
+import { MultiFileEditor } from './MultiFileEditor.tsx'
 import { SweepPanel } from './SweepPanel.tsx'
 import { sweepAxes } from '../sweep-axes.ts'
 import { RunComparison } from './RunComparison.tsx'
@@ -157,6 +159,7 @@ export function ActivityView({
       ? workspace.exercise
       : (lesson.exercises.find((e) => e.id === activeExerciseId) ?? lesson.exercises[0])
 
+  const diagnosed=!exercise?.incident || !!workspace?.answers.some(a=>a.attemptId===workspace.attemptId && a.status==='passed')
   const [selectedQuizOption, setSelectedQuizOption] = useState<string>('')
   const [estimateInput, setEstimateInput] = useState<string>('')
   const [explanationInput, setExplanationInput] = useState<string>('')
@@ -264,7 +267,7 @@ export function ActivityView({
     prediction.trim().length === 0
 
   const unlockedHints = new Set(workspace?.hints ?? [])
-  const fixedWorldSize=['G02-code','G03-code'].includes(exercise.id)
+  const fixedWorldSize=['G02-code','G03-code','H02-code'].includes(exercise.id)
   const effectiveRanks=fixedWorldSize?4:worldSize
   const startCurrentRun = () => onStartRun(exercise.resourceProfile === 'distributed-gloo' ? {world_size:effectiveRanks} : {})
 
@@ -449,7 +452,8 @@ export function ActivityView({
               {(fixedWorldSize?[4]:[2,3,4]).map(n=><option key={n} value={n}>{n}</option>)}
             </select>
           </label>}
-          <CodeEditor
+          {exercise.incident && <IncidentWarRoom key={exercise.id} incident={exercise.incident} locale={locale} solved={diagnosed} incorrect={!!workspace?.answers.some(a=>a.attemptId===workspace.attemptId && a.status==='failed')} onDiagnose={onSubmitAnswer}/>}
+          {exercise.projectFiles ? <MultiFileEditor key={exercise.id} exercise={exercise} locale={locale} label={exercise.id} value={code} onChange={onCodeChange} onSelection={onCodeSelection} readOnly={isRunning||!diagnosed} onRun={()=>{if(diagnosed&&!isRunning&&!busy)startCurrentRun()}}/> : <CodeEditor
             value={code}
             label={tr(locale, '实验代码编辑器', 'Exercise Python Editor')}
             readOnly={isRunning}
@@ -460,7 +464,7 @@ export function ActivityView({
                 startCurrentRun()
               }
             }}
-          />
+          />}
 
           {environment && !environment.available && (
             <p className="ail-inline-warn">
@@ -486,7 +490,7 @@ export function ActivityView({
             <button
               type="button"
               className="ail-btn ail-btn-primary"
-              disabled={busy || isRunning || predictionMissing}
+              disabled={busy || isRunning || predictionMissing || !diagnosed}
               onClick={startCurrentRun}
             >
               {isRunning

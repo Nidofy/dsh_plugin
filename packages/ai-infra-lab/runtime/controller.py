@@ -65,6 +65,16 @@ def stage_files():
             else:
                 raise FileNotFoundError(f"Missing learner submission at {src_submission}")
             os.chmod(dst_submission, 0o444)
+            project = "/work/project"
+            if os.path.isdir(project):
+                import re
+                for entry in os.scandir(project):
+                    if not re.fullmatch(r"[a-z][a-z0-9_]{0,28}\.py",entry.name) or not entry.is_file(follow_symlinks=False):
+                        raise ValueError("无效工程文件 / Invalid project file")
+                    target=os.path.join(directory,entry.name)
+                    with open(entry.path,"rb") as src, open(target,"xb") as dest:
+                        shutil.copyfileobj(src,dest)
+                    os.chmod(target,0o444)
             os.chmod(directory, 0o555)
 
             staged_dir = directory

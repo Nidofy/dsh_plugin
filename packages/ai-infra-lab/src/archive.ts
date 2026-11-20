@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { validateRunEvent } from './runner.ts'
+import { canonicalProject } from './projects.ts'
 import { checkedSweep } from './sweeps.ts'
 import type { Store } from './store.ts'
 import type { AnswerRecord, Catalog, Evidence, Exercise, RunEvent, RunRecord } from './types.ts'
@@ -42,6 +43,7 @@ function checkRun(v: unknown, exercises: Map<string,Exercise>, version: string):
   const ex = exercises.get(r.exerciseId)
   requireField(ex?.kind==='code' && released(r.contentVersion,ex.lessonId,version) && r.testVersion===ex.testVersion,'run.exercise')
   requireField(string(r.code,100000) && createHash('sha256').update(r.code).digest('hex')===r.codeHash,'run.codeHash')
+  if(ex.projectFiles) requireField(canonicalProject(ex,r.code)===r.code,'project snapshot')
   requireField(r.dataSource===ex.dataSource && r.resourceProfile===(ex.resourceProfile??'scalar-cpu'),'run.profile')
   requireField(oneOf(r.run_status,['completed','failed','cancelled','timed_out','interrupted']) && r.cleanupPending===undefined,'run.lifecycle')
   requireField(oneOf(r.check_status,['not_run','passed','failed','inconclusive','not_applicable']) &&
@@ -132,10 +134,12 @@ export function importArchive(raw: string, catalog: Catalog, store: Store) {
       unique(a.id)
       onlyFields(a,'id exerciseId attemptId runId text status diagnostic contentVersion testVersion at')
       const ex=exercises.get(a.exerciseId)
-      requireField(ex && ex.kind!=='code' && released(a.contentVersion,ex.lessonId,version) && a.testVersion===ex.testVersion &&
+      requireField(ex && (ex.kind!=='code' || ex.incident) && released(a.contentVersion,ex.lessonId,version) && a.testVersion===ex.testVersion &&
         string(a.attemptId,120) && a.attemptId && string(a.text,16000) && bilingual(a.diagnostic) && stamp(a.at) &&
         oneOf(a.status,ex.kind==='explanation'?['inconclusive']:['passed','failed']),'answer')
       requireField(a.runId===undefined || (id(a.runId) && currentRuns.get(a.runId)?.exerciseId===ex.id),'answer.runId')
+      if(ex.incident) requireField(ex.incident.rootCauseQuiz.options.some(o=>o.id===a.text) &&
+        a.status===(a.text===ex.incident.rootCauseQuiz.correctOptionId?'passed':'failed'),'incident diagnosis')
       const answer=a as unknown as ArchivedAnswer
       const old=currentAnswers.get(a.id)
       requireField(!old || isDeepStrictEqual(old,answer),'conflicting answer id')
@@ -153,7 +157,13 @@ export function importArchive(raw: string, catalog: Catalog, store: Store) {
       requireField(ex && released(ev.contentVersion,ex.lessonId,version) && stamp(ev.at) && oneOf(ev.help,helpLevels) &&
         string(ev.attemptId,120) && ev.attemptId,'evidence')
       if (ev.kind !== 'sweep') requireField(ev.sweepId===undefined,'unexpected sweep binding')
-      if (ev.kind==='sweep') {
+      if (ev.kind==='diagnosis') {
+        const answer=id(ev.answerId)?currentAnswers.get(ev.answerId):undefined
+        requireField(ex.incident && answer?.exerciseId===ex.id && answer.attemptId===ev.attemptId &&
+          answer.contentVersion===ev.contentVersion && answer.status===ev.result && ev.source==='program' &&
+          ex.concepts.includes(String(ev.concept)) && ev.testVersion===ex.testVersion && ev.dataSource===ex.dataSource &&
+          ev.runId===undefined,'diagnosis evidence')
+      } else if (ev.kind==='sweep') {
         const s = typeof ev.sweepId==='string' ? currentSweeps.get(ev.sweepId) : undefined
         requireField(s?.conclusion && s.exerciseId===ex.id && s.contentVersion===ev.contentVersion &&
           ev.kind==='sweep' && ev.concept===s.paramName && ev.result==='recorded' && ev.source==='learner' &&

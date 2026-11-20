@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
+import { canonicalProject } from './projects.ts'
 import { importArchive } from './archive.ts'
 import { loadCatalog } from './catalog.ts'
 import { evaluateEstimate } from './estimator.ts'
@@ -33,6 +34,8 @@ function sanitizeExerciseForClient(ex: Exercise): Exercise {
   return {
     ...ex,
     reference: '',
+    projectFiles:ex.projectFiles?.map(f=>({...f,reference:''})),
+    incident:ex.incident ? {...ex.incident,rootCauseQuiz:{...ex.incident.rootCauseQuiz,correctOptionId:''}} : undefined,
     hints: [],
     quiz: ex.quiz ? { options: ex.quiz.options, correctOptionId: '' } : undefined,
   }
@@ -211,8 +214,17 @@ export class Engine {
     })
   }
 
+  private requireDiagnosis(ex:Exercise) {
+    if (!ex.incident) return
+    const attempt=this.store.get('attempt:'+ex.id,'initial')
+    if (!this.store.history<AnswerRecord>(ex.id,'answer').some(a=>a.attemptId===attempt && a.status==='passed'))
+      throw Error('请先完成本次尝试的根因诊断 / Diagnose the root cause for this attempt first')
+  }
+
   saveDraft(id: string, code: string, revision: number): number {
-    this.exercise(id)
+    const ex=this.exercise(id)
+    this.requireDiagnosis(ex)
+    code=canonicalProject(ex,code)
     this.assertText(code)
     if (!Number.isSafeInteger(revision) || revision < 0) throw Error('Invalid draft revision')
     return this.store.saveDraft(id, code, revision)
@@ -332,6 +344,10 @@ export class Engine {
         throw Error('请先填写你的运行前预测，再点击运行 / Enter your prediction before running')
       }
     }
+    if (exercise.incident) {
+      code=canonicalProject(exercise,code)
+      this.requireDiagnosis(exercise)
+    }
     const cleanConfig: Record<string, number> = {}
     for (const [k, v] of Object.entries(config)) {
       if (!/^[a-zA-Z0-9_]{1,40}$/.test(k) || typeof v !== 'number' || !Number.isFinite(v)) {
@@ -344,7 +360,7 @@ export class Engine {
         ![2, 3, 4].includes(cleanConfig.world_size!))) {
       throw Error('Gloo 实验只接受 2、3 或 4 个进程 / Gloo labs accept 2, 3 or 4 ranks')
     }
-    if (['G02-code','G03-code'].includes(id) && cleanConfig.world_size!==undefined && cleanConfig.world_size!==4) {
+    if (['G02-code','G03-code','H02-code'].includes(id) && cleanConfig.world_size!==undefined && cleanConfig.world_size!==4) {
       throw Error('本题需要四个进程 / This exercise requires four ranks')
     }
     const help = this.store.help(id)
@@ -437,7 +453,16 @@ export class Engine {
     let evidenceKind: Evidence['kind'] = 'explanation'
     let source: 'program' | 'learner' = 'learner'
 
-    if (exercise.kind === 'estimate' && exercise.estimate) {
+    if (exercise.incident) {
+      if(runId!==undefined)throw Error('诊断属于本次尝试 / Diagnosis belongs to the current attempt')
+      const quiz=exercise.incident.rootCauseQuiz
+      if(!quiz.options.some(o=>o.id===trimmed))throw Error('请选择一个诊断选项 / Choose a diagnosis option')
+      status=trimmed===quiz.correctOptionId?'passed':'failed'
+      evidenceKind='diagnosis'
+      source='program'
+      diagnostic=status==='passed'?{zh:'诊断正确，可以修复模块并验证。',en:'Correct diagnosis. Repair the modules and verify the fix.'}:
+        {zh:'请重新对照遥测与两个故障症状。',en:'Revisit the telemetry and both reported symptoms.'}
+    } else if (exercise.kind === 'estimate' && exercise.estimate) {
       const evaluated = evaluateEstimate(trimmed, exercise.estimate)
       status = evaluated.status
       diagnostic = evaluated.diagnostic
@@ -593,6 +618,10 @@ export class Engine {
     if (idx < 0) throw Error(`提示级别无效 / Invalid hint level: ${level}`)
     this.store.record(id, 'hint', level)
     if (level === 'answer' && exercise.kind === 'code') {
+      if (exercise.projectFiles) {
+        const files=exercise.projectFiles.filter(f=>f.editable).map(f=>f.name+'\n```python\n'+f.reference+'\n```').join('\n\n')
+        return {zh:'分文件参考实现\n'+files,en:'Reference modules\n'+files}
+      }
       return {
         zh: `参考实现：\n\`\`\`python\n${exercise.reference}\n\`\`\``,
         en: `Reference implementation:\n\`\`\`python\n${exercise.reference}\n\`\`\``,

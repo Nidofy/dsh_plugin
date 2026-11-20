@@ -21,6 +21,7 @@ try {
   console.log(`Testing ${codeExercises.length} cumulative code exercises in real Docker containers...`)
 
   for (const ex of codeExercises) {
+    if(ex.incident) assert.equal(engine.answer(ex.id,ex.incident.rootCauseQuiz.correctOptionId).status,'passed')
     // 1. Reference solution must pass every check
     const refStart = await engine.start(
       ex.id,

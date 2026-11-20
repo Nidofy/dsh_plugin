@@ -1,3 +1,4 @@
+import { canonicalProject, validateProject } from './projects.ts'
 import { readFile } from 'node:fs/promises'
 import type { BilingualText, Catalog, GlossaryEntry } from './types.ts'
 
@@ -82,6 +83,15 @@ export function validateCatalog(c: Catalog): void {
         throw Error(`Exercise ${ex.id} must provide at least 2 bilingual commonErrors`)
       }
       if (ex.kind === 'code') {
+        if(ex.projectFiles || ex.incident) {
+          if(!ex.projectFiles || !ex.incident || !isBilingual(ex.incident.symptoms) || !ex.incident.telemetry.every(t=>isBilingual(t.label)) ||
+            !ex.incident.rootCauseQuiz.options.some(o=>o.id===ex.incident!.rootCauseQuiz.correctOptionId)) throw Error('故障工单字段不完整 / Incomplete incident contract')
+          validateProject(ex.projectFiles)
+          for(const key of ['starter','reference'] as const) {
+            const value=JSON.stringify(Object.fromEntries(ex.projectFiles.filter(f=>f.editable).map(f=>[f.name,f[key]])))
+            if(canonicalProject(ex,value)!==ex[key]) throw Error('工程快照不一致 / Inconsistent project snapshot')
+          }
+        }
         if (!ex.runtimeKey || !ex.starter.trim() || !ex.reference.trim()) {
           throw Error(`Code exercise ${ex.id} requires runtimeKey, starter, and reference`)
         }

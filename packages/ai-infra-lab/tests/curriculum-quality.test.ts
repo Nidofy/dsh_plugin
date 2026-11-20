@@ -10,7 +10,7 @@ const headings = {
 }
 
 it('checks five ordered sections, a real diagram or table, prediction, takeaways and substantive prose in both languages', () => {
-  assert.equal(catalog.lessons.length, 34)
+  assert.equal(catalog.lessons.length, 38)
   for (const lesson of catalog.lessons) for (const locale of locales) {
     const body = lesson.body[locale]
     const label = lesson.id + '/' + locale
@@ -40,7 +40,7 @@ function overlap(a: string, b: string): number {
 
 it('rejects repeated levels and more than 70 percent overlap with the question for every exercise', () => {
   const all = catalog.lessons.flatMap(lesson => lesson.exercises)
-  assert.equal(all.length, 73)
+  assert.equal(all.length, 77)
   for (const ex of all) for (const locale of locales) {
     assert.equal(ex.hints.length, 4, ex.id)
     const previous = [ex.prompt[locale]]
@@ -55,17 +55,19 @@ it('rejects repeated levels and more than 70 percent overlap with the question f
 
 it('checks each compiler and earlier microsteps for an unchanged signature and bilingual input, boundary and recurrence scaffolding', () => {
   const labs = catalog.lessons.filter(l => l.stage !== 'A').flatMap(l => l.exercises.filter(e => e.kind === 'code'))
-  assert.equal(labs.length, 22)
+  assert.equal(labs.length, 26)
   let total = 0
   for (const ex of labs) {
     const signatures = (code: string) => [...code.matchAll(/^def (\w+\([^\n]*\)):/gm)].map(m => m[1])
-    assert.deepEqual(signatures(ex.starter), signatures(ex.reference), ex.id)
-    for (const section of ex.starter.split(/^def /m).slice(1)) {
+    for (const file of ex.projectFiles?.filter(f=>f.editable) ?? [ex]) {
+      assert.deepEqual(signatures(file.starter), signatures(file.reference), ex.id)
+      for (const section of file.starter.split(/^def /m).slice(1)) {
       total++
       for (const label of ['输入','边界','思路','Input','Edge','Guide']) {
         assert.ok(section.includes('# '+label+' · '), ex.id+' '+label)
       }
+      }
     }
   }
-  assert.equal(total, 46)
+  assert.equal(total, 54)
 })
