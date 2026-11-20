@@ -10,7 +10,7 @@ import sys
 import time
 
 OPS = ("spawn", "init", "compute", "send", "irecv", "reduce_scatter_tensor", "all_gather",
-       "all_reduce", "barrier", "complete", "broadcast", "reduce_scatter", "all_gather_into_tensor")
+       "all_reduce", "barrier", "complete", "broadcast", "reduce_scatter", "all_gather_into_tensor", "isend")
 DEADLINE = 25
 
 
@@ -57,7 +57,10 @@ def _worker(rank, size, port, origin, states, hold, pipe, submission, step, case
                 scope.callback(setattr, dist, name, original)
             states[rank] = OPS.index("compute")
             fn = getattr(_load_submission(submission), step)
-            if step == "ring_all_gather":
+            if step in ("ep_all_to_all_exchange", "causal_ring_attention"):
+                from infra_sim.stage_g import rank_step
+                result = rank_step(fn,step,case,rank,tensor)
+            elif step == "ring_all_gather":
                 result = fn(baseline.chunk(size)[rank].clone())
             elif step.startswith("ring_"):
                 result = fn(local)

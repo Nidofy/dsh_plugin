@@ -58,7 +58,7 @@ export interface StepContract {
   title: BilingualText
 }
 
-export type SimulatorWidgetKind = 'bit-layout' | 'roofline' | 'gpu-coalescing' | 'memory-waterfall' | 'pipeline-schedule' | 'serving-scheduler' | 'capacity-planner' | 'graph-fusion'
+export type SimulatorWidgetKind = 'bit-layout' | 'roofline' | 'gpu-coalescing' | 'memory-waterfall' | 'pipeline-schedule' | 'serving-scheduler' | 'capacity-planner' | 'graph-fusion' | 'kv-architecture' | 'moe-routing'
 
 export interface SimulatorTargetSpec {
   widget: SimulatorWidgetKind
@@ -90,7 +90,7 @@ export interface Exercise {
 
 export interface Lesson {
   id: string
-  stage: 'A' | 'B' | 'C' | 'D' | 'E' | 'F'
+  stage: 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G'
   title: BilingualText
   summary: BilingualText
   prerequisites: string[]

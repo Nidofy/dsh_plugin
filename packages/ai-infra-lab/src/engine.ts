@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { importArchive } from './archive.ts'
 import { loadCatalog } from './catalog.ts'
 import { evaluateEstimate } from './estimator.ts'
+import { completedRouting } from './sim-stage-g.ts'
 import { completedFusion } from './sim-stage-f.ts'
 import { completedWarpAccess } from './sim-stage-b.ts'
 import { completedMemoryLedger } from './sim-stage-c.ts'
@@ -343,6 +344,9 @@ export class Engine {
         ![2, 3, 4].includes(cleanConfig.world_size!))) {
       throw Error('Gloo 实验只接受 2、3 或 4 个进程 / Gloo labs accept 2, 3 or 4 ranks')
     }
+    if (['G02-code','G03-code'].includes(id) && cleanConfig.world_size!==undefined && cleanConfig.world_size!==4) {
+      throw Error('本题需要四个进程 / This exercise requires four ranks')
+    }
     const help = this.store.help(id)
     const run: RunRecord = {
       id: randomUUID(),
@@ -511,7 +515,10 @@ export class Engine {
 
     let passed = false
     let diagnostic: BilingualText
-    if (exercise.simulator.widget === 'graph-fusion') {
+    if (exercise.simulator.widget === 'moe-routing') {
+      passed=completedRouting(payload.observations)
+      diagnostic=passed ? {zh:'已核对相同路由轨迹的容量与丢弃差异。',en:'Verified capacity and drops on the same routing trace.'} : exercise.simulator.goalDescription
+    } else if (exercise.simulator.widget === 'graph-fusion') {
       passed = completedFusion(payload.observations)
       diagnostic = passed ? {zh:'已核对四种模式的流量和生命周期。',en:'Verified traffic and lifetimes in all four modes.'} : exercise.simulator.goalDescription
     } else if (exercise.simulator.widget === 'serving-scheduler') {

@@ -53,7 +53,7 @@ const server = createServer((req,res) => {
 const visualSelector = {
   'bit-layout':'.ail-bit-grid', roofline:'svg', 'gpu-coalescing':'.ail-lane-grid',
   'memory-waterfall':'.ail-memory-stack','pipeline-schedule':'svg',
-  'serving-scheduler':'svg','capacity-planner':'progress','graph-fusion':'svg',
+  'serving-scheduler':'svg','capacity-planner':'progress','graph-fusion':'svg','moe-routing':'svg','kv-architecture':'progress',
 }
 
 async function openLesson(page, lesson, lang) {
@@ -96,7 +96,7 @@ try {
   }
   const {catalog} = await rpc('overview')
   const widgets=catalog.lessons.filter(l=>l.simulatorWidget)
-  assert.equal(new Set(widgets.map(l=>l.simulatorWidget)).size,8)
+  assert.equal(new Set(widgets.map(l=>l.simulatorWidget)).size,10)
   browser=await launchBrowser()
   const errors=[], records=[], themes={}, titles=new Map()
   let submissions=0, trafficBytes, ranks

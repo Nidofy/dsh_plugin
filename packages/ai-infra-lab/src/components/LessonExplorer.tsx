@@ -6,12 +6,15 @@ import { MemoryWaterfallExplorer } from './MemoryWaterfallExplorer.tsx'
 import { PipelineScheduleExplorer } from './PipelineScheduleExplorer.tsx'
 import { CapacityPlannerExplorer } from './CapacityPlannerExplorer.tsx'
 import { ServingSchedulerExplorer } from './ServingSchedulerExplorer.tsx'
+import { KvArchitectureExplorer, MoeRoutingExplorer } from './MoeRoutingExplorer.tsx'
 import { GraphFusionExplorer } from './GraphFusionExplorer.tsx'
 import { RooflineExplorer } from './RooflineExplorer.tsx'
 
 export function LessonExplorer({ widget, measuredPoints, ...props }: ExplorerProps &
   { widget: SimulatorWidgetKind; measuredPoints: Overview['measuredRooflinePoints'] }) {
   switch (widget) {
+    case 'kv-architecture': return <KvArchitectureExplorer {...props}/>
+    case 'moe-routing': return <MoeRoutingExplorer {...props}/>
     case 'graph-fusion': return <GraphFusionExplorer {...props}/>
     case 'roofline': return <RooflineExplorer {...props} measuredPoints={measuredPoints} />
     case 'memory-waterfall': return <MemoryWaterfallExplorer {...props} />

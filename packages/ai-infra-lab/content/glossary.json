@@ -1063,5 +1063,149 @@
       "en": "Like waiting for the final crate of parts to arrive."
     },
     "firstLessonId": "F04"
+  },
+  {
+    "term": "gqa",
+    "title": {
+      "zh": "分组查询注意力",
+      "en": "Grouped-Query Attention (GQA)"
+    },
+    "short": {
+      "zh": "多个查询头共享一个键值头。",
+      "en": "Several query heads share a KV head."
+    },
+    "analogy": {
+      "zh": "像几位读者共用一册资料。",
+      "en": "Like several readers sharing one reference book."
+    },
+    "firstLessonId": "G01"
+  },
+  {
+    "term": "mla",
+    "title": {
+      "zh": "多头潜在注意力",
+      "en": "Multi-Head Latent Attention (MLA)"
+    },
+    "short": {
+      "zh": "每个位置缓存低秩潜向量及独立位置键。",
+      "en": "Cache a low-rank latent and separate positional key at each position."
+    },
+    "analogy": {
+      "zh": "像保留底片代替整套照片。",
+      "en": "Like keeping a negative instead of many prints."
+    },
+    "firstLessonId": "G01"
+  },
+  {
+    "term": "matrix-absorption",
+    "title": {
+      "zh": "矩阵吸收",
+      "en": "Matrix Absorption"
+    },
+    "short": {
+      "zh": "重排线性乘积以避开历史键值展开。",
+      "en": "Reassociate linear products to avoid expanding historical keys and values."
+    },
+    "analogy": {
+      "zh": "像把查询翻译到档案的语言。",
+      "en": "Like translating a query into the language of an archive."
+    },
+    "firstLessonId": "G01"
+  },
+  {
+    "term": "moe",
+    "title": {
+      "zh": "混合专家",
+      "en": "Mixture of Experts (MoE)"
+    },
+    "short": {
+      "zh": "门控为每个词元选择少数子网络。",
+      "en": "A gate selects a few subnetworks for each token."
+    },
+    "analogy": {
+      "zh": "像分诊台将病人分给不同专科。",
+      "en": "Like a triage desk routing patients to specialists."
+    },
+    "firstLessonId": "G02"
+  },
+  {
+    "term": "expert-parallelism",
+    "title": {
+      "zh": "专家并行",
+      "en": "Expert Parallelism"
+    },
+    "short": {
+      "zh": "把不同专家分布到多卡并交换激活。",
+      "en": "Place experts on different devices and exchange activations."
+    },
+    "analogy": {
+      "zh": "像将信件分送到不同邮局。",
+      "en": "Like delivering envelopes to different post offices."
+    },
+    "firstLessonId": "G02"
+  },
+  {
+    "term": "capacity-factor",
+    "title": {
+      "zh": "专家容量系数",
+      "en": "Capacity Factor"
+    },
+    "short": {
+      "zh": "每位专家的接收配额与均匀平均需求之比。",
+      "en": "Multiplier on mean assignment demand used to size an expert queue."
+    },
+    "analogy": {
+      "zh": "像在平均客流上增加候车席位。",
+      "en": "Like sizing waiting seats above average demand."
+    },
+    "firstLessonId": "G02"
+  },
+  {
+    "term": "ring-attention",
+    "title": {
+      "zh": "环形注意力",
+      "en": "Ring Attention"
+    },
+    "short": {
+      "zh": "固定本地查询，让键值分块沿进程环流动。",
+      "en": "Keep queries local and circulate KV fragments around a process ring."
+    },
+    "analogy": {
+      "zh": "像围坐的人轮流传阅文件。",
+      "en": "Like readers passing folders around a table."
+    },
+    "firstLessonId": "G03"
+  },
+  {
+    "term": "goodput",
+    "title": {
+      "zh": "有效产出",
+      "en": "Goodput"
+    },
+    "short": {
+      "zh": "扣除保存、等待及失败重做后保留下来的有效工作。",
+      "en": "Useful work retained after checkpointing, waiting and recomputation."
+    },
+    "analogy": {
+      "zh": "像只统计最终交付的成品。",
+      "en": "Like counting only finished deliveries."
+    },
+    "firstLessonId": "G04"
+  },
+  {
+    "term": "checkpoint-integrity",
+    "title": {
+      "zh": "分片完整性",
+      "en": "Shard integrity"
+    },
+    "short": {
+      "zh": "按完整名字清单逐一验证数据的内容摘要。",
+      "en": "Verify content digests against the full manifest of shard names."
+    },
+    "analogy": {
+      "zh": "像按装箱单逐件核验封签。",
+      "en": "Like checking each sealed item against a packing list."
+    },
+    "firstLessonId": "G04"
   }
 ]

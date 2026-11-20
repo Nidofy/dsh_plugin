@@ -1,7 +1,7 @@
 {
   "id": "ai-infra-lab",
-  "version": "0.7.0",
-  "stage": "F",
+  "version": "0.8.0",
+  "stage": "G",
   "glossary": [],
   "lessons": [
     {
@@ -4943,6 +4943,613 @@
               "title": {
                 "zh": "把最大份额映射为优化动作",
                 "en": "Map the dominant share to an action"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G01",
+      "stage": "G",
+      "title": {
+        "zh": "压缩 KV 缓存与矩阵吸收",
+        "en": "Compressed KV caches and matrix absorption"
+      },
+      "prerequisites": [
+        "E01",
+        "F02"
+      ],
+      "objectives": [
+        {
+          "zh": "按层与请求计算缓存字节",
+          "en": "Account for cache bytes per layer and request"
+        },
+        {
+          "zh": "用独立基准验证吸收前后的输出",
+          "en": "Verify absorbed outputs against an independent reference"
+        }
+      ],
+      "simulatorWidget": "kv-architecture",
+      "exercises": [
+        {
+          "id": "G01-estimate",
+          "lessonId": "G01",
+          "title": {
+            "zh": "一层压缩缓存有多大",
+            "en": "Size one layer of latent cache"
+          },
+          "kind": "estimate",
+          "dataSource": "formula",
+          "prompt": {
+            "zh": "4096 个词元，每个存 512 维联合潜向量和 64 维位置键，每元素 2 B。一层一个请求占多少？",
+            "en": "One layer caches 512 joint latent features and 64 positional-key features per token at two bytes each. Size a 4096-token request."
+          },
+          "starter": "",
+          "reference": "",
+          "concepts": [
+            "mla",
+            "matrix-absorption",
+            "gqa"
+          ],
+          "testVersion": "1",
+          "commonErrors": [
+            {
+              "zh": "不能把位置键随意穿过旋转变换，单独保留位置项。",
+              "en": "Keep the positional term separate. Do not commute arbitrary weights through a position rotation."
+            },
+            {
+              "zh": "softmax 要沿历史位置归一化，每个头各自得到一行概率。",
+              "en": "Normalize over historical positions separately for each head."
+            }
+          ],
+          "hints": [
+            {
+              "zh": "缓存的是可重复读取的历史状态，当前查询不在里面。",
+              "en": "The cache holds reusable history. The current query stays outside it."
+            },
+            {
+              "zh": "先列出每个时间位置必须保存的两个向量。",
+              "en": "List the two vectors retained at each sequence position."
+            },
+            {
+              "zh": "先加两个宽度再乘元素宽度，最后才乘上下文长度。",
+              "en": "Add the two widths before multiplying by element bytes and sequence length."
+            },
+            {
+              "zh": "将词元数乘以每行 1152 字节，可用 MiB 表达最后结果。",
+              "en": "Multiply the token count by 1152 bytes per row and convert the result to MiB."
+            }
+          ],
+          "estimate": {
+            "dimension": "bytes",
+            "expectedBase": 4718592,
+            "canonicalDisplay": "4.5 MiB",
+            "relativeTolerance": 0.01
+          }
+        },
+        {
+          "id": "G01-code",
+          "lessonId": "G01",
+          "title": {
+            "zh": "在低秩缓存上完成解码",
+            "en": "Decode directly from a low-rank cache"
+          },
+          "kind": "code",
+          "dataSource": "cpu_measured",
+          "prompt": {
+            "zh": "先显式展开逐头 K/V，再实现等价低秩路径。两个函数都加入独立位置项，并返回输出投影后的向量。",
+            "en": "Implement explicit per-head K/V reconstruction and its latent-space equivalent. Include the separate positional score and return the projected output vector."
+          },
+          "starter": "import math\nimport torch\n\ndef mla_naive_decode_step(q, latent, uk, uv, out, qpos, kpos):\n    # 输入 · q[H,D]、latent[S,R]、uk/uv[H,R,D]、out[H,D,O]，位置宽 P。\n    # Input · q[H,D], latent[S,R], uk/uv[H,R,D], out[H,D,O], positional width P.\n    # 边界 · 不同头共享潜向量，但升维矩阵不同。\n    # Edge · Heads share latent rows but have different up-projections.\n    # 思路 · 内容点积分数加位置分数，再逐头归一化。\n    # Guide · Add positional scores to content logits and normalize each head.\n    return None\n\ndef mla_absorbed_decode_step(q, latent, uk, uv, out, qpos, kpos):\n    # 输入 · 形状与基线相同，返回一维 O 个值。\n    # Input · Same input shapes as the baseline and one O-dimensional output.\n    # 边界 · 禁止构造 [H,S,D] 历史 K 或 V。\n    # Edge · Avoid materializing [H,S,D] historical keys or values.\n    # 思路 · q_latent=q·Ukᵀ，output=(a·latent)·(Uv·Wo)。\n    # Guide · Form q_latent=q·Ukᵀ and output=(a·latent)·(Uv·Wo).\n    return None\n",
+          "reference": "import math\nimport torch\n\ndef mla_naive_decode_step(q, latent, uk, uv, out, qpos, kpos):\n    k = torch.einsum(\"sr,hrd->hsd\", latent, uk)\n    v = torch.einsum(\"sr,hrd->hsd\", latent, uv)\n    scale = math.sqrt(q.shape[1]+qpos.shape[1])\n    a = torch.softmax((torch.einsum(\"hd,hsd->hs\", q,k)+qpos@kpos.T)/scale, -1)\n    return torch.einsum(\"hs,hsd,hdo->o\", a,v,out)\n\ndef mla_absorbed_decode_step(q, latent, uk, uv, out, qpos, kpos):\n    q_low = torch.einsum(\"hd,hrd->hr\",q,uk)\n    scores = (q_low@latent.T + qpos@kpos.T)/math.sqrt(q.shape[1]+qpos.shape[1])\n    weighted = torch.softmax(scores,-1)@latent\n    return torch.einsum(\"hr,hro->o\",weighted,torch.bmm(uv,out))\n",
+          "concepts": [
+            "mla",
+            "matrix-absorption",
+            "gqa"
+          ],
+          "testVersion": "1",
+          "commonErrors": [
+            {
+              "zh": "不能把位置键随意穿过旋转变换，单独保留位置项。",
+              "en": "Keep the positional term separate. Do not commute arbitrary weights through a position rotation."
+            },
+            {
+              "zh": "softmax 要沿历史位置归一化，每个头各自得到一行概率。",
+              "en": "Normalize over historical positions separately for each head."
+            }
+          ],
+          "hints": [
+            {
+              "zh": "权重是线性映射，试着调整连续乘法的括号。",
+              "en": "Treat the learned weights as linear maps and move the parentheses between adjacent products."
+            },
+            {
+              "zh": "内容分数和位置分数先相加，再除以键与位置的联合维度平方根。",
+              "en": "Add content and positional scores before division by the square root of the combined width."
+            },
+            {
+              "zh": "用 q 乘上转置的升维矩阵得到低秩查询，用低秩缓存和它点乘。",
+              "en": "Map the query through the transposed up-projection before taking a dot product with latent rows."
+            },
+            {
+              "zh": "按概率聚合历史潜向量，然后合并值升维矩阵与输出矩阵。",
+              "en": "Aggregate historical latent vectors by probability, then fold the value projection into the output projection."
+            }
+          ],
+          "runtimeKey": "g01-mla-absorption-v1",
+          "resourceProfile": "scalar-cpu",
+          "requiresPrediction": true,
+          "steps": [
+            {
+              "name": "mla_naive_decode_step",
+              "title": {
+                "zh": "显式解压基线",
+                "en": "Explicit expansion baseline"
+              }
+            },
+            {
+              "name": "mla_absorbed_decode_step",
+              "title": {
+                "zh": "移动线性映射",
+                "en": "Move the linear maps"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G02",
+      "stage": "G",
+      "title": {
+        "zh": "混合专家路由与变长交换",
+        "en": "Expert routing and variable-length exchange"
+      },
+      "prerequisites": [
+        "D02",
+        "G01"
+      ],
+      "objectives": [
+        {
+          "zh": "区分总参数和本步激活的专家",
+          "en": "Distinguish total experts from experts activated this step"
+        },
+        {
+          "zh": "按目的端统计并反向合并输出",
+          "en": "Exchange per-destination counts and combine replies"
+        }
+      ],
+      "simulatorWidget": "moe-routing",
+      "exercises": [
+        {
+          "id": "G02-sim",
+          "lessonId": "G02",
+          "title": {
+            "zh": "定位最拥挤的专家",
+            "en": "Locate the busiest expert"
+          },
+          "kind": "simulator",
+          "dataSource": "simulated",
+          "prompt": {
+            "zh": "固定输入轨迹与偏斜度，只改变专家容量，观察丢弃、空槽和跨卡字节。",
+            "en": "Hold the input trace and skew fixed, change expert capacity and inspect drops, padding and cross-card bytes."
+          },
+          "starter": "",
+          "reference": "",
+          "concepts": [
+            "moe",
+            "expert-parallelism",
+            "capacity-factor"
+          ],
+          "testVersion": "1",
+          "commonErrors": [
+            {
+              "zh": "门控权重随原路由保存，不能在不同词元之间重新归一化。",
+              "en": "Retain gate weights with the original assignments. Never normalize across different tokens."
+            },
+            {
+              "zh": "零长分片也要参与计数同步，双方都跳过相应空消息。",
+              "en": "Even an empty shard participates in count exchange. Both peers omit the matching empty message."
+            }
+          ],
+          "hints": [
+            {
+              "zh": "热门专家的队列可能先于其他卡耗尽。",
+              "en": "A hot expert may exhaust its queue while other cards still have space."
+            },
+            {
+              "zh": "先选热点预设，记下虚线和实心柱的差距。",
+              "en": "Start with the hotspot preset and compare the dashed cap with admitted bars."
+            },
+            {
+              "zh": "每个专家的上限为总路由数乘容量系数后除以专家数并向上取整。",
+              "en": "Per-expert capacity rounds up total assignments times the capacity factor divided by expert count."
+            },
+            {
+              "zh": "保持 Zipf 参数相同再加容量，比较相同矩阵单元和丢弃比例。",
+              "en": "Keep Zipf skew fixed, raise capacity and compare the same matrix cells and the dropped fraction."
+            }
+          ],
+          "simulator": {
+            "widget": "moe-routing",
+            "goalDescription": {
+              "zh": "找到一对其余参数相同、增加容量后丢弃减少的配置。",
+              "en": "Find a matched pair where raising capacity reduces drops."
+            }
+          }
+        },
+        {
+          "id": "G02-code",
+          "lessonId": "G02",
+          "title": {
+            "zh": "四卡分发、计算与归位",
+            "en": "Dispatch, compute and return on four ranks"
+          },
+          "kind": "code",
+          "dataSource": "cpu_measured",
+          "prompt": {
+            "zh": "稳定选择前 K 个专家并按容量截断。每个 rank 拥有一个双层专家，用计数收集和两轮变长点对点交换还原每个源词元的加权结果。",
+            "en": "Select top K stably and enforce capacity. Each rank owns one two-layer expert. Gather counts and make two variable-size peer exchanges to reconstruct weighted outputs on source ranks."
+          },
+          "starter": "import torch\nimport torch.distributed as dist\n\ndef topk_capacity_dispatch(scores, k, capacity):\n    # 输入 · scores[N,E] 为门控 logits，输出 ids、weights、keep 均为 [N,K]。\n    # Input · scores[N,E] are gate logits. ids, weights and keep each have shape [N,K].\n    # 边界 · 并分时小专家号靠前，按全局词元和槽位消耗容量。\n    # Edge · Ties favor smaller expert IDs. Capacity is consumed in global token and slot order.\n    # 思路 · 在所选 logits 上做 softmax，再用专家计数器标记保留。\n    # Guide · Softmax selected logits, then mark kept slots using per-expert counters.\n    return None\n\ndef ep_all_to_all_exchange(x, experts, weights, keep, w1, w2):\n    # 输入 · x[T,D] 是本地输入，w1[D,M]、w2[M,D] 属于本 rank 的专家。\n    # Input · x[T,D] is local. w1[D,M] and w2[M,D] belong to the local expert.\n    # 边界 · 同卡分片直接处理，空分片两端不传输。\n    # Edge · Process same-rank shards locally and omit empty peer transfers on both ends.\n    # 思路 · 先 gather 每个发送方的计数行，再按逆方向返回原行序。\n    # Guide · Gather each sender count row, then return processed tensors in reverse communication order.\n    return None\n",
+          "reference": "import torch\nimport torch.distributed as dist\n\ndef topk_capacity_dispatch(scores, k, capacity):\n    ids = torch.argsort(scores, dim=1, descending=True, stable=True)[:, :k]\n    weights = torch.softmax(scores.gather(1,ids), dim=1)\n    keep = torch.zeros_like(ids, dtype=torch.bool)\n    used = [0]*scores.shape[1]\n    for i in range(len(ids)):\n        for j, expert in enumerate(ids[i].tolist()):\n            if used[expert] < capacity:\n                keep[i,j] = True\n                used[expert] += 1\n    return ids,weights,keep\n\ndef ep_all_to_all_exchange(x, experts, weights, keep, w1, w2):\n    rank, size = dist.get_rank(), dist.get_world_size()\n    slots = [torch.where(keep & (experts==dest)) for dest in range(size)]\n    counts = torch.tensor([len(idx) for idx,_ in slots],dtype=torch.int64)\n    matrix = [torch.empty_like(counts) for _ in range(size)]\n    dist.all_gather(matrix,counts)\n    incoming = [int(row[rank]) for row in matrix]\n    def exchange(parts, sizes, tag):\n        buffers = [x.new_empty((n,x.shape[1])) for n in sizes]\n        work = []\n        for peer,n in enumerate(sizes):\n            if peer != rank and n:\n                work.append(dist.irecv(buffers[peer],src=peer,tag=tag))\n        for peer,part in enumerate(parts):\n            if peer != rank and len(part):\n                work.append(dist.isend(part,dst=peer,tag=tag))\n        buffers[rank] = parts[rank]\n        for req in work:\n            req.wait()\n        return buffers\n    received = exchange([x[idx].contiguous() for idx,_ in slots],incoming,10)\n    processed = [(torch.relu(part@w1)@w2).contiguous() for part in received]\n    returned = exchange(processed,counts.tolist(),11)\n    result = torch.zeros_like(x)\n    for part,(idx,slot) in zip(returned,slots):\n        result.index_add_(0,idx,part*weights[idx,slot,None])\n    return result\n",
+          "concepts": [
+            "moe",
+            "expert-parallelism",
+            "capacity-factor"
+          ],
+          "testVersion": "1",
+          "commonErrors": [
+            {
+              "zh": "门控权重随原路由保存，不能在不同词元之间重新归一化。",
+              "en": "Retain gate weights with the original assignments. Never normalize across different tokens."
+            },
+            {
+              "zh": "零长分片也要参与计数同步，双方都跳过相应空消息。",
+              "en": "Even an empty shard participates in count exchange. Both peers omit the matching empty message."
+            }
+          ],
+          "hints": [
+            {
+              "zh": "一个词元可分给多个专家，所以先把路由槽与词元本身分开编号。",
+              "en": "One token may visit several experts. Track assignment slots separately from token IDs."
+            },
+            {
+              "zh": "在发数据前给每个目的地计数，让接收端按准确行数申请缓冲。",
+              "en": "Count rows for each destination before sending data so receivers allocate exact shapes."
+            },
+            {
+              "zh": "有效槽贡献 gate 乘以该专家的输出，丢弃槽贡献零。",
+              "en": "A kept slot contributes its gate times its expert output. A dropped slot contributes zero."
+            },
+            {
+              "zh": "先发布 irecv 和 isend，再统一等待；回程按原索引用 index_add_ 累加。",
+              "en": "Post receives and sends before waiting. On the return path accumulate source rows with index_add_."
+            }
+          ],
+          "runtimeKey": "g02-moe-ep-v1",
+          "resourceProfile": "distributed-gloo",
+          "steps": [
+            {
+              "name": "topk_capacity_dispatch",
+              "title": {
+                "zh": "稳定门控与截断",
+                "en": "Stable gating and truncation"
+              }
+            },
+            {
+              "name": "ep_all_to_all_exchange",
+              "title": {
+                "zh": "变长交换与返回",
+                "en": "Variable-size dispatch and return"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G03",
+      "stage": "G",
+      "title": {
+        "zh": "分块因果 Ring Attention",
+        "en": "Blockwise causal ring attention"
+      },
+      "prerequisites": [
+        "C04",
+        "D02",
+        "G01"
+      ],
+      "objectives": [
+        {
+          "zh": "在四个进程间循环交换键值块",
+          "en": "Circulate KV blocks among four ranks"
+        },
+        {
+          "zh": "量化不同切分下的有效点积负载",
+          "en": "Quantify useful dot-product work under different layouts"
+        }
+      ],
+      "exercises": [
+        {
+          "id": "G03-estimate",
+          "lessonId": "G03",
+          "title": {
+            "zh": "计算连续分块负载比",
+            "en": "Compute contiguous imbalance"
+          },
+          "kind": "estimate",
+          "dataSource": "formula",
+          "prompt": {
+            "zh": "16 行查询按顺序分给 4 卡，每卡 4 行，第 i 行从 1 开始可看 i 个键。最忙和最闲卡的有效点积数之比是多少？",
+            "en": "Split 16 queries into four consecutive groups of four. Row i, starting at one, attends to i keys. What is the busiest-to-lightest useful work ratio?"
+          },
+          "starter": "",
+          "reference": "",
+          "concepts": [
+            "ring-attention",
+            "online-softmax"
+          ],
+          "testVersion": "1",
+          "commonErrors": [
+            {
+              "zh": "局部下标相同不代表全局位置相同，掩码必须比较原词元编号。",
+              "en": "Identical local indices need not denote the same global token. Mask by original positions."
+            },
+            {
+              "zh": "当前分块没有可见键时不能直接算负无穷减负无穷。",
+              "en": "When no key in a block is visible, avoid subtracting negative infinity from itself."
+            }
+          ],
+          "hints": [
+            {
+              "zh": "因果掩码让前面的行可以读取的历史较短。",
+              "en": "Earlier causal rows have shorter valid histories."
+            },
+            {
+              "zh": "将最前四行和最后四行分别列出并累加。",
+              "en": "List the first and last four row lengths and sum each group."
+            },
+            {
+              "zh": "每组都是等差数列，用首末项之和乘行数的一半。",
+              "en": "Each group is an arithmetic series. Multiply half its length by the sum of its endpoints."
+            },
+            {
+              "zh": "把最晚那组的五十八次点积除以最早那组的十次。",
+              "en": "Divide the last group’s fifty-eight useful products by the first group’s ten."
+            }
+          ],
+          "estimate": {
+            "dimension": "scalar",
+            "expectedBase": 5.8,
+            "canonicalDisplay": "5.8x",
+            "relativeTolerance": 0.01
+          }
+        },
+        {
+          "id": "G03-code",
+          "lessonId": "G03",
+          "title": {
+            "zh": "只传一个块的四卡注意力",
+            "en": "Four-rank attention with one traveling block"
+          },
+          "kind": "code",
+          "dataSource": "cpu_measured",
+          "prompt": {
+            "zh": "让当前 KV 块向右传递并从左邻居接收下一块，通过在线 softmax 得到完整因果输出。另计算连续、条带及首尾配对三种负载比。",
+            "en": "Send each KV block right and receive the next one from the left. Compute global causal output with online softmax and report contiguous, striped and mirrored load ratios."
+          },
+          "starter": "import math\nimport torch\nimport torch.distributed as dist\n\ndef causal_ring_attention(q, k, v, positions, striped):\n    # 输入 · q、k、v 均为本地 [B,D]；positions[B] 给出查询的全局编号。\n    # Input · Local q,k,v have shape [B,D]. positions[B] lists global query indices.\n    # 边界 · 完全掩码的块贡献零，最后一轮不再传输。\n    # Edge · Fully masked blocks contribute zero. Do not send after the last round.\n    # 思路 · 保存 m、l、o，先发布 KV 合包的收发，再处理当前块。\n    # Guide · Maintain m,l,o. Post a paired send/receive for packed KV before processing the current block.\n    return None\n\ndef striped_vs_contiguous_load_ratio(n, world_size):\n    # 输入 · n 可被 2×world_size 整除，按有效点积计负载。\n    # Input · n is divisible by twice world_size. Count valid dot products as work.\n    # 边界 · 条带切分通常仍有少量不平衡；首尾成对才完全平衡。\n    # Edge · Stripes can retain a small imbalance. Mirroring early and late chunks exactly balances this model.\n    # 思路 · 第 i 行贡献 i+1，按所有者分组求和再取最大除以最小。\n    # Guide · Row i contributes i+1. Accumulate by owner and divide maximum by minimum.\n    return None\n",
+          "reference": "import math\nimport torch\nimport torch.distributed as dist\n\ndef causal_ring_attention(q, k, v, positions, striped):\n    rank, size = dist.get_rank(), dist.get_world_size()\n    b,d = q.shape\n    packet = torch.stack([k,v]).contiguous()\n    m = q.new_full((b,1), -math.inf)\n    l = q.new_zeros((b,1))\n    o = torch.zeros_like(q)\n    for t in range(size):\n        if t+1 < size:\n            incoming = torch.empty_like(packet)\n            recv = dist.irecv(incoming,src=(rank-1)%size)\n            send = dist.isend(packet,dst=(rank+1)%size)\n        owner = (rank-t)%size\n        j = torch.arange(b)\n        pos = j*size+owner if striped else owner*b+j\n        valid = positions[:,None] >= pos\n        scores = (q@packet[0].T/math.sqrt(d)).masked_fill(~valid,-math.inf)\n        new_m = torch.maximum(m,scores.amax(1,keepdim=True))\n        safe = torch.where(torch.isfinite(new_m),new_m,0.)\n        alpha = (m-safe).exp()\n        p = (scores-safe).exp()\n        l = l*alpha+p.sum(1,keepdim=True)\n        o = o*alpha+p@packet[1]\n        m = new_m\n        if t+1 < size:\n            recv.wait()\n            send.wait()\n            packet = incoming\n    return o/l\n\ndef striped_vs_contiguous_load_ratio(n, world_size):\n    width = n//world_size\n    half = width//2\n    loads = [[0]*world_size for _ in range(3)]\n    for i in range(n):\n        chunk = i//half\n        owners = (i//width, i%world_size, min(chunk,2*world_size-1-chunk))\n        for row,owner in zip(loads,owners):\n            row[owner] += i+1\n    return [max(row)/min(row) for row in loads]\n",
+          "concepts": [
+            "ring-attention",
+            "online-softmax"
+          ],
+          "testVersion": "1",
+          "commonErrors": [
+            {
+              "zh": "局部下标相同不代表全局位置相同，掩码必须比较原词元编号。",
+              "en": "Identical local indices need not denote the same global token. Mask by original positions."
+            },
+            {
+              "zh": "当前分块没有可见键时不能直接算负无穷减负无穷。",
+              "en": "When no key in a block is visible, avoid subtracting negative infinity from itself."
+            }
+          ],
+          "hints": [
+            {
+              "zh": "每个 rank 的查询留在原地，变化的是它读到的历史片段。",
+              "en": "Queries stay local while the visible history travels past them."
+            },
+            {
+              "zh": "记录块的原所有者，可以用轮数还原当前块里的全局位置。",
+              "en": "Track the original block owner. Its global positions follow from the round number and layout."
+            },
+            {
+              "zh": "新最大值变大时，旧分母和未归一化输出同时乘 exp(旧最大值−新最大值)。",
+              "en": "When the maximum rises, rescale both the old denominator and numerator by exp(old max minus new max)."
+            },
+            {
+              "zh": "发布下一跳请求后计算当前块，等待完成再交换缓冲。最后一次只算不传。",
+              "en": "Post the next hop, compute on the current block, wait and swap buffers. The last round only computes."
+            }
+          ],
+          "runtimeKey": "g03-ring-attention-v1",
+          "resourceProfile": "distributed-gloo",
+          "steps": [
+            {
+              "name": "causal_ring_attention",
+              "title": {
+                "zh": "按全局编号做因果环形注意力",
+                "en": "Causal ring using global row indices"
+              }
+            },
+            {
+              "name": "striped_vs_contiguous_load_ratio",
+              "title": {
+                "zh": "比较三种负载比",
+                "en": "Compare three load ratios"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G04",
+      "stage": "G",
+      "title": {
+        "zh": "有效产出、慢节点与可验证恢复",
+        "en": "Goodput, stragglers and verifiable recovery"
+      },
+      "prerequisites": [
+        "D04",
+        "F04"
+      ],
+      "objectives": [
+        {
+          "zh": "求近似最优检查点周期",
+          "en": "Compute an approximate optimal checkpoint interval"
+        },
+        {
+          "zh": "分别定位计算和通信异常并核验恢复数据",
+          "en": "Locate compute and communication outliers and verify recovered state"
+        }
+      ],
+      "exercises": [
+        {
+          "id": "G04-estimate",
+          "lessonId": "G04",
+          "title": {
+            "zh": "最优周期下的有效产出",
+            "en": "Goodput at the optimal period"
+          },
+          "kind": "estimate",
+          "dataSource": "formula",
+          "prompt": {
+            "zh": "整作业 MTBF 为 3600 秒，写检查点用 8 秒。用一阶近似 1−C/T−T/(2M)，最优 T 下有效时间占比是多少？",
+            "en": "The job MTBF is 3600 seconds and each save costs 8 seconds. Under 1−C/T−T/(2M), what fraction of time is useful at the optimal interval?"
+          },
+          "starter": "",
+          "reference": "",
+          "concepts": [
+            "goodput",
+            "checkpoint-integrity"
+          ],
+          "testVersion": "1",
+          "commonErrors": [
+            {
+              "zh": "给定的是整作业平均故障间隔，再除设备数会重复折算。",
+              "en": "An effective job MTBF already accounts for cluster size. Do not divide by device count again."
+            },
+            {
+              "zh": "仅检查文件存在不能发现内容损坏或分片遗漏。",
+              "en": "File existence alone cannot detect damaged bytes or missing shards."
+            }
+          ],
+          "hints": [
+            {
+              "zh": "频繁保存减少丢失进度，也占用正常训练时间。",
+              "en": "Frequent saves reduce lost progress but consume training time themselves."
+            },
+            {
+              "zh": "写开销随周期变小而增大，重算开销随周期变大而增大。",
+              "en": "Write loss rises for short periods while recomputation loss rises for long periods."
+            },
+            {
+              "zh": "两项损耗相等时 T 的平方等于 2CM。",
+              "en": "At the balance point the square of the period equals twice the save cost times MTBF."
+            },
+            {
+              "zh": "先得 240 秒，再从一中扣除两份各为三十分之一的损耗。",
+              "en": "Use 240 seconds and subtract two losses of one thirtieth each from one."
+            }
+          ],
+          "estimate": {
+            "dimension": "scalar",
+            "expectedBase": 0.9333333333333333,
+            "canonicalDisplay": "93.33%",
+            "relativeTolerance": 0.01
+          }
+        },
+        {
+          "id": "G04-code",
+          "lessonId": "G04",
+          "title": {
+            "zh": "检查分片并定位慢节点",
+            "en": "Verify shards and locate slow ranks"
+          },
+          "kind": "code",
+          "dataSource": "cpu_measured",
+          "prompt": {
+            "zh": "估算最佳周期与 goodput。打包并完整核对分片 SHA-256，拒绝缺项或损坏。依据同伴中位数的两倍阈值分别列出计算、通信慢进程。",
+            "en": "Estimate the period and goodput, pack and verify all SHA-256 shard digests, reject corruption and list compute and communication ranks above twice their peer median."
+          },
+          "starter": "import hashlib\nimport json\nimport math\nimport statistics\n\ndef checkpoint_policy(mtbf, save_seconds):\n    # 输入 · 两个正浮点秒数，分别是作业 MTBF 和一次保存耗时。\n    # Input · Two positive durations in seconds: job MTBF and one checkpoint write.\n    # 边界 · 比较之前统一单位，返回周期秒数和零到一之间的占比。\n    # Edge · Use consistent units and return seconds plus a fraction between zero and one.\n    # 思路 · 令保存损失与平均重算损失相等。\n    # Guide · Balance checkpoint overhead against expected recomputation loss.\n    return None\n\ndef pack_shards(shards):\n    # 输入 · 字典把 rank 名字映到数值列表，可能为空。\n    # Input · Map rank names to numerical lists, which may be empty.\n    # 边界 · 每个名字单独散列，拒绝非有限 JSON 数值。\n    # Edge · Hash names separately and reject nonfinite JSON numbers.\n    # 思路 · 把向量编码为紧凑 JSON 字节后用 SHA-256。\n    # Guide · Encode each vector as compact JSON bytes and apply SHA-256.\n    return None\n\ndef restore_shards(checkpoint):\n    # 输入 · checkpoint 含 shards 与 sha256 两个名字映射。\n    # Input · checkpoint contains shards and sha256 dictionaries keyed by name.\n    # 边界 · 缺少任何摘要或数据都要拒绝整组。\n    # Edge · Reject the entire group when any digest or shard is missing.\n    # 思路 · 重新编码所有片并核对摘要集合，相符才返回。\n    # Guide · Re-encode all shards and compare the whole digest map before returning.\n    return None\n\ndef diagnose_stragglers(timings):\n    # 输入 · timings[R,2] 两列分别是计算、通信毫秒数。\n    # Input · timings[R,2] holds compute and communication milliseconds.\n    # 边界 · 等于阈值的节点不标记，两个类别可以重叠。\n    # Edge · A value equal to the threshold is not flagged. A rank may belong to both lists.\n    # 思路 · 每列先取中位数，再找超过该值两倍的 rank 编号。\n    # Guide · Compute each column median, then list rank IDs above twice that value.\n    return None\n",
+          "reference": "import hashlib\nimport json\nimport math\nimport statistics\n\ndef checkpoint_policy(mtbf, save_seconds):\n    t = math.sqrt(2*mtbf*save_seconds)\n    return [t, max(0.,1-save_seconds/t-t/(2*mtbf))]\n\ndef pack_shards(shards):\n    return {\"shards\":shards,\"sha256\":{k:hashlib.sha256(json.dumps(v,separators=(\",\",\":\"),allow_nan=False).encode()).hexdigest() for k,v in shards.items()}}\n\ndef restore_shards(checkpoint):\n    data = checkpoint[\"shards\"]\n    if pack_shards(data)[\"sha256\"] != checkpoint[\"sha256\"]:\n        raise ValueError(\"分片校验失败 / Shard integrity mismatch\")\n    return data\n\ndef diagnose_stragglers(timings):\n    result = {}\n    for j,name in enumerate((\"compute\",\"communication\")):\n        median = statistics.median(row[j] for row in timings)\n        result[name] = [i for i,row in enumerate(timings) if row[j] > 2*median]\n    return result\n",
+          "concepts": [
+            "goodput",
+            "checkpoint-integrity"
+          ],
+          "testVersion": "1",
+          "commonErrors": [
+            {
+              "zh": "给定的是整作业平均故障间隔，再除设备数会重复折算。",
+              "en": "An effective job MTBF already accounts for cluster size. Do not divide by device count again."
+            },
+            {
+              "zh": "仅检查文件存在不能发现内容损坏或分片遗漏。",
+              "en": "File existence alone cannot detect damaged bytes or missing shards."
+            }
+          ],
+          "hints": [
+            {
+              "zh": "有用训练时间、写盘时间、故障后的重做时间共用同一总时钟。",
+              "en": "Useful work, checkpoint writes and recomputation share the same wall clock."
+            },
+            {
+              "zh": "给每个分片一个稳定的名字，再规定数组到字节的唯一表示。",
+              "en": "Name each shard and define exactly how its array becomes bytes."
+            },
+            {
+              "zh": "紧凑 JSON 用逗号和冒号作分隔，不加入空格，以 UTF-8 编码。",
+              "en": "Use compact JSON with comma and colon separators, no whitespace, encoded as UTF-8."
+            },
+            {
+              "zh": "先比名字集合，再逐项复算摘要，任一失败就抛 ValueError；慢节点按列计算。",
+              "en": "Compare name sets, recompute each digest and raise ValueError on any mismatch. Compute outliers column by column."
+            }
+          ],
+          "runtimeKey": "g04-checkpoint-goodput-v1",
+          "resourceProfile": "scalar-cpu",
+          "steps": [
+            {
+              "name": "checkpoint_policy",
+              "title": {
+                "zh": "计算保存周期和有效产出",
+                "en": "Choose interval and estimate goodput"
+              }
+            },
+            {
+              "name": "pack_shards",
+              "title": {
+                "zh": "生成规范摘要清单",
+                "en": "Create a canonical manifest"
+              }
+            },
+            {
+              "name": "restore_shards",
+              "title": {
+                "zh": "验证后恢复全部分片",
+                "en": "Restore only after full verification"
+              }
+            },
+            {
+              "name": "diagnose_stragglers",
+              "title": {
+                "zh": "分开检查计算与通信",
+                "en": "Separate compute and communication outliers"
               }
             }
           ]

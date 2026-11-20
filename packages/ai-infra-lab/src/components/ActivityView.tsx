@@ -264,7 +264,9 @@ export function ActivityView({
     prediction.trim().length === 0
 
   const unlockedHints = new Set(workspace?.hints ?? [])
-  const startCurrentRun = () => onStartRun(exercise.resourceProfile === 'distributed-gloo' ? {world_size:worldSize} : {})
+  const fixedWorldSize=['G02-code','G03-code'].includes(exercise.id)
+  const effectiveRanks=fixedWorldSize?4:worldSize
+  const startCurrentRun = () => onStartRun(exercise.resourceProfile === 'distributed-gloo' ? {world_size:effectiveRanks} : {})
 
   return (
     <div className="ail-activity-stack">
@@ -443,8 +445,8 @@ export function ActivityView({
 
           {exercise.resourceProfile === 'distributed-gloo' && <label className="ail-focus-step">
             {tr(locale,'Gloo 进程数','Gloo rank count')}
-            <select disabled={isRunning} value={worldSize} onChange={e=>setWorldSize(Number(e.target.value))}>
-              {[2,3,4].map(n=><option key={n} value={n}>{n}</option>)}
+            <select disabled={isRunning} value={effectiveRanks} onChange={e=>setWorldSize(Number(e.target.value))}>
+              {(fixedWorldSize?[4]:[2,3,4]).map(n=><option key={n} value={n}>{n}</option>)}
             </select>
           </label>}
           <CodeEditor
