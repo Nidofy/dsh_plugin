@@ -3,11 +3,13 @@ import numpy as np
 import oracle_c
 import oracle_d
 import oracle_e
+import oracle_f
 
 STEPS = {
     **oracle_c.STEPS,
     **oracle_d.STEPS,
     **oracle_e.STEPS,
+    **oracle_f.STEPS,
     "b03-grid-map-v1": ["global_index_1d", "ceil_grid_2d", "matrix_add_kernel"],
     "b05-tiled-matmul-v1": ["naive_matmul_step", "tiled_matmul_step"],
 }
@@ -22,8 +24,10 @@ def verify(stage_key, step, rng, call, metric, emit, config):
 
     if stage_key in oracle_c.STEPS:
         return oracle_c.verify(step, rng, observe, metric)
+    if stage_key in oracle_f.STEPS:
+        return oracle_f.verify(step, rng, observe, metric, config)
     if stage_key in oracle_e.STEPS:
-        return oracle_e.verify(stage_key, step, rng, observe, metric)
+        return oracle_e.verify(stage_key, step, rng, observe, metric, config)
     if step == "global_index_1d":
         args = [[0, 0, 8], [2, 3, 8], [9, 15, 16]]
         return observe({"args": args}) == [x*d+t for x, t, d in args]
@@ -38,7 +42,8 @@ def verify(stage_key, step, rng, call, metric, emit, config):
                 return False
         return True
 
-    tile = 16
+    tile = int(config.get('tile_size',16))
+    if tile not in (4,8,16): raise ValueError('Unsupported tile size')
     for h, k, w in [(16, 16, 16), (32, 48, 16)]:
         a = rng.integers(-4, 5, (h, k))
         b = rng.integers(-4, 5, (k, w))
@@ -65,6 +70,7 @@ GUIDANCE = {
     **oracle_c.GUIDANCE,
     **oracle_d.GUIDANCE,
     **oracle_e.GUIDANCE,
+    **oracle_f.GUIDANCE,
     "global_index_1d": ("从块的首元素向右数线程偏移。", "Count the thread offset from the first element of its block."),
     "ceil_grid_2d": ("分别向上取整宽和高，按 x、y 顺序返回。", "Round width and height up separately and return x before y."),
     "matrix_add_kernel": ("检查最后一个块中行、列两个边界和输出写入。", "Check both edges of the last block and write each valid output once."),

@@ -4,8 +4,8 @@
 
 A bilingual, CPU-first course in AI infrastructure with worked examples, graded labs and a local learning journal.
 
-26 个单元均提供双语图解、手算示例、预测题和小结。实验中可逐级查看概念、步骤、公式与边界、局部伪代码。代码题可另外打开参考实现。
-All 26 units include a diagram, a worked example, a prediction and takeaways in both languages. Four hints progress from intuition to pseudocode. Code exercises also include a separate reference implementation.
+30 个单元均提供双语图解、手算示例、预测题和小结。实验中可逐级查看概念、步骤、公式与边界、局部伪代码。代码题可另外打开参考实现。
+All 30 units include a diagram, a worked example, a prediction and takeaways in both languages. Four hints progress from intuition to pseudocode. Code exercises also include a separate reference implementation.
 
 在同一道代码题完成两次运行后，可选择任意两条记录对照预测、参数、检查项和指标。B05 展示模拟缓冲区实际记录的 HBM/SRAM 读写字节，分布式题展示各 rank 的通信调用。开放设计说明会存入学习档案，可在导师栏选择失败步骤或讨论自己的容量分析。
 After two runs of the same exercise, select any pair to compare predictions, settings, checks and measurements. B05 plots the bytes read and written through the simulated buffers. Distributed exercises show communication calls by rank. The tutor accepts questions about a failed step or a saved capacity analysis.
@@ -46,6 +46,6 @@ npm run check
 npm run check:full
 ```
 
-本地安装包 `dsh-plugin-ai-infra-lab-0.6.1.tgz` 适配 DeepSeek Harness `0.2.2-rc.5`。在插件管理器中选择此文件即可安装。课程与学习归档沿用 `0.6.0`。兼容范围为 `>=0.2.1-rc.2 <0.3.0-0 || 0.2.2-rc.5`，离线安装门禁覆盖 `0.2.1-rc.2`、`0.2.1-rc.5` 和 `0.2.2-rc.5`。
+本地安装包 `dsh-plugin-ai-infra-lab-0.7.0.tgz` 适配 DeepSeek Harness `0.2.2-rc.5`。在插件管理器中选择此文件即可安装。本版新增计算图、融合、内存池、时间归因与实验参数扫描。兼容范围为 `>=0.2.1-rc.2 <0.3.0-0 || 0.2.2-rc.5`，离线安装门禁覆盖 `0.2.1-rc.2`、`0.2.1-rc.5` 和 `0.2.2-rc.5`。
 
-Select `dsh-plugin-ai-infra-lab-0.6.1.tgz` in the plugin manager to install it on DeepSeek Harness `0.2.2-rc.5`. The course and its learning archives retain version `0.6.0`. Offline installation checks also cover the earlier `0.2.1-rc.2` and `0.2.1-rc.5` hosts.
+Select `dsh-plugin-ai-infra-lab-0.7.0.tgz` in the plugin manager to install it on DeepSeek Harness `0.2.2-rc.5`. This edition adds graph capture, fusion, arena planning, trace attribution and parameter sweeps. Offline installation checks also cover the earlier `0.2.1-rc.2` and `0.2.1-rc.5` hosts.

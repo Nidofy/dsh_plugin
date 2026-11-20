@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { parseQuantity } from '../estimator.ts'
 import { completesActivity } from '../progress.ts'
 import type {
+  InfraLabApi,
   BilingualText,
   CheckStatus,
   EnvironmentStatus,
@@ -22,11 +23,14 @@ import { DataSourceBadge } from './DataSourceBadge.tsx'
 import { DecodeTimingChart } from './DecodeTimingChart.tsx'
 import { RankTimelineChart } from './RankTimelineChart.tsx'
 import { TrafficComparisonChart } from './TrafficComparisonChart.tsx'
+import { SweepPanel } from './SweepPanel.tsx'
+import { sweepAxes } from '../sweep-axes.ts'
 import { RunComparison } from './RunComparison.tsx'
 import { MarkdownView } from './MarkdownView.tsx'
 import { pickText, tr } from './i18n.ts'
 
 export interface ActivityViewProps {
+  readonly api: InfraLabApi
   readonly lesson: Lesson
   readonly workspace?: Workspace
   readonly activeExerciseId: string
@@ -112,6 +116,7 @@ function profileBadgeLabel(profile: Exercise['resourceProfile'], locale: Locale)
 }
 
 export function ActivityView({
+  api,
   lesson,
   workspace,
   activeExerciseId,
@@ -342,6 +347,7 @@ export function ActivityView({
       </section>
 
       {/* ==================== 1. CODE EXERCISE ==================== */}
+      {exercise.kind === 'code' && sweepAxes[exercise.id] && <SweepPanel key={exercise.id} api={api} id={exercise.id} code={code} locale={locale}/>}
       {exercise.kind === 'code' && (
         <section className="ail-card">
           {/* Micro-step contracts */}

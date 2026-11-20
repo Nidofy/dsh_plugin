@@ -96,7 +96,20 @@ try {
   const endpoint = 'http://127.0.0.1:'+(server.address() as AddressInfo).port+'/api/ai-infra-lab/rpc'
   const post = (method:string,args:unknown[]) => fetch(endpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({method,args})})
   const code = ref.replace('    partial =','    import time\n    time.sleep(20)\n    partial =')
-  const response = await post('start',[activity,code,{}])
+  const sweepReply = await post('startSweep',[activity,code,'world_size',[4,2],'Smaller groups will need fewer transfers.'])
+  assert.equal(sweepReply.status,200)
+  const sweepId=(await sweepReply.json() as {id:string}).id
+  async function firstSweepRun() {
+    for(let attempt=0;attempt<150;attempt++) {
+      const sweeps=await (await post('sweeps',[activity])).json() as {id:string;runIds:string[]}[]
+      const id=sweeps.find(s=>s.id===sweepId)?.runIds[0]
+      if(id) return id
+      await delay(100)
+    }
+    throw Error('No first sweep point')
+  }
+  const firstId=await firstSweepRun()
+  const response = await post('run',[firstId])
   assert.equal(response.status,200)
   const run = await response.json() as RunRecord
   const until = Date.now()+20000
@@ -111,7 +124,15 @@ try {
   assert.equal(remaining(),'')
   assert.equal((await post('overview',[])).status,404)
   const reopened = await Engine.open(root,image)
-  try { assert.equal(reopened.run(run.id).run_status,'cancelled') } finally { await reopened.close() }
+  try {
+    assert.equal(reopened.run(run.id).run_status,'cancelled')
+    assert.equal(reopened.store.sweep(sweepId).status,'cancelled')
+    assert.deepEqual(reopened.store.sweep(sweepId).runIds,[run.id])
+    const cancelled=await reopened.experiments.start(activity,code,'world_size',[2,3],'Test early cancellation.')
+    await reopened.experiments.cancel(cancelled.id)
+    assert.equal(reopened.store.sweep(cancelled.id).status,'cancelled')
+    assert.ok(reopened.store.sweep(cancelled.id).runIds.length<=1)
+  } finally { await reopened.close() }
   console.log('PASS real Cordis disposal with four live workers, route removed, cancelled record reopened')
 } finally {
   await ctx.fiber.dispose()

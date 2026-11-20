@@ -63,6 +63,10 @@ export function createApi(): InfraLabApi {
     dismissReview: (exerciseId) => call('dismissReview', [exerciseId]),
     tutor: (id, question, mode, runId, focusStep) =>
       call('tutor', [id, question, mode, runId, focusStep]),
+    sweeps: id=>call('sweeps',[id]),
+    startSweep: (id,code,param,values,hypothesis)=>call('startSweep',[id,code,param,values,hypothesis]),
+    cancelSweep: id=>call('cancelSweep',[id]),
+    concludeSweep: (id,rev,conclusion,limitations)=>call('concludeSweep',[id,rev,conclusion,limitations]),
     exportData: () => call('exportData'),
     importData: (rawJson) => call('importData', [rawJson]),
   }

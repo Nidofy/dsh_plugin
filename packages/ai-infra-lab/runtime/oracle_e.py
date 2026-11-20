@@ -83,11 +83,13 @@ def paged(step, observe, metric):
     return True
 
 
-def verify(key, step, rng, observe, metric):
+def verify(key, step, rng, observe, metric, config):
     if key == "e02-paged-allocator-v1":
         return paged(step,observe,metric)
     if step == "decode_step":
-        for n in (12,48,96):
+        lengths = [int(config['seq_len'])] if 'seq_len' in config else [12,48,96]
+        if any(n not in (12,16,48,96) for n in lengths): raise ValueError('Unsupported sequence length')
+        for n in lengths:
             q,k,v = [rng.normal(size=(n,4)) for _ in range(3)]
             result = observe(dict(q=q.tolist(),k=k.tolist(),v=v.tolist()))
             scores = q@k.T/2
@@ -99,6 +101,8 @@ def verify(key, step, rng, observe, metric):
                 return False
             for k,zh,en in [("cached_ms","增量","Incremental"),("full_ms","全序列重算","Full recompute")]:
                 metric(k+"_"+str(n),result[k],"ms",step,f"{zh} · S={n}",f"{en} · S={n}")
+            if 'seq_len' in config:
+                metric('incremental_decode_ms',result['cached_ms'],'ms',step,'当前长度的增量解码耗时','Incremental decode time at this length')
         return True
     if step in ("quantize_int4_grouped","dequantize_int4_grouped"):
         for w, group in [(np.array([0.,0.,0.,0., 0.2,-0.7,0.52,-0.13, 40.,-60.,35.]),4),

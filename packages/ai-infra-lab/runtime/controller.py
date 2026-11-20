@@ -745,7 +745,7 @@ def run_a05():
     try:
         small = local_rng.uniform(-1.0, 1.0, size=(256,)).astype(np.float32)
         expected_small_sum = float(small[: 12 * 16 : 16].sum())
-        resp = call_student("a05_bench", {"step": "strided_view_sum", "seed": bench_seed})
+        resp = call_student("a05_bench", {"step": "strided_view_sum", "seed": bench_seed, "stride":raw_config.get("stride",16)})
         if resp.get("is_none"):
             emit_check("strided_view_sum_check", "strided_view_sum", False, "TODO not completed: strided_view_sum returned None.")
         elif resp.get("has_loop"):
@@ -785,6 +785,7 @@ def run_a05():
             ns_s1 = (s1_sec * 1e9) / count
             ns_s16 = (s16_sec * 1e9) / count
             ratio = s16_sec / max(s1_sec, 1e-9)
+            emit_metric("sweep_ns_per_elem",resp["sweep_ns"],"ns",step="strided_view_sum")
             emit_metric("stride1_ns_per_elem", ns_s1, "ns", step="strided_view_sum")
             emit_metric("stride16_ns_per_elem", ns_s16, "ns", step="strided_view_sum")
             emit_metric("stride16_vs_stride1_ratio", ratio, "x", step="strided_view_sum")

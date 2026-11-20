@@ -22,9 +22,9 @@ if (full) {
   ])
   steps.push(['distributed process limits, missing rank, output budget and hot unload',
     node, ['--experimental-transform-types', 'tests/runner-distributed-adversarial.ts']])
-  steps.push(['historical v0.1.0 through v0.6.1 database upgrade and seven archive replays',
+  steps.push(['historical databases and idempotent archive replay through the candidate',
     node, ['--experimental-transform-types', 'tests/upgrade-chain.mjs']])
-  steps.push(['real browser: seven simulators, eight display configurations and neutral feedback',
+  steps.push(['real browser: cumulative explorers and panels in eight display configurations',
     node, ['tests/ui-browser-real.mjs']])
   steps.push(['seven installed packages on the official rc.5 Host and web client',
     node, ['tests/coexistence-rc5.mjs']])

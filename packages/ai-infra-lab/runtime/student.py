@@ -184,12 +184,22 @@ def _run_a05_bench(module, submission_path: str, payload: dict):
             t3 = _perf_counter()
             t_s16.append(max(t3 - t2, 1e-9))
 
+        stride = int(payload.get('stride',16))
+        if stride not in (1,4,16,32): raise ValueError('Unsupported stride')
+        probe = _np.ones(count*stride,dtype=_np.float32)
+        samples=[]
+        for _ in range(5):
+            begin=_perf_counter()
+            sv,total=module.strided_view_sum(probe,stride,count)
+            samples.append(_perf_counter()-begin)
+            if not _shares_memory(sv,probe) or total!=count: raise ValueError('Invalid sweep view')
         shares_big = bool(_shares_memory(big, v1) and _shares_memory(big, v16))
         return {
             "is_none": False,
             "has_loop": has_loop,
             "loop_kind": loop_kind,
             "is_ndarray": is_arr,
+            "sweep_ns": float(_np.median(samples))*1e9/count,
             "shares_memory": bool(shares and shares_big),
             "small_shape": shape,
             "small_sum": small_sum,
@@ -374,7 +384,9 @@ def main():
         else:
             module = _load_submission(submission_path)
             if mode == "lab_step":
-                if payload["key"][0] in ("e", "x"):
+                if payload['key'].startswith('f'):
+                    from infra_sim.stage_f import observe
+                elif payload["key"][0] in ("e", "x"):
                     from infra_sim.stage_e import observe
                 elif payload["key"].startswith("c"):
                     from infra_sim.stage_c import observe

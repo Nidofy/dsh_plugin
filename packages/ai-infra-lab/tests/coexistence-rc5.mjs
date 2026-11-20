@@ -32,8 +32,17 @@ const installed = createRequire(join(profile,'package.json'))
 const officialImport=id=>import(pathToFileURL(official.resolve(id)).href)
 const hash=(bytes,alg='sha256')=>createHash(alg).update(bytes).digest('hex')
 const manifest=JSON.parse(await readFile(join(pkg,'package.json'),'utf8'))
-const distribution=join(carrier,'dist')
+const distribution=process.env.AI_INFRA_RC5_DIST ?? join(carrier,'dist')
 const delivery=JSON.parse(await readFile(join(distribution,'desktop-rc5-manifest.json'),'utf8'))
+// The same four filenames were reissued for rc.5 and 0.2.2. Accept only the
+// reviewed replacement bytes with a matching receipt in the separate delivery manifest.
+const repacks = new Map([
+  ['nidofy-dsh-runtime-adapter-0.1.3.tgz','2bb9e12582d352fd7bb736bf4a57379a68c319ba0b70c3491974c6ffe5b964ec'],
+  ['nidofy-dsh-working-notebook-0.2.2.tgz','b81be77233de56a2a977d118113330bf8b990abaf4bbd9d3746e2b609761ee59'],
+  ['nidofy-dsh-source-control-0.1.5.tgz','fb39db66882826673b5fe5ec87f3d9b50def7723b4d9c6dc218a9f87051a280d'],
+  ['nidofy-dsh-ai-village-0.16.0-preview.3.tgz','c11f4e6a8d936f670f3e12411f3c73d83155d8ca8eb9725b177a537693609ef7'],
+])
+const verifiedFiles=[]
 const packages=['@nidofy/dsh-runtime-adapter','@nidofy/dsh-working-notebook','@nidofy/dsh-source-control',
   '@nidofy/dsh-ai-village','@local/dsh-doc-pipeline','dsh-plugin-learn',manifest.name]
 const receipts=[]
@@ -95,7 +104,13 @@ try {
   const files=[]
   for(const item of delivery.artifacts) {
     const path=join(distribution,item.file)
-    assert.equal(hash(await readFile(path)),item.sha256,item.file)
+    const digest=hash(await readFile(path))
+    if(digest!==item.sha256) {
+      assert.equal(digest,repacks.get(item.file),item.file)
+      const records=JSON.parse(await readFile(join(distribution,'manifest.json'),'utf8'))
+      assert.ok(records.some(row=>row.file===item.file && row.sha256===digest && official('semver').satisfies(delivery.dsh,row.dsh)))
+    }
+    verifiedFiles.push({file:item.file,sha256:digest})
     files.push(path)
   }
   files.push(join(pkg,manifest.name+'-'+manifest.version+'.tgz'))
@@ -182,7 +197,7 @@ try {
   assert.ok(Array.isArray(routes.repositories))
   assert.ok(routes.village)
   assert.deepEqual(pageErrors,[])
-  await writeFile(join(stage,'verified.json'),JSON.stringify({dsh:delivery.dsh,packages:receipts,
+  await writeFile(join(stage,'verified.json'),JSON.stringify({dsh:delivery.dsh,packages:receipts,verifiedFiles,
     hostRows:expectedHosts,clients,sidebar,registryDependencies:pinned.map(([name,version])=>({name,version})),
     routes:{lab:routes.lab,notebook:routes.notebook,repositories:routes.repositories.length,village:true},pageErrors},null,2))
   console.log('PASS official Cordis profile: '+expectedHosts.length+' active Host rows, '+clients.length+' active browser clients, four distinct HTTP routes, sidebar order 17')

@@ -1,7 +1,7 @@
 {
   "id": "ai-infra-lab",
-  "version": "0.6.0",
-  "stage": "E",
+  "version": "0.7.0",
+  "stage": "F",
   "glossary": [],
   "lessons": [
     {
@@ -4336,6 +4336,614 @@
             {
               "zh": "按“原假设 → 失败数字 → 改动与代价 → 实机要测的量”组织一段说明。",
               "en": "Structure a paragraph as assumption → failing value → change and cost → measurement on hardware."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F01",
+      "stage": "F",
+      "title": {
+        "zh": "计算图捕获与调度气泡",
+        "en": "Graph capture and launch bubbles"
+      },
+      "prerequisites": [
+        "A04",
+        "C01"
+      ],
+      "objectives": [
+        {
+          "zh": "区分节点类别与实际计算调用",
+          "en": "Distinguish node categories from actual calls"
+        },
+        {
+          "zh": "按形状和类型核对每次调用的读写",
+          "en": "Audit call traffic from shapes and dtypes"
+        }
+      ],
+      "exercises": [
+        {
+          "id": "F01-estimate",
+          "lessonId": "F01",
+          "title": {
+            "zh": "二十个小算子的墙钟时间",
+            "en": "Wall time for twenty tiny operators"
+          },
+          "kind": "estimate",
+          "dataSource": "formula",
+          "prompt": {
+            "zh": "串行执行 20 个算子，每个先发射 8 μs，再计算 1 μs。总时间是多少？",
+            "en": "Twenty operators run in series. Each launch takes 8 μs and each computation takes 1 μs. What is the total wall time?"
+          },
+          "starter": "",
+          "reference": "",
+          "concepts": [
+            "torch-fx",
+            "launch-overhead"
+          ],
+          "testVersion": "1",
+          "commonErrors": [
+            {
+              "zh": "占位符只描述输入，把它算作发射会多算一个任务。",
+              "en": "A placeholder describes an input. Counting it as a launch adds a nonexistent task."
+            },
+            {
+              "zh": "相同形状的张量也要分别读写，不能只数一次形状。",
+              "en": "Two tensors with the same shape can cause separate transfers. Count the uses."
+            }
+          ],
+          "hints": [
+            {
+              "zh": "把命令送到执行单元也在关键路径上。",
+              "en": "Sending a command to the execution unit also occupies the critical path."
+            },
+            {
+              "zh": "为一个算子画两个首尾相接的小格，再复制二十份。",
+              "en": "Draw two adjacent cells for one operator, then make twenty copies."
+            },
+            {
+              "zh": "每项都用微秒，先相加，再乘节点数。",
+              "en": "Keep all durations in microseconds. Add the two costs before scaling by node count."
+            },
+            {
+              "zh": "令 per 等于一次发令与执行之和，把 per 的二十倍带单位输入。",
+              "en": "Let per denote the sum for one job. Enter twenty times per with a time unit."
+            }
+          ],
+          "estimate": {
+            "dimension": "time",
+            "expectedBase": 0.00018,
+            "canonicalDisplay": "180 μs",
+            "relativeTolerance": 0.01
+          }
+        },
+        {
+          "id": "F01-code",
+          "lessonId": "F01",
+          "title": {
+            "zh": "捕获图并建立流量账本",
+            "en": "Capture a graph and account for traffic"
+          },
+          "kind": "code",
+          "dataSource": "cpu_measured",
+          "prompt": {
+            "zh": "对一个已捕获的 GraphModule 按 op 计数。用示例输入传播形状，对调用节点累加不同输入节点读字节、输出写字节和发射数。返回字典。",
+            "en": "Count every FX node by op. Propagate example shapes and sum reads of distinct input nodes and writes of outputs for calls. Return bytes and launches as a dictionary."
+          },
+          "starter": "import torch\nfrom torch.fx.passes.shape_prop import ShapeProp\n\ndef count_op_categories(gm):\n    # 输入 · 已捕获的 GraphModule，图节点按拓扑顺序迭代。\n    # Input · A traced GraphModule exposes nodes in topological order.\n    # 边界 · 返回实际出现的键，包括 placeholder 和 output。\n    # Edge · Include placeholder and output, omitting absent categories.\n    # 思路 · 遇到节点 n 就令 count[n.op] 增加一。\n    # Guide · Increment count[n.op] whenever you visit node n.\n    return None\n\ndef estimate_graph_io_bytes(gm, example_input):\n    # 输入 · 输入是形状 [B,4] 的 FP32 张量。\n    # Input · The example is a float32 tensor with shape [B,4].\n    # 边界 · 模型内部权重不作为显式边，get_attr 偏置作为输入边。\n    # Edge · Internal module weights are excluded, but explicit get_attr bias edges count.\n    # 思路 · 用 ShapeProp 写入 tensor_meta，将每个调用的边体积累加。\n    # Guide · Use ShapeProp to populate tensor_meta and sum the edge volumes for every call.\n    return None\n",
+          "reference": "import torch\nfrom torch.fx.passes.shape_prop import ShapeProp\n\ndef count_op_categories(gm):\n    counts = {}\n    for node in gm.graph.nodes:\n        counts[node.op] = counts.get(node.op, 0) + 1\n    return counts\n\ndef estimate_graph_io_bytes(gm, example_input):\n    ShapeProp(gm).propagate(example_input)\n    calls = [n for n in gm.graph.nodes if n.op.startswith(\"call_\")]\n    total = 0\n    for node in calls:\n        for edge in [*node.all_input_nodes, node]:\n            meta = edge.meta[\"tensor_meta\"]\n            total += meta.shape.numel() * torch.empty((), dtype=meta.dtype).element_size()\n    return {\"bytes\": total, \"launches\": len(calls)}\n",
+          "concepts": [
+            "torch-fx",
+            "launch-overhead"
+          ],
+          "testVersion": "1",
+          "commonErrors": [
+            {
+              "zh": "占位符只描述输入，把它算作发射会多算一个任务。",
+              "en": "A placeholder describes an input. Counting it as a launch adds a nonexistent task."
+            },
+            {
+              "zh": "相同形状的张量也要分别读写，不能只数一次形状。",
+              "en": "Two tensors with the same shape can cause separate transfers. Count the uses."
+            }
+          ],
+          "hints": [
+            {
+              "zh": "把图看成菜谱，节点是指令，边上才放张量。",
+              "en": "Think of the graph as a recipe. Instructions are nodes and tensors travel along the edges."
+            },
+            {
+              "zh": "先扫描节点收集类别，再传播一次形状并访问每个调用。",
+              "en": "First tally node categories. Propagate shapes once before visiting the calls."
+            },
+            {
+              "zh": "一个张量的字节数等于形状各维之积乘该数据类型的元素宽度。",
+              "en": "A tensor occupies the product of its dimensions times the width of its dtype."
+            },
+            {
+              "zh": "对每个 call 遍历 all_input_nodes 和自身，分别把体积记入读和写。",
+              "en": "For each call visit all_input_nodes and the call itself. Charge reads for the former and a write for the latter."
+            }
+          ],
+          "runtimeKey": "f01-fx-capture-v1",
+          "resourceProfile": "scalar-cpu",
+          "steps": [
+            {
+              "name": "count_op_categories",
+              "title": {
+                "zh": "识别 FX 节点类别",
+                "en": "Identify FX node categories"
+              }
+            },
+            {
+              "name": "estimate_graph_io_bytes",
+              "title": {
+                "zh": "计算逻辑激活读写",
+                "en": "Compute logical activation traffic"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F02",
+      "stage": "F",
+      "title": {
+        "zh": "算子垂直与水平融合",
+        "en": "Vertical and horizontal operator fusion"
+      },
+      "prerequisites": [
+        "B05",
+        "F01"
+      ],
+      "objectives": [
+        {
+          "zh": "通过使用者数量判断改写是否安全",
+          "en": "Use consumer counts to decide whether a rewrite is valid"
+        },
+        {
+          "zh": "比较改写前后的数值、节点与逻辑流量",
+          "en": "Compare values, nodes and logical traffic before and after rewriting"
+        }
+      ],
+      "simulatorWidget": "graph-fusion",
+      "exercises": [
+        {
+          "id": "F02-sim",
+          "lessonId": "F02",
+          "title": {
+            "zh": "比较四种执行方式",
+            "en": "Compare four execution modes"
+          },
+          "kind": "simulator",
+          "dataSource": "simulated",
+          "prompt": {
+            "zh": "保持词元数相同，依次观察逐算子、纵向融合、横向 QKV 和地址复用。",
+            "en": "Keep token count fixed and inspect eager execution, vertical fusion, horizontal QKV and arena reuse."
+          },
+          "starter": "",
+          "reference": "",
+          "concepts": [
+            "operator-fusion",
+            "torch-fx"
+          ],
+          "testVersion": "1",
+          "commonErrors": [
+            {
+              "zh": "有第二个使用者的中间值不能直接删去。",
+              "en": "An intermediate with a second live user cannot simply be removed."
+            },
+            {
+              "zh": "拼接输出列时要记住三个原宽度，等分会切坏不等宽的头。",
+              "en": "Keep the three original output widths. Equal chunks break unequal heads."
+            }
+          ],
+          "hints": [
+            {
+              "zh": "先沿着边看同一个输入被谁反复读取。",
+              "en": "Follow the outgoing edges to see which consumers reread one input."
+            },
+            {
+              "zh": "记下基线发射次数与总字节，再逐个切换预设。",
+              "en": "Write down baseline launches and bytes before changing one preset at a time."
+            },
+            {
+              "zh": "省去一次中间写回再读取可节约两份张量体积。",
+              "en": "Eliminating a round trip saves twice the intermediate tensor size."
+            },
+            {
+              "zh": "返回相同词元长度，在执行方式下拉框中选择复用地址并观察峰值。",
+              "en": "Return to the same token count, select reuse in the mode menu and read the new high-water mark."
+            }
+          ],
+          "simulator": {
+            "widget": "graph-fusion",
+            "goalDescription": {
+              "zh": "在相同长度下对照四种方式，核对流量、启动次数和峰值。",
+              "en": "Compare all four modes at the same length and inspect traffic, launches and peak bytes."
+            }
+          }
+        },
+        {
+          "id": "F02-code",
+          "lessonId": "F02",
+          "title": {
+            "zh": "改写图并打包三个投影",
+            "en": "Rewrite a graph and pack three projections"
+          },
+          "kind": "code",
+          "dataSource": "cpu_measured",
+          "prompt": {
+            "zh": "将无偏置 Linear、显式向量加法和 ReLU 合并成一个模块调用。另将三个 [in,out] 权重打包，单次矩阵乘后返回 Q、K、V。",
+            "en": "Fold a bias-free Linear, explicit vector add and ReLU into one module call. Pack three [in,out] weights for one matrix multiply and return Q, K and V."
+          },
+          "starter": "import operator\nimport torch\n\ndef fuse_linear_bias_relu(gm):\n    # 输入 · 一个包含 Linear、加向量和 torch.relu 的 FX 图。\n    # Input · An FX graph with Linear, a vector add and torch.relu.\n    # 边界 · 只有单一使用者的中间结果才能消除。\n    # Edge · Erase intermediates only when each has a single user.\n    # 思路 · 复制参数并插入融合模块，替换末节点后消除死代码。\n    # Guide · Copy the parameters, insert the fused module, then redirect uses and eliminate dead code.\n    return None\n\ndef pack_qkv_projections(x, wq, wk, wv):\n    # 输入 · x 为 [B,I]，权重为 [I,Oq]、[I,Ok]、[I,Ov]。\n    # Input · x is [B,I], with weights [I,Oq], [I,Ok] and [I,Ov].\n    # 边界 · 三个输出宽度可以不同。\n    # Edge · The three output widths may differ.\n    # 思路 · 在 dim=1 拼权重，再按原始列数切开。\n    # Guide · Concatenate on dimension one and split by the original column counts.\n    return None\n",
+          "reference": "import operator\nimport torch\n\ndef fuse_linear_bias_relu(gm):\n    for relu in list(gm.graph.nodes):\n        if relu.target is not torch.relu:\n            continue\n        add = relu.args[0]\n        if add.op != \"call_function\" or add.target is not operator.add:\n            continue\n        linear, bias = add.args\n        if linear.op != \"call_module\" or bias.op != \"get_attr\" or len(linear.users) != 1 or len(add.users) != 1:\n            continue\n        original = gm.get_submodule(linear.target)\n        layer = torch.nn.Linear(original.in_features, original.out_features)\n        with torch.no_grad():\n            layer.weight.copy_(original.weight)\n            layer.bias.copy_(gm.get_parameter(bias.target))\n        name = gm.graph._graph_namespace.create_name(\"packed\", None)\n        gm.add_module(name, torch.nn.Sequential(layer, torch.nn.ReLU()))\n        with gm.graph.inserting_before(relu):\n            replacement = gm.graph.call_module(name, args=linear.args)\n        relu.replace_all_uses_with(replacement)\n    gm.graph.eliminate_dead_code()\n    gm.graph.lint()\n    gm.recompile()\n    return gm\n\ndef pack_qkv_projections(x, wq, wk, wv):\n    weights = (wq, wk, wv)\n    packed = x @ torch.cat(weights, dim=1)\n    return packed.split([w.shape[1] for w in weights], dim=1)\n",
+          "concepts": [
+            "operator-fusion",
+            "torch-fx"
+          ],
+          "testVersion": "1",
+          "commonErrors": [
+            {
+              "zh": "有第二个使用者的中间值不能直接删去。",
+              "en": "An intermediate with a second live user cannot simply be removed."
+            },
+            {
+              "zh": "拼接输出列时要记住三个原宽度，等分会切坏不等宽的头。",
+              "en": "Keep the three original output widths. Equal chunks break unequal heads."
+            }
+          ],
+          "hints": [
+            {
+              "zh": "上下游之间的短命结果可以保留在同一个执行单元内。",
+              "en": "A short-lived result passed straight to a consumer can stay within the same execution unit."
+            },
+            {
+              "zh": "从 ReLU 向前匹配加法与线性层，另检查共享使用者。",
+              "en": "Match backward from ReLU to addition and linear, checking for other users."
+            },
+            {
+              "zh": "沿列拼接使 x 的最后一维仍与每个权重第一维对齐。",
+              "en": "Joining columns preserves the contraction between the last axis of x and the first axis of each weight."
+            },
+            {
+              "zh": "创建新调用替换所有出口，删除死节点，再 lint 并重新编译。",
+              "en": "Insert the replacement call, redirect every output user, remove dead nodes, lint and recompile."
+            }
+          ],
+          "runtimeKey": "f02-fx-fusion-v1",
+          "requiresPrediction": true,
+          "resourceProfile": "scalar-cpu",
+          "steps": [
+            {
+              "name": "fuse_linear_bias_relu",
+              "title": {
+                "zh": "匹配并重写局部图",
+                "en": "Match and rewrite a local graph"
+              }
+            },
+            {
+              "name": "pack_qkv_projections",
+              "title": {
+                "zh": "一次乘法产生三个结果",
+                "en": "Produce three results with one multiply"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F03",
+      "stage": "F",
+      "title": {
+        "zh": "张量生命周期与静态内存池",
+        "en": "Tensor lifetimes and static arenas"
+      },
+      "prerequisites": [
+        "E02",
+        "F02"
+      ],
+      "objectives": [
+        {
+          "zh": "用两个坐标轴解释覆盖风险",
+          "en": "Explain overlap on two axes"
+        },
+        {
+          "zh": "在 64 字节对齐条件下复用空洞",
+          "en": "Reuse gaps subject to 64-byte alignment"
+        }
+      ],
+      "exercises": [
+        {
+          "id": "F03-estimate",
+          "lessonId": "F03",
+          "title": {
+            "zh": "寻找首个对齐空位",
+            "en": "Find the first aligned gap"
+          },
+          "kind": "estimate",
+          "dataSource": "formula",
+          "prompt": {
+            "zh": "零地址起的 65 字节仍然存活。第二个张量需要 64 字节对齐，大小 20 字节。两者共用的池至少需要多少字节？",
+            "en": "A live 65-byte tensor starts at zero. A second tensor needs 20 bytes at a 64-byte-aligned address. How many bytes must the arena span?"
+          },
+          "starter": "",
+          "reference": "",
+          "concepts": [
+            "liveness",
+            "memory-arena"
+          ],
+          "testVersion": "1",
+          "commonErrors": [
+            {
+              "zh": "同一拍仍被读取的张量不能把自己的地址让给本拍的新输出。",
+              "en": "A tensor read on the current tick cannot donate its bytes to an output born on that tick."
+            },
+            {
+              "zh": "向上取整的是起始地址，末尾仍按有效字节数计算。",
+              "en": "Round the start address upward. The end address still uses the actual byte count."
+            }
+          ],
+          "hints": [
+            {
+              "zh": "地址像书架格号，结束位置指向下一格。",
+              "en": "Treat the end address as the next unused shelf position."
+            },
+            {
+              "zh": "列举六十四的倍数，划掉落入第一个对象的地址。",
+              "en": "List multiples of sixty-four and cross out those occupied by the first object."
+            },
+            {
+              "zh": "把前一个末端除以对齐量后向上取整，再乘回去。",
+              "en": "Divide the previous end by the alignment, round up and multiply back."
+            },
+            {
+              "zh": "取第一个合法起点，再加有效载荷的二十个字节。",
+              "en": "Take the first legal start and add the twenty-byte payload."
+            }
+          ],
+          "estimate": {
+            "dimension": "bytes",
+            "expectedBase": 148,
+            "canonicalDisplay": "148 B",
+            "relativeTolerance": 0.001
+          }
+        },
+        {
+          "id": "F03-code",
+          "lessonId": "F03",
+          "title": {
+            "zh": "规划紧凑且安全的静态池",
+            "en": "Plan a compact, safe static arena"
+          },
+          "kind": "code",
+          "dataSource": "simulated",
+          "prompt": {
+            "zh": "给拓扑排序的 [输出名, 输入名列表] 求闭区间生命周期。再给 [名, 初次, 末次, 大小] 分配对齐偏移，返回 [偏移字典, 峰值字节]。",
+            "en": "Compute inclusive lifetimes for ordered [output, inputs] operations. Assign aligned offsets to [name, first, last, size] records and return [offsets, peak bytes]."
+          },
+          "starter": "def compute_liveness(ops):\n    # 输入 · 列表的每行为 [输出名, 输入名列表]，按执行顺序排列。\n    # Input · Each ordered row contains an output name and a list of input names.\n    # 边界 · 不拥有外部输入；未读出的中间值在出生步结束。\n    # Edge · Ignore external inputs. An unused output dies on its birth tick.\n    # 思路 · producer 定起点，最后一次读取更新终点。\n    # Guide · The producer sets the start and the last read sets the end.\n    return None\n\ndef plan_arena_offsets(tensors, alignment=64):\n    # 输入 · 每条记录给出名字、出生步、末次读取步、正字节数。\n    # Input · Each record has a name, birth, last read and positive size in bytes.\n    # 边界 · 空输入返回空字典与零；时间端点相接仍然重叠。\n    # Edge · An empty input returns an empty mapping and zero. Shared time endpoints overlap.\n    # 思路 · 把候选起点对齐并试放，冲突时移到占用块之后。\n    # Guide · Align a tentative start and advance beyond each occupied block until the tensor fits.\n    return None\n",
+          "reference": "def compute_liveness(ops):\n    intervals = {}\n    for tick, (name, reads) in enumerate(ops):\n        for src in reads:\n            if src in intervals:\n                intervals[src][1] = tick\n        intervals[name] = [tick, tick]\n    return intervals\n\ndef plan_arena_offsets(tensors, alignment=64):\n    blocks, offsets, peak = [], {}, 0\n    for name, birth, death, size in sorted(tensors, key=lambda t: t[1]):\n        offset = 0\n        for start, end, last in sorted(blocks):\n            if last < birth:\n                continue\n            if offset + size <= start:\n                break\n            offset = max(offset, ((end + alignment - 1) // alignment) * alignment)\n        offsets[name] = offset\n        peak = max(peak, offset + size)\n        blocks.append((offset, offset + size, death))\n    return offsets, peak\n",
+          "concepts": [
+            "liveness",
+            "memory-arena"
+          ],
+          "testVersion": "1",
+          "commonErrors": [
+            {
+              "zh": "同一拍仍被读取的张量不能把自己的地址让给本拍的新输出。",
+              "en": "A tensor read on the current tick cannot donate its bytes to an output born on that tick."
+            },
+            {
+              "zh": "向上取整的是起始地址，末尾仍按有效字节数计算。",
+              "en": "Round the start address upward. The end address still uses the actual byte count."
+            }
+          ],
+          "hints": [
+            {
+              "zh": "两个对象只要在时间或地址其中一维分离，就可避免互相覆盖。",
+              "en": "Two rectangles are safe when separated on either the time or address axis."
+            },
+            {
+              "zh": "记录每个产物出现在哪一拍，再用消费者位置延长它的终点。",
+              "en": "Record each producer tick, then extend its end to each later consumer."
+            },
+            {
+              "zh": "判断冲突需要同时检查时间闭区间和地址半开区间。",
+              "en": "A conflict requires overlapping closed time intervals and overlapping half-open byte ranges."
+            },
+            {
+              "zh": "按出生顺序处理张量，扫描活跃块之间的洞，跳过不足的洞。",
+              "en": "Process tensors by birth and scan gaps between active blocks, skipping gaps that are too small."
+            }
+          ],
+          "runtimeKey": "f03-memory-planner-v1",
+          "resourceProfile": "scalar-cpu",
+          "steps": [
+            {
+              "name": "compute_liveness",
+              "title": {
+                "zh": "从消费者计算生命周期",
+                "en": "Find lifetimes from consumers"
+              }
+            },
+            {
+              "name": "plan_arena_offsets",
+              "title": {
+                "zh": "对齐并复用已经释放的区间",
+                "en": "Align allocations and reuse released intervals"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F04",
+      "stage": "F",
+      "title": {
+        "zh": "重叠时间线与性能归因",
+        "en": "Overlapping traces and bottleneck attribution"
+      },
+      "prerequisites": [
+        "A07",
+        "D03",
+        "F01"
+      ],
+      "objectives": [
+        {
+          "zh": "对重叠事件求并集",
+          "en": "Form the union of overlapping events"
+        },
+        {
+          "zh": "用占比和屋脊强度选择优化动作",
+          "en": "Select an action from the time shares and ridge intensity"
+        }
+      ],
+      "exercises": [
+        {
+          "id": "F04-quiz",
+          "lessonId": "F04",
+          "title": {
+            "zh": "识别暴露出来的通信",
+            "en": "Identify exposed communication"
+          },
+          "kind": "quiz",
+          "dataSource": "formula",
+          "prompt": {
+            "zh": "内核覆盖 [0,8)，通信覆盖 [4,10)，单位均为毫秒。真正暴露的通信有多少？",
+            "en": "A kernel covers [0,8) ms and communication covers [4,10) ms. How much communication is exposed?"
+          },
+          "starter": "",
+          "reference": "",
+          "concepts": [
+            "exposed-communication",
+            "launch-overhead"
+          ],
+          "testVersion": "1",
+          "commonErrors": [
+            {
+              "zh": "两条流上的区间可以同时推进，简单相加会超过墙钟总量。",
+              "en": "Streams can progress concurrently. Adding their durations can exceed wall time."
+            },
+            {
+              "zh": "一段通信的总时长不等于它让计算等待的时长。",
+              "en": "Total network duration is different from the time by which it delays compute."
+            }
+          ],
+          "hints": [
+            {
+              "zh": "两件事可以一起推进，先找各自占用的时段。",
+              "en": "Two activities may advance together. Start by locating their spans."
+            },
+            {
+              "zh": "在四、八、十毫秒处分别竖一条线。",
+              "en": "Place dividers at four, eight and ten milliseconds."
+            },
+            {
+              "zh": "只取通信区间中处于计算并集之外的长度。",
+              "en": "Take the length of the network span outside the union of compute intervals."
+            },
+            {
+              "zh": "从通信末端向左走，遇到已经结束的最后一个计算点就停。",
+              "en": "Walk left from the end of communication to the last compute endpoint."
+            }
+          ],
+          "quiz": {
+            "options": [
+              {
+                "id": "a",
+                "label": {
+                  "zh": "2 毫秒",
+                  "en": "2 milliseconds"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "zh": "6 毫秒",
+                  "en": "6 milliseconds"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "zh": "10 毫秒",
+                  "en": "10 milliseconds"
+                }
+              }
+            ],
+            "correctOptionId": "a"
+          }
+        },
+        {
+          "id": "F04-code",
+          "lessonId": "F04",
+          "title": {
+            "zh": "对重叠事件做唯一归因",
+            "en": "Attribute overlapping intervals once"
+          },
+          "kind": "code",
+          "dataSource": "simulated",
+          "prompt": {
+            "zh": "输入 [类别, 开始, 结束]，在整个观测窗口按 kernel、nccl_gloo、memcpy、剩余气泡优先级归因。再结合算术强度返回 [原因, 动作]。",
+            "en": "Partition [kind,start,end] events over their wall-clock window with priority kernel, nccl_gloo, memcpy, then bubble. Use arithmetic intensity to return a cause and action pair."
+          },
+          "starter": "def timeline_breakdown(events):\n    # 输入 · 各事件是 [类型,开始,结束]，时间以微秒表示。\n    # Input · Each event is [kind,start,end] in microseconds.\n    # 边界 · 乱序、嵌套、交叠及空列表均应能处理。\n    # Edge · Accept unordered, nested, overlapping and empty traces.\n    # 思路 · 并集端点构成小段，用优先级为每段记账。\n    # Guide · Unique endpoints partition time; use priority to classify each slice.\n    return None\n\ndef diagnose_dominant_bottleneck(summary, ridge_ai):\n    # 输入 · 字典含 compute、communication、copy、bubble 时长及 ai 算术强度。\n    # Input · The dictionary includes compute, communication, copy, bubble durations and arithmetic intensity ai.\n    # 边界 · 先比较时长；只有计算份额最大时才使用屋脊值。\n    # Edge · Compare durations first. Use the ridge only when compute has the largest share.\n    # 思路 · 根据带宽、计算、通信、气泡或搬运选择对应动作。\n    # Guide · Choose fuse, reduce_flops, overlap, batch or reuse for the matching cause.\n    return None\n",
+          "reference": "def timeline_breakdown(events):\n    result = dict(compute=0, communication=0, copy=0, bubble=0)\n    bounds = sorted({t for _, start, end in events for t in (start, end)})\n    for left, right in zip(bounds, bounds[1:]):\n        active = {kind for kind, start, end in events if start <= left < end}\n        category = next((v for k,v in [(\"kernel\",\"compute\"),(\"nccl_gloo\",\"communication\"),(\"memcpy\",\"copy\")] if k in active), \"bubble\")\n        result[category] += right-left\n    return result\n\ndef diagnose_dominant_bottleneck(summary, ridge_ai):\n    dominant = max((\"compute\",\"communication\",\"copy\",\"bubble\"), key=summary.get)\n    if dominant == \"compute\":\n        return [\"bandwidth\",\"fuse\"] if summary[\"ai\"] < ridge_ai else [\"compute\",\"reduce_flops\"]\n    return {\"communication\":[\"communication\",\"overlap\"],\"copy\":[\"copy\",\"reuse\"],\"bubble\":[\"launch\",\"batch\"]}[dominant]\n",
+          "concepts": [
+            "exposed-communication",
+            "launch-overhead"
+          ],
+          "testVersion": "1",
+          "commonErrors": [
+            {
+              "zh": "两条流上的区间可以同时推进，简单相加会超过墙钟总量。",
+              "en": "Streams can progress concurrently. Adding their durations can exceed wall time."
+            },
+            {
+              "zh": "一段通信的总时长不等于它让计算等待的时长。",
+              "en": "Total network duration is different from the time by which it delays compute."
+            }
+          ],
+          "hints": [
+            {
+              "zh": "一张墙钟账本的各栏必须加起来等于同一观测窗口。",
+              "en": "The columns of a wall-clock ledger must sum to its observation window."
+            },
+            {
+              "zh": "把所有开始与结束合并排序，任何原子小段内活动集合都不变。",
+              "en": "Sort distinct endpoints. The set of active operations is constant in each elementary interval."
+            },
+            {
+              "zh": "有 kernel 的时段都归给计算，通信只记没有重合计算的剩余部分。",
+              "en": "Charge a kernel interval to compute. Communication receives only the remainder outside compute."
+            },
+            {
+              "zh": "对每对相邻端点检查覆盖它的事件，选择最高优先级，再把最大份额映成动作。",
+              "en": "For each adjacent pair find covering events, choose the highest priority and map the largest share to an action."
+            }
+          ],
+          "runtimeKey": "f04-trace-attribution-v1",
+          "resourceProfile": "scalar-cpu",
+          "steps": [
+            {
+              "name": "timeline_breakdown",
+              "title": {
+                "zh": "切分时间并计入唯一类别",
+                "en": "Assign each time slice to one category"
+              }
+            },
+            {
+              "name": "diagnose_dominant_bottleneck",
+              "title": {
+                "zh": "把最大份额映射为优化动作",
+                "en": "Map the dominant share to an action"
+              }
             }
           ]
         }

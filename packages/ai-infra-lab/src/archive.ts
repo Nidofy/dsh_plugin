@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { validateRunEvent } from './runner.ts'
+import { checkedSweep } from './sweeps.ts'
 import type { Store } from './store.ts'
 import type { AnswerRecord, Catalog, Evidence, Exercise, RunEvent, RunRecord } from './types.ts'
 
@@ -19,10 +20,12 @@ const oneOf = (v: unknown, values: readonly string[]) => typeof v === 'string' &
 const helpLevels = ['unknown','none','concept','steps','formula','code','answer']
 const bilingual = (v: unknown) => object(v) && string(v.zh,4000) && !!v.zh && string(v.en,4000) && !!v.en
 const beforeAnswerIndex = ['0.1.0','0.2.0','0.3.0','0.4.0']
-const versions = [...beforeAnswerIndex,'0.5.0','0.6.0']
+const versions = [...beforeAnswerIndex,'0.5.0','0.6.0','0.7.0','0.8.0','0.9.0','1.0.0']
+const firstRelease: Record<string,string> = {A:'0.1.0',B:'0.2.0',C:'0.3.0',D:'0.4.0',E:'0.5.0',X:'0.5.0',F:'0.7.0',G:'0.8.0',H:'0.9.0'}
 function released(v: unknown, lesson: string, ceiling: string) {
-  return typeof v === 'string' && versions.includes(v) && versions.indexOf(v) <= versions.indexOf(ceiling) &&
-    versions.indexOf(v) >= 'ABCDE'.indexOf(lesson[0] === 'X' ? 'E' : lesson[0]!)
+  const first = firstRelease[lesson[0]!]
+  return first !== undefined && typeof v === 'string' && versions.includes(v) && versions.indexOf(v) <= versions.indexOf(ceiling) &&
+    versions.indexOf(v) >= versions.indexOf(first)
 }
 function rows(v: unknown, max: number, field: string): unknown[] {
   requireField(Array.isArray(v) && v.length <= max,field)
@@ -77,7 +80,7 @@ export function importArchive(raw: string, catalog: Catalog, store: Store) {
   try { archive = JSON.parse(raw) } catch { throw Error('归档需为有效 JSON / Expected a JSON archive') }
   requireField(object(archive) && archive.format==='ai-infra-lab-archive/1' && archive.schemaVersion===1 &&
     released(archive.contentVersion,'A',catalog.version) && stamp(archive.exportedAt),'header')
-  onlyFields(archive,'format schemaVersion contentVersion exportedAt readLessons fastTrackedLessons runs evidence answers legacyAnswerIds')
+  onlyFields(archive,'format schemaVersion contentVersion exportedAt readLessons fastTrackedLessons runs evidence answers legacyAnswerIds sweeps')
   const version = String(archive.contentVersion)
   const lessons = new Set(catalog.lessons.map(l=>l.id))
   const exercises = new Map(catalog.lessons.flatMap(l=>l.exercises.map(e=>[e.id,e] as const)))
@@ -87,6 +90,7 @@ export function importArchive(raw: string, catalog: Catalog, store: Store) {
   })
   const read = readIds(archive.readLessons)
   const fast = readIds(archive.fastTrackedLessons ?? [])
+  requireField(new Set(read).size===read.length && new Set(fast).size===fast.length,'duplicate lesson id')
   requireField(fast.every(id=>catalog.lessons.find(l=>l.id===id)?.exercises.some(e=>e.fastTrackSkipLesson)),'fast-track')
   const runs = rows(archive.runs,1000,'runs').map(r=>checkRun(r,exercises,version))
   const evidence = rows(archive.evidence,5000,'evidence')
@@ -114,6 +118,15 @@ export function importArchive(raw: string, catalog: Catalog, store: Store) {
       requireField(!old || isDeepStrictEqual(old,run),'conflicting run id')
       if (!old) { store.putRun(run); currentRuns.set(run.id,run); importedRuns++ }
     }
+    const currentSweeps = new Map(store.sweeps().map(s=>[s.id,s]))
+    for (const item of rows(archive.sweeps ?? [], 1000, 'sweeps')) {
+      const s = checkedSweep(item, currentRuns)
+      unique(s.id)
+      requireField(released(s.contentVersion,'F',version),'sweep version')
+      const old = currentSweeps.get(s.id)
+      requireField(!old || isDeepStrictEqual(old,s),'conflicting sweep')
+      if (!old) { store.putSweep(s); currentSweeps.set(s.id,s) }
+    }
     for (const item of answers) {
       const a=identity(item)
       unique(a.id)
@@ -135,11 +148,18 @@ export function importArchive(raw: string, catalog: Catalog, store: Store) {
     for (const item of evidence) {
       const ev=identity(item)
       unique(ev.id)
-      onlyFields(ev,'id runId answerId attemptId exerciseId concept kind dataSource source help result contentVersion testVersion at')
+      onlyFields(ev,'id runId answerId sweepId attemptId exerciseId concept kind dataSource source help result contentVersion testVersion at')
       const ex=exercises.get(ev.exerciseId)
       requireField(ex && released(ev.contentVersion,ex.lessonId,version) && stamp(ev.at) && oneOf(ev.help,helpLevels) &&
         string(ev.attemptId,120) && ev.attemptId,'evidence')
-      if (ev.kind==='reading') {
+      if (ev.kind !== 'sweep') requireField(ev.sweepId===undefined,'unexpected sweep binding')
+      if (ev.kind==='sweep') {
+        const s = typeof ev.sweepId==='string' ? currentSweeps.get(ev.sweepId) : undefined
+        requireField(s?.conclusion && s.exerciseId===ex.id && s.contentVersion===ev.contentVersion &&
+          ev.kind==='sweep' && ev.concept===s.paramName && ev.result==='recorded' && ev.source==='learner' &&
+          ev.attemptId===s.id && ev.testVersion===ex.testVersion && ev.dataSource===ex.dataSource &&
+          ev.answerId===undefined && ev.runId===undefined,'sweep evidence')
+      } else if (ev.kind==='reading') {
         requireField(ev.concept===ex.lessonId && ev.source==='learner' && ev.result==='read' &&
           !ev.runId && !ev.answerId && catalog.lessons.find(l=>l.id===ex.lessonId)?.exercises[0]?.id===ex.id,'reading')
       } else {

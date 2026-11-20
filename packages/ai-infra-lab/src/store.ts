@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
-import type { AnswerRecord, Evidence, HelpLevel, RunRecord } from './types.ts'
+import type { AnswerRecord, Evidence, HelpLevel, RunRecord, Sweep } from './types.ts'
 
 /** Dedicated SQLite application_id: 0x494C4142 ('ILAB') = 1229734210 */
 export const AI_INFRA_LAB_APP_ID = 1229734210
@@ -43,6 +43,10 @@ export class Store {
       this.db.exec(
         'CREATE INDEX IF NOT EXISTS history_activity ON history(exercise, kind); CREATE INDEX IF NOT EXISTS run_activity ON runs(exercise);',
       )
+      this.db.exec('CREATE TABLE IF NOT EXISTS sweeps(id TEXT PRIMARY KEY, exercise TEXT NOT NULL, revision INTEGER NOT NULL, body TEXT NOT NULL)')
+      for (const sweep of this.sweeps()) {
+        if (sweep.status === 'running') this.putSweep({...sweep,status:'interrupted',revision:sweep.revision+1})
+      }
       for (const run of this.runs()) {
         if (run.run_status === 'queued' || run.run_status === 'running') {
           this.putRun({
@@ -102,6 +106,23 @@ export class Store {
         .run(id, code, next)
       return next
     })
+  }
+
+  sweeps(exerciseId?: string): Sweep[] {
+    const rows = exerciseId === undefined ? this.db.prepare('SELECT body FROM sweeps ORDER BY rowid DESC').all() :
+      this.db.prepare('SELECT body FROM sweeps WHERE exercise=? ORDER BY rowid DESC').all(exerciseId)
+    return rows.map(row=>JSON.parse(String(row.body)) as Sweep)
+  }
+
+  sweep(id: string): Sweep {
+    const row=this.db.prepare('SELECT body FROM sweeps WHERE id=?').get(id)
+    if (!row) throw Error('找不到这次扫描 / Unknown sweep')
+    return JSON.parse(String(row.body)) as Sweep
+  }
+
+  putSweep(s: Sweep): void {
+    this.db.prepare('INSERT INTO sweeps VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,body=excluded.body')
+      .run(s.id,s.exerciseId,s.revision,JSON.stringify(s))
   }
 
   putRun(run: RunRecord): void {
@@ -180,6 +201,7 @@ export class Store {
 
   exportArchive(contentVersion: string): string {
     const size = this.db.prepare(`SELECT
+      (SELECT coalesce(sum(length(cast(body AS blob))),0) FROM sweeps) +
       (SELECT coalesce(sum(length(cast(body AS blob))),0) FROM runs) +
       (SELECT coalesce(sum(length(cast(body AS blob))),0) FROM history WHERE kind IN ('evidence','answer')) AS bytes,
       (SELECT count(*) FROM runs) AS runs,
@@ -192,13 +214,15 @@ export class Store {
     if (runs.some(r=>r.run_status==='queued' || r.run_status==='running' || r.cleanupPending)) {
       throw Error('请等待运行与清理完成后导出 / Wait for pending runs and cleanup before exporting')
     }
+    const sweeps = this.sweeps()
+    if (sweeps.length>1000 || sweeps.some(s=>s.status==='running')) throw Error('请等待扫描结束并检查数量 / Wait for sweeps to finish and check the export limit')
     const answers=this.archiveAnswers()
     const evidence=this.evidence()
     const answerIds=new Set(answers.map(a=>a.id))
     const legacyAnswerIds=[...new Set(evidence.flatMap(e=>e.answerId && !answerIds.has(e.answerId)?[e.answerId]:[]))]
     const raw=JSON.stringify({ format:'ai-infra-lab-archive/1',schemaVersion:1,contentVersion,
       exportedAt:new Date().toISOString(),readLessons:this.get<string[]>('readLessons',[]),
-      fastTrackedLessons:this.get<string[]>('fastTrackedLessons',[]),runs,answers,evidence,legacyAnswerIds })
+      fastTrackedLessons:this.get<string[]>('fastTrackedLessons',[]),runs,answers,evidence,legacyAnswerIds, ...(sweeps.length ? {sweeps} : {}) })
     if (Buffer.byteLength(raw)>4_000_000) throw Error('归档超过 4 MB / Archive exceeds 4 MB')
     return raw
   }

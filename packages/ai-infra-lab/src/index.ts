@@ -123,6 +123,18 @@ export async function dispatch(
       )
     case 'exportData':
       return engine.exportData()
+    case 'sweeps':
+      engine.exercise(id())
+      return engine.store.sweeps(id())
+    case 'startSweep':
+      if (!Array.isArray(args[3])) throw Error('扫描点格式无效 / Invalid sweep points')
+      return engine.experiments.start(id(),expectString(args[1]),expectString(args[2]),args[3],expectString(args[4]))
+    case 'cancelSweep':
+      await engine.experiments.cancel(id())
+      return null
+    case 'concludeSweep':
+      if (!Number.isSafeInteger(args[1])) throw Error('无效版本号 / Invalid revision')
+      return engine.experiments.conclude(id(),Number(args[1]),expectString(args[2]),expectString(args[3]))
     case 'importData':
       return engine.importData(expectString(args[0], 'rawJson'))
     default:

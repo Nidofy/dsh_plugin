@@ -58,7 +58,7 @@ export interface StepContract {
   title: BilingualText
 }
 
-export type SimulatorWidgetKind = 'bit-layout' | 'roofline' | 'gpu-coalescing' | 'memory-waterfall' | 'pipeline-schedule' | 'serving-scheduler' | 'capacity-planner'
+export type SimulatorWidgetKind = 'bit-layout' | 'roofline' | 'gpu-coalescing' | 'memory-waterfall' | 'pipeline-schedule' | 'serving-scheduler' | 'capacity-planner' | 'graph-fusion'
 
 export interface SimulatorTargetSpec {
   widget: SimulatorWidgetKind
@@ -90,7 +90,7 @@ export interface Exercise {
 
 export interface Lesson {
   id: string
-  stage: 'A' | 'B' | 'C' | 'D' | 'E'
+  stage: 'A' | 'B' | 'C' | 'D' | 'E' | 'F'
   title: BilingualText
   summary: BilingualText
   prerequisites: string[]
@@ -180,7 +180,8 @@ export interface Evidence {
   attemptId: string
   exerciseId: string
   concept: string
-  kind: 'reading' | 'quiz' | 'estimate' | 'simulation' | 'implementation' | 'explanation'
+  sweepId?: string
+  kind: 'sweep' | 'reading' | 'quiz' | 'estimate' | 'simulation' | 'implementation' | 'explanation'
   dataSource?: DataSourceKind
   source: 'program' | 'learner'
   help: HelpLevel
@@ -196,6 +197,24 @@ export interface ReviewItem {
   reason: BilingualText
   due: string
   runId?: string
+}
+
+export interface Sweep {
+  id: string
+  exerciseId: string
+  paramName: string
+  values: number[]
+  hypothesis: string
+  codeHash: string
+  resolvedImageId: string
+  seed: number
+  revision: number
+  status: 'running' | 'completed' | 'cancelled' | 'failed' | 'interrupted'
+  runIds: string[]
+  createdAt: string
+  contentVersion: string
+  conclusion?: string
+  limitations?: string
 }
 
 export interface Workspace {
@@ -265,6 +284,10 @@ export interface InfraLabApi {
   beginIndependent(id: string): Promise<void>
   dismissReview(exerciseId: string): Promise<void>
   tutor(id: string, question: string, mode: HelpLevel, runId?: string, focusStep?: string): Promise<{ status: string; text: string }>
+  sweeps(exerciseId: string): Promise<Sweep[]>
+  startSweep(exerciseId: string, code: string, paramName: string, values: number[], hypothesis: string): Promise<Sweep>
+  cancelSweep(id: string): Promise<void>
+  concludeSweep(id: string, revision: number, conclusion: string, limitations: string): Promise<Sweep>
   exportData(): Promise<string>
   importData(rawJson: string): Promise<{ importedRuns: number; importedEvidence: number }>
 }

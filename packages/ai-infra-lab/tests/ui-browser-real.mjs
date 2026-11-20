@@ -53,7 +53,7 @@ const server = createServer((req,res) => {
 const visualSelector = {
   'bit-layout':'.ail-bit-grid', roofline:'svg', 'gpu-coalescing':'.ail-lane-grid',
   'memory-waterfall':'.ail-memory-stack','pipeline-schedule':'svg',
-  'serving-scheduler':'svg','capacity-planner':'progress',
+  'serving-scheduler':'svg','capacity-planner':'progress','graph-fusion':'svg',
 }
 
 async function openLesson(page, lesson, lang) {
@@ -96,7 +96,7 @@ try {
   }
   const {catalog} = await rpc('overview')
   const widgets=catalog.lessons.filter(l=>l.simulatorWidget)
-  assert.equal(new Set(widgets.map(l=>l.simulatorWidget)).size,7)
+  assert.equal(new Set(widgets.map(l=>l.simulatorWidget)).size,8)
   browser=await launchBrowser()
   const errors=[], records=[], themes={}, titles=new Map()
   let submissions=0, trafficBytes, ranks
@@ -159,7 +159,13 @@ try {
         }
         records.push({widget:lesson.simulatorWidget,dpr,theme,lang,width:metrics.width,height:metrics.height,graphic:metrics.graphic,overflow:metrics.pageOverflow})
       }
-      await activity(page,widgets.at(-1),'X01-design',lang)
+      await activity(page,catalog.lessons.find(l=>l.id==='B05'),'B05-code',lang)
+      const sweepPanel=page.locator('.ail-sweep')
+      await sweepPanel.waitFor()
+      assert.ok((await sweepPanel.boundingBox()).width>100)
+      await sweepPanel.getByRole('textbox').first().fill(lang==='zh'?'分块加大会减少读取。':'Larger tiles should reduce reads.')
+      assert.ok(await sweepPanel.getByRole('button',{name:lang==='zh'?'开始扫描':'Start sweep'}).isEnabled())
+      await activity(page,widgets.find(l=>l.id==='X01'),'X01-design',lang)
       const explanation=lang==='zh'?'我把权重和 KV 字节按卡拆开，再用剩余带宽核对吞吐。':'I separate weights and KV bytes per card before bounding throughput by bandwidth.'
       await page.locator('.ail-explanation-label textarea').fill(explanation+' '+theme+dpr)
       const reply=page.waitForResponse(r=>r.url().endsWith('/rpc') && r.request().postDataJSON()?.method==='answer')
@@ -201,7 +207,7 @@ try {
         assert.match(await page.locator('.ail-comparison').innerText(),/×/)
       }
       assert.deepEqual(errors,[])
-      console.log('PASS browser',dpr+'x',theme,lang,'7 widgets and a saved neutral explanation')
+      console.log('PASS browser',dpr+'x',theme,lang,widgets.length+' widgets and a saved neutral explanation')
     } finally { await context.close() }
   }
   assert.notEqual(themes.light.bg,themes.dark.bg)

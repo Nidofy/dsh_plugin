@@ -4,12 +4,14 @@ import { join } from 'node:path'
 import { importArchive } from './archive.ts'
 import { loadCatalog } from './catalog.ts'
 import { evaluateEstimate } from './estimator.ts'
+import { completedFusion } from './sim-stage-f.ts'
 import { completedWarpAccess } from './sim-stage-b.ts'
 import { completedMemoryLedger } from './sim-stage-c.ts'
 import { completedPipeline } from './sim-stage-d.ts'
 import { completedServing, completedCapacity } from './sim-stage-e.ts'
 import { acquireOwner } from './owner.ts'
 import { LocalDockerCpuRunner, type RunnerBackend, type RunnerLimits } from './runner.ts'
+import { ExperimentSweeps } from './sweeps.ts'
 import { Store } from './store.ts'
 import type {
   AnswerRecord,
@@ -37,6 +39,7 @@ function sanitizeExerciseForClient(ex: Exercise): Exercise {
 
 export class Engine {
   private active = new Map<string, { abort: AbortController; done: Promise<void> }>()
+  readonly experiments = new ExperimentSweeps(this)
   private recovery?: Promise<void>
   private closing = false
 
@@ -311,6 +314,7 @@ export class Engine {
     code: string,
     config: Record<string, number> = {},
     prediction?: string,
+    pinnedImage?: string,
   ): Promise<RunRecord> {
     if (this.closing) throw Error('AI Infra Lab is shutting down')
     const exercise = this.exercise(id)
@@ -353,6 +357,7 @@ export class Engine {
       seed: Number.isSafeInteger(cleanConfig.seed) ? cleanConfig.seed! : 42,
       config: cleanConfig,
       attemptId: this.store.get('attempt:' + id, 'initial'),
+      ...(pinnedImage ? {resolvedImageId:pinnedImage} : {}),
       environment: 'Pending environment inspection',
       run_status: 'queued',
       check_status: 'not_run',
@@ -506,7 +511,10 @@ export class Engine {
 
     let passed = false
     let diagnostic: BilingualText
-    if (exercise.simulator.widget === 'serving-scheduler') {
+    if (exercise.simulator.widget === 'graph-fusion') {
+      passed = completedFusion(payload.observations)
+      diagnostic = passed ? {zh:'已核对四种模式的流量和生命周期。',en:'Verified traffic and lifetimes in all four modes.'} : exercise.simulator.goalDescription
+    } else if (exercise.simulator.widget === 'serving-scheduler') {
       passed = completedServing(payload.observations)
       diagnostic = passed ? {"zh":"已核对相同请求轨迹下的两种调度。","en":"Verified both scheduling policies on the same arrival trace."} : exercise.simulator.goalDescription
     } else if (exercise.simulator.widget === 'capacity-planner') {
@@ -610,6 +618,7 @@ export class Engine {
 
   async close(): Promise<void> {
     this.closing = true
+    await this.experiments.close()
     for (const item of this.active.values()) item.abort.abort()
     await Promise.allSettled([...this.active.values()].map((item) => item.done))
     await this.recovery?.catch(() => {})

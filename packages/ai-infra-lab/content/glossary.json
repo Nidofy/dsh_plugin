@@ -1,7 +1,12 @@
 [
   {
     "term": "data-source",
-    "aliases": ["formula", "cpu_measured", "simulated", "数据来源"],
+    "aliases": [
+      "formula",
+      "cpu_measured",
+      "simulated",
+      "数据来源"
+    ],
     "title": {
       "zh": "数据来源徽章",
       "en": "Data-Source Badge"
@@ -18,7 +23,11 @@
   },
   {
     "term": "assertion",
-    "aliases": ["assert", "check", "断言检查"],
+    "aliases": [
+      "assert",
+      "check",
+      "断言检查"
+    ],
     "title": {
       "zh": "断言检查",
       "en": "Assertion Check"
@@ -35,7 +44,12 @@
   },
   {
     "term": "loop-slice",
-    "aliases": ["list slice", "for loop", "列表切片", "循环累加"],
+    "aliases": [
+      "list slice",
+      "for loop",
+      "列表切片",
+      "循环累加"
+    ],
     "title": {
       "zh": "切片与循环累加",
       "en": "List Slicing & Loop Accumulation"
@@ -52,7 +66,13 @@
   },
   {
     "term": "shape-2d",
-    "aliases": ["shape", "2D array", "二维形状", "rows", "cols"],
+    "aliases": [
+      "shape",
+      "2D array",
+      "二维形状",
+      "rows",
+      "cols"
+    ],
     "title": {
       "zh": "二维数组形状 (rows, cols)",
       "en": "2D Array Shape (rows, cols)"
@@ -69,7 +89,12 @@
   },
   {
     "term": "dtype-bytes",
-    "aliases": ["dtype", "itemsize", "字节容量", "MiB"],
+    "aliases": [
+      "dtype",
+      "itemsize",
+      "字节容量",
+      "MiB"
+    ],
     "title": {
       "zh": "数据类型与字节容量",
       "en": "Data Type (dtype) & Byte Capacity"
@@ -86,7 +111,10 @@
   },
   {
     "term": "broadcasting",
-    "aliases": ["广播", "row broadcast"],
+    "aliases": [
+      "广播",
+      "row broadcast"
+    ],
     "title": {
       "zh": "广播机制",
       "en": "Broadcasting"
@@ -103,7 +131,10 @@
   },
   {
     "term": "vectorization",
-    "aliases": ["向量化", "NumPy C loop"],
+    "aliases": [
+      "向量化",
+      "NumPy C loop"
+    ],
     "title": {
       "zh": "向量化执行",
       "en": "Vectorization"
@@ -120,7 +151,14 @@
   },
   {
     "term": "floating-point",
-    "aliases": ["IEEE-754", "sign", "exponent", "mantissa", "指数位", "尾数位"],
+    "aliases": [
+      "IEEE-754",
+      "sign",
+      "exponent",
+      "mantissa",
+      "指数位",
+      "尾数位"
+    ],
     "title": {
       "zh": "IEEE-754 浮点数结构",
       "en": "IEEE-754 Floating-Point Layout"
@@ -137,7 +175,14 @@
   },
   {
     "term": "fp16-vs-bf16",
-    "aliases": ["FP16", "BF16", "bfloat16", "float16", "溢出", "overflow"],
+    "aliases": [
+      "FP16",
+      "BF16",
+      "bfloat16",
+      "float16",
+      "溢出",
+      "overflow"
+    ],
     "title": {
       "zh": "FP16 与 BF16 权衡",
       "en": "FP16 vs BF16 Trade-off"
@@ -154,7 +199,12 @@
   },
   {
     "term": "catastrophic-absorption",
-    "aliases": ["swamping", "大数吃小数", "chunked sum", "分块求和"],
+    "aliases": [
+      "swamping",
+      "大数吃小数",
+      "chunked sum",
+      "分块求和"
+    ],
     "title": {
       "zh": "大数吃小数（精度吞没）",
       "en": "Swamping (Large Number Swallowing Small Delta)"
@@ -171,7 +221,13 @@
   },
   {
     "term": "flops",
-    "aliases": ["FLOP", "FLOPs", "GFLOP/s", "浮点运算次数", "算力吞吐率"],
+    "aliases": [
+      "FLOP",
+      "FLOPs",
+      "GFLOP/s",
+      "浮点运算次数",
+      "算力吞吐率"
+    ],
     "title": {
       "zh": "FLOPs（工作量）与 GFLOP/s（吞吐率）",
       "en": "FLOPs (Work Count) vs GFLOP/s (Throughput)"
@@ -188,7 +244,10 @@
   },
   {
     "term": "simd",
-    "aliases": ["SIMD", "单指令多数据"],
+    "aliases": [
+      "SIMD",
+      "单指令多数据"
+    ],
     "title": {
       "zh": "SIMD（单指令多数据）",
       "en": "SIMD (Single Instruction, Multiple Data)"
@@ -205,7 +264,13 @@
   },
   {
     "term": "cache-line",
-    "aliases": ["Cache Line", "缓存行", "64B", "spatial locality", "空间局部性"],
+    "aliases": [
+      "Cache Line",
+      "缓存行",
+      "64B",
+      "spatial locality",
+      "空间局部性"
+    ],
     "title": {
       "zh": "缓存行（Cache Line）与空间局部性",
       "en": "Cache Line & Spatial Locality"
@@ -222,7 +287,13 @@
   },
   {
     "term": "stride-and-view",
-    "aliases": ["stride", "步长", "NumPy view", "视图切片", "row-major"],
+    "aliases": [
+      "stride",
+      "步长",
+      "NumPy view",
+      "视图切片",
+      "row-major"
+    ],
     "title": {
       "zh": "访问步长（Stride）与零拷贝视图（View）",
       "en": "Memory Stride & Zero-Copy View"
@@ -239,7 +310,12 @@
   },
   {
     "term": "amdahl-law",
-    "aliases": ["Amdahl", "阿姆达尔定律", "speedup", "加速比"],
+    "aliases": [
+      "Amdahl",
+      "阿姆达尔定律",
+      "speedup",
+      "加速比"
+    ],
     "title": {
       "zh": "阿姆达尔定律（Amdahl's Law）",
       "en": "Amdahl's Law"
@@ -256,7 +332,11 @@
   },
   {
     "term": "multiprocessing",
-    "aliases": ["多核并行", "多进程", "process pool"],
+    "aliases": [
+      "多核并行",
+      "多进程",
+      "process pool"
+    ],
     "title": {
       "zh": "多进程并行（Multiprocessing）",
       "en": "Multiprocessing"
@@ -273,7 +353,12 @@
   },
   {
     "term": "arithmetic-intensity",
-    "aliases": ["Arithmetic Intensity", "AI", "算术强度", "FLOPs/Byte"],
+    "aliases": [
+      "Arithmetic Intensity",
+      "AI",
+      "算术强度",
+      "FLOPs/Byte"
+    ],
     "title": {
       "zh": "算术强度（Arithmetic Intensity）",
       "en": "Arithmetic Intensity (FLOPs/Byte)"
@@ -290,7 +375,15 @@
   },
   {
     "term": "roofline-model",
-    "aliases": ["Roofline", "Ridge Point", "拐点", "memory-bound", "compute-bound", "访存受限", "算力受限"],
+    "aliases": [
+      "Roofline",
+      "Ridge Point",
+      "拐点",
+      "memory-bound",
+      "compute-bound",
+      "访存受限",
+      "算力受限"
+    ],
     "title": {
       "zh": "Roofline 屋顶线模型与拐点",
       "en": "Roofline Model & Ridge Point"
@@ -874,5 +967,101 @@
       "en": "Draft several candidate words and proofread them together."
     },
     "firstLessonId": "E03"
+  },
+  {
+    "term": "launch-overhead",
+    "title": {
+      "zh": "内核发射开销",
+      "en": "Kernel Launch Overhead"
+    },
+    "short": {
+      "zh": "提交一次设备命令所花的固定时间。",
+      "en": "Fixed time spent submitting a device command."
+    },
+    "analogy": {
+      "zh": "像装车前填写运单。",
+      "en": "Like filling in a manifest before each shipment."
+    },
+    "firstLessonId": "F01"
+  },
+  {
+    "term": "torch-fx",
+    "title": {
+      "zh": "符号计算图",
+      "en": "torch.fx"
+    },
+    "short": {
+      "zh": "用符号输入记录运算与依赖。",
+      "en": "Record operations and dependencies using symbolic inputs."
+    },
+    "analogy": {
+      "zh": "像把菜谱整理成工序单。",
+      "en": "Like turning a recipe into a sequence of tasks."
+    },
+    "firstLessonId": "F01"
+  },
+  {
+    "term": "operator-fusion",
+    "title": {
+      "zh": "算子融合",
+      "en": "Operator Fusion"
+    },
+    "short": {
+      "zh": "合并计算以减少发射和中间搬运。",
+      "en": "Combine operations to reduce launches and intermediate transfers."
+    },
+    "analogy": {
+      "zh": "像把同路货物一起装车。",
+      "en": "Like combining parcels into one delivery."
+    },
+    "firstLessonId": "F02"
+  },
+  {
+    "term": "liveness",
+    "title": {
+      "zh": "活跃区间分析",
+      "en": "Liveness Analysis"
+    },
+    "short": {
+      "zh": "确定从生产到最后使用的区间。",
+      "en": "Find the interval from production through the last use."
+    },
+    "analogy": {
+      "zh": "像查会议室的占用时间。",
+      "en": "Like reading room bookings on a calendar."
+    },
+    "firstLessonId": "F03"
+  },
+  {
+    "term": "memory-arena",
+    "title": {
+      "zh": "静态内存池",
+      "en": "Memory Arena"
+    },
+    "short": {
+      "zh": "在同一预留区域内规划张量偏移。",
+      "en": "Plan tensor offsets inside one reserved region."
+    },
+    "analogy": {
+      "zh": "像按时段共用一张工作台。",
+      "en": "Like sharing a workbench on a schedule."
+    },
+    "firstLessonId": "F03"
+  },
+  {
+    "term": "exposed-communication",
+    "title": {
+      "zh": "暴露通信",
+      "en": "Exposed Communication"
+    },
+    "short": {
+      "zh": "并行计算未遮盖的通信时长。",
+      "en": "Transfer time not covered by concurrent computation."
+    },
+    "analogy": {
+      "zh": "像等最后一箱零件送达。",
+      "en": "Like waiting for the final crate of parts to arrive."
+    },
+    "firstLessonId": "F04"
   }
 ]

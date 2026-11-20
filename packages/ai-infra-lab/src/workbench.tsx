@@ -827,7 +827,7 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
 
           {/* TAB 2: ACTIVITY VIEW */}
           {tab === 'activity' && currentLesson && (
-            <ActivityView
+            <ActivityView api={api}
               lesson={currentLesson}
               workspace={workspace}
               activeExerciseId={exerciseId}

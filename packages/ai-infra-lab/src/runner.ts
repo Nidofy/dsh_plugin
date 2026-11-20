@@ -311,7 +311,7 @@ export class LocalDockerCpuRunner implements RunnerBackend {
     r.run_status = 'running'
     const env = await this.environment()
     r.requestedImage = this.image
-    r.resolvedImageId = env.resolvedImageId
+    r.resolvedImageId = run.resolvedImageId ?? env.resolvedImageId
     const profile: ResourceProfile = exercise.resourceProfile ?? 'scalar-cpu'
     r.resourceProfile = profile
     const envelope = resolveResourceEnvelope(profile, env.hostCpus, this.limits.maxCpus)
@@ -328,7 +328,7 @@ export class LocalDockerCpuRunner implements RunnerBackend {
       return r
     }
 
-    if (!env.available || !env.resolvedImageId) {
+    if (!env.available || !r.resolvedImageId) {
       r.run_status = 'failed'
       r.check_status = 'inconclusive'
       r.reason = `${env.detail.zh} / ${env.detail.en}`
@@ -420,7 +420,7 @@ export class LocalDockerCpuRunner implements RunnerBackend {
         `type=bind,source=${dir},target=/work,readonly`,
         '--mount',
         `type=bind,source=${runtimeDir},target=/runtime,readonly`,
-        env.resolvedImageId,
+        r.resolvedImageId,
         'python',
         '/runtime/controller.py',
         exercise.runtimeKey!,

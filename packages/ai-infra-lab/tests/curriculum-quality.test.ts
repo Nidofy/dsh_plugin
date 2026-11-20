@@ -10,7 +10,7 @@ const headings = {
 }
 
 it('checks five ordered sections, a real diagram or table, prediction, takeaways and substantive prose in both languages', () => {
-  assert.equal(catalog.lessons.length, 26)
+  assert.equal(catalog.lessons.length, 30)
   for (const lesson of catalog.lessons) for (const locale of locales) {
     const body = lesson.body[locale]
     const label = lesson.id + '/' + locale
@@ -40,7 +40,7 @@ function overlap(a: string, b: string): number {
 
 it('rejects repeated levels and more than 70 percent overlap with the question for every exercise', () => {
   const all = catalog.lessons.flatMap(lesson => lesson.exercises)
-  assert.equal(all.length, 57)
+  assert.equal(all.length, 65)
   for (const ex of all) for (const locale of locales) {
     assert.equal(ex.hints.length, 4, ex.id)
     const previous = [ex.prompt[locale]]
@@ -53,9 +53,9 @@ it('rejects repeated levels and more than 70 percent overlap with the question f
   }
 })
 
-it('checks each of the 28 B–X microsteps for an unchanged signature and bilingual input, boundary and recurrence scaffolding', () => {
+it('checks each compiler and earlier microsteps for an unchanged signature and bilingual input, boundary and recurrence scaffolding', () => {
   const labs = catalog.lessons.filter(l => l.stage !== 'A').flatMap(l => l.exercises.filter(e => e.kind === 'code'))
-  assert.equal(labs.length, 14)
+  assert.equal(labs.length, 18)
   let total = 0
   for (const ex of labs) {
     const signatures = (code: string) => [...code.matchAll(/^def (\w+\([^\n]*\)):/gm)].map(m => m[1])
@@ -67,5 +67,5 @@ it('checks each of the 28 B–X microsteps for an unchanged signature and biling
       }
     }
   }
-  assert.equal(total, 28)
+  assert.equal(total, 36)
 })

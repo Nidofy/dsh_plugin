@@ -11,11 +11,11 @@ const root=await mkdtemp(join(pkg,'.build/upgrade-chain-'))
 const profile=join(root,'synthetic-profile')
 const snapshot=e=>['kv','drafts','runs','history'].map(t=>e.store.db.prepare('SELECT * FROM '+t+' ORDER BY rowid').all())
 const archives = new Map()
-let original, runId
+let original, runId, archivedSweep
 try {
   for (const [version,revision,contentVersion = version] of [
     ['0.1.0','145f85e'], ['0.2.0','58492c3'], ['0.3.0','3d0f63b'],
-    ['0.4.0','e689c13'], ['0.5.0','f88bad2'], ['0.6.0','31d3a4b'], ['0.6.1',null,'0.6.0'],
+    ['0.4.0','e689c13'], ['0.5.0','f88bad2'], ['0.6.0','31d3a4b'], ['0.6.1','47dd1c6','0.6.0'], ['0.7.0',null],
   ]) {
     let Engine=Candidate
     if (revision) {
@@ -47,6 +47,25 @@ try {
       assert.deepEqual(engine.overview().fastTrackedLessons,['A01'])
       assert.ok(engine.overview().reviews.length>0)
       assert.equal(engine.store.db.prepare('PRAGMA application_id').get().application_id,1229734210)
+      assert.equal(engine.store.db.prepare('PRAGMA user_version').get().user_version,1)
+      if (version==='0.7.0') {
+        const ex=engine.exercise('B05-code')
+        const started=await engine.experiments.start(ex.id,ex.reference,'tile_size',[4,16],'Larger tiles should read fewer bytes from HBM.')
+        const deadline=Date.now()+120000
+        let sweep=engine.store.sweep(started.id)
+        while(sweep.status==='running' && Date.now()<deadline) {
+          await new Promise(resolve=>setTimeout(resolve,100)); sweep=engine.store.sweep(started.id)
+        }
+        assert.equal(sweep.status,'completed')
+        const points=sweep.runIds.map(id=>engine.run(id))
+        assert.equal(points.length,2)
+        assert.ok(points.every(r=>r.check_status==='passed' && r.codeHash===sweep.codeHash && r.resolvedImageId===sweep.resolvedImageId))
+        const bytes=points.map(r=>r.events.find(e=>e.name==='hbm_reads_bytes' && e.step==='tiled_matmul_step').value)
+        assert.equal(bytes[0],4*bytes[1])
+        archivedSweep=engine.experiments.conclude(sweep.id,sweep.revision,'The wider tile reduced HBM reads by four.','Traffic model, not device wall time.')
+        original=snapshot(engine)
+      }
+      if (archivedSweep) assert.deepEqual(engine.store.sweep(archivedSweep.id),archivedSweep)
       archives.set(version,{raw:engine.exportData(),contentVersion})
       console.log('PASS '+version+' opened the same v0.1.0 database and preserved every learner row')
     } finally { await engine.close() }
@@ -57,8 +76,9 @@ try {
     try {
       const source=JSON.parse(raw)
       assert.equal(source.contentVersion,contentVersion)
-      assert.deepEqual(restored.importData(raw),{importedRuns:1,importedEvidence:source.evidence.length})
+      assert.deepEqual(restored.importData(raw),{importedRuns:source.runs.length,importedEvidence:source.evidence.length})
       const copy=JSON.parse(restored.exportData())
+      assert.deepEqual(ordered(copy.sweeps??[]),ordered(source.sweeps??[]))
       for (const field of ['runs','answers','evidence']) {
         assert.deepEqual(ordered(copy[field]),ordered(source[field] ?? []),version+' '+field)
       }
