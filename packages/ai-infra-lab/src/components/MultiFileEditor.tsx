@@ -19,6 +19,6 @@ export function MultiFileEditor({exercise,locale,value,onChange,...editor}: Code
     {files.map(f=><button type="button" role="tab" aria-selected={f.name===file.name} key={f.name} onClick={()=>setName(f.name)}>
       {f.editable?'✎':'🔒'} {f.name}</button>)}</div>
     <p>{file.editable?t('可修改模块','Editable module'):t('服务端提供的只读调用契约','Read-only caller supplied by the host')}</p>
-    <CodeEditor {...editor} label={file.name} value={text} onChange={change} readOnly={editor.readOnly||!file.editable}/>
+    <CodeEditor key={file.name} {...editor} locale={locale} projectSources={files.map(f=>f.editable?contents[f.name]??'':f.starter)} label={file.name} value={text} onChange={change} readOnly={editor.readOnly||!file.editable}/>
     {file.editable && <button disabled={editor.readOnly} className="ail-btn" onClick={()=>change(file.starter)}>{t('恢复本文件的初始故障','Restore this file’s initial defect')}</button>}</div>
 }

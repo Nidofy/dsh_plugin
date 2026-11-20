@@ -25,7 +25,7 @@ export function RankTimelineChart({ events, locale }: { events: readonly RunEven
             <rect x="64" width="548" height="19" rx="3" fill="var(--ail-surface-2)" />
             {calls.filter(c => c.rank === rank).map((c,i) => <rect key={i} x={64+scale(c.startMs-start)} y="2"
               width={Math.max(1,scale(c.endMs-c.startMs))} height="15" fill={color(c.op)}>
-              <title>{c.op} · {(c.startMs-start).toFixed(3)}–{(c.endMs-start).toFixed(3)} ms</title>
+              <title>{c.op+' · '+(c.startMs-start).toFixed(3)+'–'+(c.endMs-start).toFixed(3)+' ms'}</title>
             </rect>)}
           </g>)}
           {[0,0.5,1].map(f => <text key={f} x={64+548*f} y={ranks.length*28+18} textAnchor="middle"

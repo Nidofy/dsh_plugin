@@ -21,11 +21,18 @@ def observe(module, step, c):
     return None if result is None else {"output":result.detach().tolist(), "peak":peak.elements}
 
 
-def rank_step(fn, step, c, rank, tensor):
+def rank_step(module, step, c, rank, tensor):
     import torch
+    fn = getattr(module,step)
     if step == "ep_all_to_all_exchange":
         group=slice(c["bounds"][rank],c["bounds"][rank+1])
-        return fn(tensor(c["x"])[group],torch.tensor(c["ids"])[group],tensor(c["weights"])[group],
-                  torch.tensor(c["keep"],dtype=torch.bool)[group],tensor(c["w1"][rank]),tensor(c["w2"][rank]))
+        # The small global router table defines deterministic capacity ties. Hidden
+        # states and expert weights remain local inputs to the exchange function.
+        route = module.topk_capacity_dispatch(tensor(c["scores"]),c["k"],c["capacity"])
+        if route is None:
+            return None
+        ids,weights,keep = route
+        return fn(tensor(c["x"])[group],ids[group],weights[group],keep[group],
+                  tensor(c["w1"][rank]),tensor(c["w2"][rank]))
     indices=torch.tensor(c["indices"][rank],dtype=torch.long)
     return fn(*(tensor(c[k])[indices] for k in ("q","k","v")),indices,c["striped"])

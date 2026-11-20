@@ -1,8 +1,10 @@
+import { HardwarePanel,useHardware } from './HardwarePanel.tsx'
 import { completedMemoryLedger, trainingExample, trainingLedger, type TrainingConfig } from '../sim-stage-c.ts'
 import { Choice, ExplorerPanel, LegendItem, Presets, useObservations, type ExplorerProps } from './ExplorerPanel.tsx'
 
 export function MemoryWaterfallExplorer(props: ExplorerProps) {
   const { locale } = props
+  const capacity=useHardware().selected?.model.capacityGiB??80
   const { input, select, observations } = useObservations(trainingExample)
   const update = (patch: Partial<TrainingConfig>) => select({ ...input, ...patch })
   const r = trainingLedger(input)
@@ -14,6 +16,8 @@ export function MemoryWaterfallExplorer(props: ExplorerProps) {
   ] as const
   return <ExplorerPanel {...props} title={{ zh: '训练一步的显存账本', en: 'Memory for one training step' }}
     observations={observations} complete={completedMemoryLedger(observations)}>
+    <HardwarePanel locale={locale}/>
+    <div className="ail-capacity-budget" data-over={r.totalBytes>capacity*2**30}><label>{{zh:'模型容量',en:'Model capacity'}[locale]} <progress max={capacity} value={Math.min(capacity,r.totalBytes/2**30)}/></label><strong>{(r.totalBytes/2**30).toFixed(2)} / {capacity} GiB</strong></div>
     <Presets<typeof input> locale={locale} value={input} onSelect={select} items={[
       { label: {zh:'7B 混合精度基线', en:'7B mixed baseline'}, value: { ...trainingExample, parameters:7e9, layers:32, hidden:4096 } },
       { label: {zh:'8K 长序列', en:'8K context'}, value: { ...trainingExample, parameters:7e9, layers:32, hidden:4096, sequence:8192 } },

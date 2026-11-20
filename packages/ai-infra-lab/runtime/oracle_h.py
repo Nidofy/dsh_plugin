@@ -40,14 +40,23 @@ def verify(key,step,rng,call,metric,emit):
     if step=="sync_named_grads":
         rounds=[ [{k:rng.normal(size=2).tolist() for k in ("a","b")} for _ in range(4)] for _ in range(3)]
         expected=[(-.1*sum(np.mean([r[k] for r in group],axis=0) for group in rounds)).tolist() for k in ("a","b")]
-        return distributed(step,{"rounds":rounds},[expected]*4,call,emit,lambda ops,i:ops.get("all_reduce")==3)
+        return distributed(step,{"rounds":rounds},[expected]*4,call,emit,lambda ops,i:ops.get("all_reduce")==3,identical=True)
     if step=="abort_request":
         pool=dict(refs=[2,2,1,0],free=[3],pages={"a":[0,1,2],"b":[0,1]})
         first=observe({"pool":pool,"order":["a"]})
         if first!={"refs":[1,1,0,0],"free":[3,2],"pages":{"b":[0,1]}}:
             if not first or first["refs"]!=[1,1,0,0] or sorted(first["free"])!=[2,3] or first["pages"]!={"b":[0,1]}:return False
         final=observe({"pool":pool,"order":["a","a","b"]})
-        return final["refs"]==[0]*4 and sorted(final["free"])==list(range(4)) and not final["pages"]
+        if final["refs"]!=[0]*4 or sorted(final["free"])!=list(range(4)) or final["pages"]:return False
+        # A long request owns page zero across repeated admissions and timeouts.
+        events=[["admit","long",[0,1]]]
+        for i in range(96):
+            name="short"+str(i)
+            events.extend([["admit",name,[0,2+i%30]],["cancel",name,[]],["cancel",name,[]]])
+        events.append(["finish","long",[]])
+        drained=observe({"events":events,"capacity":32})
+        metric("free_pages",len(drained["free"]),"pages",step,"混合轨迹排空后的空闲页","Free pages after mixed traffic drains")
+        return drained["refs"]==[0]*32 and sorted(drained["free"])==list(range(32)) and not drained["pages"]
     if step=="schedule_tick":
         trace=[["long",0,2048,3]]+[["s"+str(i),i,4,3] for i in range(1,10)]
         result=observe(dict(trace=trace,budget=32,chunk=8))
@@ -55,9 +64,11 @@ def verify(key,step,rng,call,metric,emit):
         p95=float(np.percentile(result["short"],95))
         fifo=float(np.percentile(result['fifo_short'],95))
         metric("short_p95",p95,"ticks",step,"短请求首字 P95","Short-request TTFT P95")
+        metric("fifo_p95",fifo,"ticks",step,"同轨迹先进先出 P95","FIFO P95 on the identical trace")
+        metric("ttft_improvement",fifo/max(1,p95),"x",step,"短请求首字改善倍数","Short-request TTFT improvement")
         return fifo/max(1,p95)>=4 and result["max_chunk"]<=8
     results=[observe({"length":n}) for n in (128,256)]
-    if any(not r or r["error"]>1e-6 for r in results):return False
+    if any(not r or r["error"]>=1e-6 for r in results):return False
     a,b=results
     metric("allocated_bytes",b["bytes"],"B",step,"实际分配的张量字节","Observed tensor allocation bytes")
     metric("median_speedup",b["slow_ms"]/max(1e-8,b["fast_ms"]),"x",step,"中位数加速比","Median speedup")

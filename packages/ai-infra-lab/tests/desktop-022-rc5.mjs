@@ -122,7 +122,14 @@ async function checkDesktop() {
     await page.locator('.ail-lesson-item').last().waitFor()
     const catalog = await json(join(installed, 'content/catalog.json'))
     assert.equal(await page.locator('.ail-lesson-item').count(), catalog.lessons.length)
-    const code = catalog.lessons.flatMap(lesson => lesson.exercises).find(item => item.id === 'A00-code').reference
+    const opened=[]
+    for(const lesson of catalog.lessons){
+      await page.locator('.ail-lesson-item').filter({has:page.getByText(lesson.id,{exact:true})}).click()
+      const title=page.locator('.ail-lesson-header h2')
+      await page.waitForFunction(t=>{const s=document.querySelector('.ail-lesson-header h2')?.textContent??'';return s.includes(t.zh)||s.includes(t.en)},lesson.title)
+      assert.ok(await title.isVisible());opened.push(lesson.id)
+    }
+    assert.equal(new Set(opened).size,38)
     const rpc = (method, ...args) => page.evaluate(async ({ method, args }) => {
       const response = await fetch('/api/ai-infra-lab/rpc', {
         method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ method, args }),
@@ -133,21 +140,39 @@ async function checkDesktop() {
     const overview = await rpc('overview')
     assert.equal(overview.catalog.version, catalog.version)
     assert.equal(overview.catalog.lessons.length, catalog.lessons.length)
-    const { id } = await rpc('start', 'A00-code', code, { seed: 42 })
-    const end = Date.now() + 100000
-    let run
-    do {
-      run = await rpc('run', id)
-      if (!['running', 'queued'].includes(run.run_status)) break
-      await page.waitForTimeout(200)
-    } while (Date.now() < end)
-    assert.equal(run.check_status, 'passed', JSON.stringify(run.events?.slice(-3)))
+    const graded=[]
+    for(const lesson of catalog.lessons){
+      const ex=lesson.exercises.find(e=>e.kind==='code')??lesson.exercises.find(e=>e.kind==='quiz')
+      assert.ok(ex,lesson.id)
+      if(ex.kind==='quiz'){
+        const answer=await rpc('answer',ex.id,ex.quiz.correctOptionId)
+        assert.equal(answer.status,'passed',ex.id)
+        graded.push({lesson:lesson.id,exercise:ex.id,kind:ex.kind,status:answer.status})
+        continue
+      }
+      if(ex.incident){
+        const diagnosis=await rpc('answer',ex.id,ex.incident.rootCauseQuiz.correctOptionId)
+        assert.equal(diagnosis.status,'passed',ex.id)
+      }
+      const {id}=await rpc('start',ex.id,ex.reference,{seed:42},ex.requiresPrediction?'I predict that the reference satisfies its declared shape and resource bounds.':null)
+      const end=Date.now()+100000
+      let run
+      do{
+        run=await rpc('run',id)
+        if(!['running','queued'].includes(run.run_status))break
+        await page.waitForTimeout(250)
+      }while(Date.now()<end)
+      assert.equal(run.check_status,'passed',ex.id+' '+JSON.stringify(run.events?.slice(-3)))
+      graded.push({lesson:lesson.id,exercise:ex.id,kind:ex.kind,status:run.check_status,hash:run.codeHash})
+    }
+    assert.equal(graded.length,38)
+    assert.equal(graded.filter(row=>row.kind==='code').length,34)
     assert.deepEqual(pageErrors, [])
     await close()
     const report = { ...runtime, plugin: { name, version, sha256: sha256(await readFile(archive)) }, contentVersion: catalog.version,
-      lessons: catalog.lessons.length, exercise: 'A00-code', checkStatus: run.check_status, installerPeerWarning, pageErrors }
+      lessons: catalog.lessons.length, opened, graded, exercise: 'A00-code', checkStatus: graded[0].status, installerPeerWarning, pageErrors }
     await writeFile(join(build, 'desktop-' + target + '-v' + version + '.json'), JSON.stringify(report, null, 2))
-    console.log('PASS native Desktop panel, ' + report.lessons + ' lessons, authenticated RPC and Docker A00-code=' + run.check_status)
+    console.log('PASS native Desktop panel, ' + report.lessons + ' lessons opened and graded, including 34 Docker references over authenticated RPC')
   } finally {
     try { await close() } finally {
       assert.equal(dirname(stage), build)

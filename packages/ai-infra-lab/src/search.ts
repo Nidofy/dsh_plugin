@@ -1,0 +1,23 @@
+import type {BilingualText,Catalog,Sweep} from './types.ts'
+export interface SearchTarget {key:string;kind:'lesson'|'exercise'|'term'|'simulator'|'sweep';lesson:string;exercise?:string;term?:string;sweep?:string;label:BilingualText;search:string}
+export const kinds={lesson:{zh:'讲义',en:'Lesson'},exercise:{zh:'练习',en:'Exercise'},term:{zh:'术语',en:'Term'},simulator:{zh:'模拟器',en:'Simulator'},sweep:{zh:'扫描',en:'Sweep'}}
+export function buildSearchIndex(c:Catalog,sweeps:Pick<Sweep,'id'|'exerciseId'|'paramName'|'hypothesis'>[]) {
+  const items:SearchTarget[]=[]
+  const add=(t:Omit<SearchTarget,'search'>,...extra:string[])=>items.push({...t,search:[t.key,t.label.zh,t.label.en,kinds[t.kind].zh,kinds[t.kind].en,...extra].join(' ').normalize('NFKC').toLowerCase()})
+  for(const l of c.lessons){
+    add({key:l.id,kind:'lesson',lesson:l.id,label:l.title},l.summary.zh,l.summary.en)
+    for(const e of l.exercises)add({key:e.id,kind:'exercise',lesson:l.id,exercise:e.id,label:e.title})
+    if(l.simulatorWidget)add({key:l.simulatorWidget,kind:'simulator',lesson:l.id,label:l.title},l.id)
+  }
+  for(const g of c.glossary)add({key:g.term,kind:'term',lesson:g.firstLessonId,term:g.term,label:g.title},g.short.zh,g.short.en,...(g.aliases??[]))
+  for(const s of sweeps)add({key:s.id,kind:'sweep',lesson:s.exerciseId.split('-')[0]!,exercise:s.exerciseId,sweep:s.id,label:{zh:s.hypothesis,en:s.hypothesis}},s.paramName,s.exerciseId)
+  return items
+}
+export function searchIndex(index:SearchTarget[],q:string) {
+  const query=q.trim().normalize('NFKC').toLowerCase()
+  const terms=query.split(/\s+/)
+  return index.filter(t=>terms.every(p=>t.search.includes(p))).sort((a,b)=>{
+    const rank=(t:SearchTarget)=>t.key.toLowerCase()===query?0:t.key.toLowerCase().startsWith(query)?1:2
+    return rank(a)-rank(b)
+  }).slice(0,80)
+}

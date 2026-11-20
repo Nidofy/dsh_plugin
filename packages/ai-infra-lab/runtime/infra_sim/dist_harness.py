@@ -63,7 +63,7 @@ def _worker(rank, size, port, origin, states, hold, pipe, submission, step, case
                 result = rank_step(module,step,case,rank,tensor)
             elif step in ("ep_all_to_all_exchange", "causal_ring_attention"):
                 from infra_sim.stage_g import rank_step
-                result = rank_step(fn,step,case,rank,tensor)
+                result = rank_step(module,step,case,rank,tensor)
             elif step == "ring_all_gather":
                 result = fn(baseline.chunk(size)[rank].clone())
             elif step.startswith("ring_"):

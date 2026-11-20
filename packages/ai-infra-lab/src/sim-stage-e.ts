@@ -1,3 +1,4 @@
+import {validHardware,type Hardware} from './hardware-profiles.ts'
 import { alphaBetaCost, ringCost } from './sim-stage-d.ts'
 
 export interface ServingInput {
@@ -86,6 +87,7 @@ export function completedServing(observations: unknown): boolean {
 }
 
 export interface CapacityPlan {
+  hardware?:Hardware
   scenario: 'serve70b' | 'train13b'
   precision: 'fp16' | 'bf16' | 'int8' | 'int4'
   tp: number
@@ -99,7 +101,7 @@ const GiB = 2**30
 
 function validPlan(v: unknown): v is CapacityPlan {
   const c = v as CapacityPlan | null
-  return !!c && ['serve70b','train13b'].includes(c.scenario) && ['fp16','bf16','int8','int4'].includes(c.precision) &&
+  return !!c && (c.hardware===undefined||validHardware(c.hardware)) && ['serve70b','train13b'].includes(c.scenario) && ['fp16','bf16','int8','int4'].includes(c.precision) &&
     [1,2,4,8].includes(c.tp) && [1,2,4,8].includes(c.pp) && integer(c.zero,0,3) && integer(c.batch,1,128)
 }
 
@@ -127,17 +129,18 @@ export function evaluateCapacityPlan(c: CapacityPlan) {
   const totalBytes = weights+gradients+optimizer+kv+activations+reserve
   const flops = (serve?2:6)*p*sequence*localBatch
   // One prefill microbatch traverses PP stages serially; no PP latency speedup is assumed.
-  const computeMs = 1000*flops/(200e12*c.tp)
+  const computeMs = 1000*flops/((c.hardware?.gflops??200000)*1e9*c.tp)
+  const memoryMs=c.hardware?1000*weights/(c.hardware.bandwidthGBps*1e9):0
   const message = localBatch*sequence*hidden*2
   const tpSeconds = c.tp===1 ? 0 : (serve?2:4)*layers*ringCost(c.tp,3,400e9,message).elapsedSeconds
   const ppSeconds = (serve?1:2)*(c.pp-1)*alphaBetaCost(3,400e9,message)
   const dpSeconds = serve || replicas===1 ? 0 : ringCost(replicas,3,400e9,2*p/shards).elapsedSeconds*(zero===3?1.5:1)
   const linkMs = 1000*(tpSeconds+ppSeconds+dpSeconds)
-  const latencyMs = computeMs+linkMs
-  const checks = { topology:topologyOK, precision:serve?c.zero===0:width===2, memory:totalBytes<=80*GiB,
+  const latencyMs = Math.max(computeMs,memoryMs)+linkMs
+  const checks = { topology:topologyOK, precision:serve?c.zero===0:width===2, memory:totalBytes<=(c.hardware?.capacityGiB??80)*GiB,
     batch:c.batch>=(serve?32:8), latency:latencyMs<=(serve?500:2000), link:linkMs<=(serve?100:500) }
   return { weights,gradients,optimizer,kv,activations,reserve,totalBytes,replicas,localBatch,
-    computeMs,linkMs,latencyMs,checks,passes:Object.values(checks).every(Boolean) }
+    computeMs,memoryMs,linkMs,latencyMs,checks,passes:Object.values(checks).every(Boolean) }
 }
 
 export function completedCapacity(observations: unknown): boolean {

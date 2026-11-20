@@ -686,7 +686,8 @@
   {
     "term": "all-reduce",
     "aliases": [
-      "All-reduce"
+      "All-reduce",
+      "All-Reduce"
     ],
     "title": {
       "zh": "全归约",
@@ -743,7 +744,8 @@
   {
     "term": "gradient-bucketing",
     "aliases": [
-      "Gradient bucketing"
+      "Gradient bucketing",
+      "Gradient Bucket"
     ],
     "title": {
       "zh": "梯度分桶",
@@ -1239,5 +1241,59 @@
       "en": "Read the same pages through a reordered index."
     },
     "firstLessonId": "H04"
+  },
+  {
+    "term": "grid-map",
+    "title": {
+      "zh": "网格坐标映射",
+      "en": "Grid coordinate mapping"
+    },
+    "short": {
+      "zh": "把块坐标与线程偏移组合为全局元素位置。",
+      "en": "Combine a block coordinate and lane offset to locate an element."
+    },
+    "analogy": {
+      "zh": "先找到书架再找到格子，末尾格子可能越界。",
+      "en": "Find the shelf, then its slot, checking the edge of the last shelf."
+    },
+    "firstLessonId": "B03"
+  },
+  {
+    "term": "prefix-sharing",
+    "title": {
+      "zh": "前缀共享",
+      "en": "Prefix sharing"
+    },
+    "short": {
+      "zh": "多个请求借用同一段只读 KV 历史，最后一个引用释放时回收。",
+      "en": "Requests share immutable KV history until the final reference is released."
+    },
+    "analogy": {
+      "zh": "两位读者共享一册书，最后一位归还后才能借给新人。",
+      "en": "Two readers share one copy and it returns after the last checkout closes."
+    },
+    "firstLessonId": "E02",
+    "aliases": [
+      "Prefix Sharing"
+    ]
+  },
+  {
+    "term": "memory-traffic",
+    "title": {
+      "zh": "存储搬运量",
+      "en": "Memory traffic"
+    },
+    "short": {
+      "zh": "穿过指定存储边界的累计字节数，包含重复访问。",
+      "en": "Cumulative bytes crossing a chosen memory boundary, including repeated visits."
+    },
+    "analogy": {
+      "zh": "同一本书来回搬五趟，书架占用固定，搬运量却累加。",
+      "en": "Five trips with the same book accumulate traffic while shelf occupancy stays fixed."
+    },
+    "firstLessonId": "B05",
+    "aliases": [
+      "Memory Traffic"
+    ]
   }
 ]

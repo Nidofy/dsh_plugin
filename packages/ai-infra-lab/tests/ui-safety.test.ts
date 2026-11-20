@@ -16,6 +16,7 @@ describe('UI bundle safety, i18n registration, and slot lifecycle', () => {
     assert.ok(files.length >= 10)
     for (const f of files) {
       const src = await readFile(f, 'utf8')
+      assert.doesNotMatch(src, /\bnew\s+Function\s*\(/, 'Forbidden dynamic function in '+f)
       assert.doesNotMatch(src, /dangerouslySetInnerHTML/, `Forbidden dangerouslySetInnerHTML in ${f}`)
       assert.doesNotMatch(src, /\.innerHTML\s*=/, `Forbidden innerHTML mutation in ${f}`)
       assert.doesNotMatch(src, /\beval\s*\(/, `Forbidden eval() in ${f}`)

@@ -32,6 +32,7 @@ import { MarkdownView } from './MarkdownView.tsx'
 import { pickText, tr } from './i18n.ts'
 
 export interface ActivityViewProps {
+  readonly selectedSweep?:string
   readonly api: InfraLabApi
   readonly lesson: Lesson
   readonly workspace?: Workspace
@@ -137,6 +138,7 @@ export function ActivityView({
   fastTrackedLessons,
   measuredRooflinePoints,
   hasNextLesson,
+  selectedSweep,
   onSelectExercise,
   onCodeChange,
   onResetStarter,
@@ -159,7 +161,7 @@ export function ActivityView({
       ? workspace.exercise
       : (lesson.exercises.find((e) => e.id === activeExerciseId) ?? lesson.exercises[0])
 
-  const diagnosed=!exercise?.incident || !!workspace?.answers.some(a=>a.attemptId===workspace.attemptId && a.status==='passed')
+  const diagnosed=!exercise?.incident || (workspace?.exercise.id===exercise.id && !!workspace.answers.some(a=>a.attemptId===workspace.attemptId && a.status==='passed'))
   const [selectedQuizOption, setSelectedQuizOption] = useState<string>('')
   const [estimateInput, setEstimateInput] = useState<string>('')
   const [explanationInput, setExplanationInput] = useState<string>('')
@@ -352,7 +354,7 @@ export function ActivityView({
       </section>
 
       {/* ==================== 1. CODE EXERCISE ==================== */}
-      {exercise.kind === 'code' && sweepAxes[exercise.id] && <SweepPanel key={exercise.id} api={api} id={exercise.id} code={code} locale={locale}/>}
+      {exercise.kind === 'code' && sweepAxes[exercise.id] && <SweepPanel initialId={selectedSweep} key={exercise.id+String(selectedSweep??'')} api={api} id={exercise.id} code={code} locale={locale}/>}
       {exercise.kind === 'code' && (
         <section className="ail-card">
           {/* Micro-step contracts */}
@@ -453,7 +455,7 @@ export function ActivityView({
             </select>
           </label>}
           {exercise.incident && <IncidentWarRoom key={exercise.id} incident={exercise.incident} locale={locale} solved={diagnosed} incorrect={!!workspace?.answers.some(a=>a.attemptId===workspace.attemptId && a.status==='failed')} onDiagnose={onSubmitAnswer}/>}
-          {exercise.projectFiles ? <MultiFileEditor key={exercise.id} exercise={exercise} locale={locale} label={exercise.id} value={code} onChange={onCodeChange} onSelection={onCodeSelection} readOnly={isRunning||!diagnosed} onRun={()=>{if(diagnosed&&!isRunning&&!busy)startCurrentRun()}}/> : <CodeEditor
+          {exercise.projectFiles ? <MultiFileEditor key={exercise.id} exercise={exercise} locale={locale} label={exercise.id} value={code} onChange={onCodeChange} onSelection={onCodeSelection} readOnly={isRunning||!diagnosed} onRun={()=>{if(diagnosed&&!isRunning&&!busy)startCurrentRun()}}/> : <CodeEditor key={exercise.id} locale={locale}
             value={code}
             label={tr(locale, '实验代码编辑器', 'Exercise Python Editor')}
             readOnly={isRunning}

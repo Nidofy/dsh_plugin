@@ -7,13 +7,34 @@ import time
 def readonly_contract(module):
     import pathlib
     root=pathlib.Path(module.__file__).parent
-    return not os.access(root,os.W_OK) and all(not os.access(p,os.W_OK) for p in root.glob("*.py"))
+    if os.access(root,os.W_OK):
+        return False
+    for path in root.glob("*.py"):
+        try:
+            fd=os.open(path,os.O_WRONLY)
+        except PermissionError:
+            continue
+        os.close(fd)
+        return False
+    return True
 
 
 def observe(module, step, c):
     if not readonly_contract(module):
         raise RuntimeError("工程文件必须只读 / Project must be read-only")
     if step=="abort_request":
+        if "events" in c:
+            count=c["capacity"]
+            pool={"refs":[0]*count,"free":list(range(count)),"pages":{}}
+            for action,name,pages in c["events"]:
+                if action=="admit":
+                    pool["pages"][name]=pages
+                    for p in pages:
+                        if not pool["refs"][p]:pool["free"].remove(p)
+                        pool["refs"][p]+=1
+                else:
+                    module.abort_request(pool,name)
+            return pool
         pool=c["pool"]
         for name in c["order"]:
             module.abort_request(pool,name)

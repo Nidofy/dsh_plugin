@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { css } from './client-style.ts'
 import { completesActivity } from './progress.ts'
+import { CommandPalette, type SearchTarget } from './components/CommandPalette.tsx'
+import { HardwareProvider } from './components/HardwarePanel.tsx'
+import { MasteryRadar, PlacementPanel } from './components/MasteryRadar.tsx'
 import { ActivityView } from './components/ActivityView.tsx'
 import { LessonExplorer } from './components/LessonExplorer.tsx'
 import { EnvironmentBanner } from './components/EnvironmentBanner.tsx'
@@ -22,10 +25,11 @@ import type {
   Workspace,
 } from './types.ts'
 
+const useClientLayoutEffect=typeof document==='undefined'?useEffect:useLayoutEffect
 let styleRefCount = 0
 
 function useInfraLabStyles(): void {
-  useLayoutEffect(() => {
+  useClientLayoutEffect(() => {
     if (typeof document === 'undefined') return
     styleRefCount += 1
     let styleEl = document.head.querySelector(
@@ -81,6 +85,7 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
   const [exerciseId, setExerciseId] = useState('')
   const [tab, setTab] = useState<MainTab>('lesson')
   const [showTopology, setShowTopology] = useState(true)
+  const [palette,setPalette]=useState(false),[term,setTerm]=useState(''),[selectedSweep,setSelectedSweep]=useState<string>()
   const [glossaryOpen, setGlossaryOpen] = useState(false)
   const [mentorOpen, setMentorOpen] = useState(true)
 
@@ -120,7 +125,7 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
     }
   }
 
-  useLayoutEffect(() => {
+  useClientLayoutEffect(() => {
     mainScrollRef.current?.scrollTo({ top: 0, left: 0, behavior: 'instant' })
   }, [lessonId, tab])
 
@@ -149,6 +154,13 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
       if (mountedRef.current) setCheckingEnv(false)
     }
   }
+
+  const openSearch=()=>{setPalette(true);void refreshOverview().catch(reportError)}
+  useEffect(()=>{
+    const key=(e:globalThis.KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();openSearch()}}
+    window.addEventListener('keydown',key)
+    return ()=>window.removeEventListener('keydown',key)
+  },[api])
 
   // Initial bootstrap
   useEffect(() => {
@@ -439,6 +451,17 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
     )
   }
 
+  const pickTarget=(r:SearchTarget)=>{
+    setPalette(false);setSelectedSweep(r.sweep)
+    if(r.kind==='term'){setTerm(r.term!);setGlossaryOpen(true);return}
+    setGlossaryOpen(false)
+    void selectLesson(r.lesson,r.exercise)
+    if(!r.exercise)setTab('lesson')
+    requestAnimationFrame(()=>{
+      const target=r.sweep?'.ail-sweep':r.kind==='simulator'?'.ail-lesson-stack .ail-explorer, .ail-lesson-stack .ail-sim-card':null
+      if(target)mainScrollRef.current?.querySelector(target)?.scrollIntoView({block:'center'})
+    })
+  }
   const lessons = overview.catalog.lessons
   const currentLessonIndex = Math.max(
     0,
@@ -452,7 +475,8 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
   const fastTrackExercise = currentLesson?.exercises.find((e) => e.fastTrackSkipLesson)
 
   return (
-    <main className="ai-infra-lab">
+    <HardwareProvider key={overview.profileId} profileId={overview.profileId}><main className="ai-infra-lab">
+      {palette&&<CommandPalette catalog={overview.catalog} sweeps={overview.sweeps} locale={locale} onPick={pickTarget} onClose={()=>setPalette(false)}/>}
       {/* Top Bar */}
       <header className="ail-topbar">
         <div className="ail-brand">
@@ -474,6 +498,7 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
         </div>
 
         <div className="ail-topbar-actions">
+          <button className="ail-btn ail-btn-sm" onClick={openSearch}>{tr(locale,'搜索 · Ctrl/⌘ K','Search · Ctrl/⌘ K')}</button>
           <button
             type="button"
             className={`ail-btn ail-btn-sm ${showTopology ? 'ail-btn-active' : ''}`}
@@ -672,6 +697,9 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
             />
           )}
 
+          {showTopology&&tab==='lesson'&&<details className="ail-card ail-overview-diagnostics"><summary>{tr(locale,'能力总览与起点自测','Mastery overview and placement')}</summary>
+            <MasteryRadar overview={overview} locale={locale}/>
+            <PlacementPanel locale={locale} saved={overview.placement.answers} onSave={async answers=>{await api.savePlacement(answers,overview.placement.revision);await refreshOverview()}} onJump={id=>{void selectLesson(id);setTab('lesson')}}/></details>}
           {/* Primary Content View Tabs */}
           <div className="ail-main-tabs" role="tablist">
             <button
@@ -827,7 +855,7 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
 
           {/* TAB 2: ACTIVITY VIEW */}
           {tab === 'activity' && currentLesson && (
-            <ActivityView api={api}
+            <ActivityView api={api} selectedSweep={selectedSweep}
               lesson={currentLesson}
               workspace={workspace}
               activeExerciseId={exerciseId}
@@ -972,7 +1000,7 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
 
           {/* TAB 3: RECORDS & DATA VIEW */}
           {tab === 'records' && (
-            <RecordsView
+            <RecordsView onReport={()=>api.learningReport()}
               overview={overview}
               locale={locale}
               busy={busy}
@@ -1008,11 +1036,11 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
         </div>
 
         {/* Optional Glossary Drawer */}
-        <GlossaryDrawer
+        <GlossaryDrawer key={term+String(glossaryOpen)} initialQuery={term}
           open={glossaryOpen}
           glossary={overview.catalog.glossary}
           locale={locale}
-          onClose={() => setGlossaryOpen(false)}
+          onClose={() => {setGlossaryOpen(false);setTerm('')}}
           onSelectLesson={(id) => void selectLesson(id)}
         />
 
@@ -1050,6 +1078,6 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
           onJumpLesson={(id) => void selectLesson(id)}
         />
       </div>
-    </main>
+    </main></HardwareProvider>
   )
 }

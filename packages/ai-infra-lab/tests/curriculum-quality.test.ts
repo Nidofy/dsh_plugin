@@ -71,3 +71,18 @@ it('checks each compiler and earlier microsteps for an unchanged signature and b
   }
   assert.equal(total, 54)
 })
+
+it('covers every exercise concept with a unique, bilingual, reachable glossary entry',()=>{
+  const terms=new Set<string>(),keys=new Set<string>()
+  for(const entry of catalog.glossary){
+    assert.ok(!keys.has(entry.term),entry.term)
+    keys.add(entry.term)
+    for(const alias of [entry.term,...(entry.aliases??[]),entry.title.zh,entry.title.en])terms.add(alias.toLowerCase())
+    for(const language of locales)for(const field of ['title','short','analogy'] as const)
+      assert.ok(entry[field][language].trim().length>1,entry.term+' '+field+'/'+language)
+    assert.ok(catalog.lessons.some(l=>l.id===entry.firstLessonId))
+  }
+  assert.ok(keys.size>=50)
+  for(const lesson of catalog.lessons)for(const ex of lesson.exercises)for(const concept of ex.concepts)
+    assert.ok(terms.has(concept.toLowerCase()),ex.id+' missing '+concept)
+})

@@ -23,7 +23,7 @@ export function DecodeTimingChart({ events, locale }: { events: RunEvent[]; loca
       {(['cached','full'] as const).map(key=><g key={key} stroke={key==='cached'?'var(--ail-accent)':'var(--ail-measured-fg)'}>
         <polyline points={samples.map(p=>x(p.length)+','+y(p[key])).join(' ')} fill="none" strokeWidth={2} strokeDasharray={key==='full'?'5 3':undefined}/>
         {samples.map(p=><circle key={p.length} cx={x(p.length)} cy={y(p[key])} r={3} fill="var(--ail-surface)">
-          <title>{labels[key][locale]} · S={p.length} · {p[key].toFixed(3)} ms</title></circle>)}
+          <title>{labels[key][locale]+' · S='+p.length+' · '+p[key].toFixed(3)+' ms'}</title></circle>)}
       </g>)}
     </svg>
     <small>{labels.cached[locale]} (━) · {labels.full[locale]} (┄)</small>

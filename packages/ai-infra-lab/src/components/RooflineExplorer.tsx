@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { HardwarePanel,useHardware } from './HardwarePanel.tsx'
 import { evaluateRoofline } from '../sim-stage-a.ts'
 import type { BilingualText, CheckStatus, Locale, Overview } from '../types.ts'
 import { DataSourceBadge } from './DataSourceBadge.tsx'
@@ -16,11 +17,7 @@ export interface RooflineExplorerProps {
   }
 }
 
-const AI_MIN = 0.0625
-const AI_MAX = 64
 const AI_TICKS = [0.0625, 0.125, 0.25, 0.5, 1, 2, 4, 8, 16, 32, 64] as const
-const PERF_MIN = 0.25
-const PERF_MAX = 2048
 const PERF_TICKS = [0.5, 2, 8, 32, 128, 512, 2048] as const
 
 const SVG_W = 680
@@ -30,7 +27,7 @@ const PLOT_R = 656
 const PLOT_T = 24
 const PLOT_B = 304
 
-function xFromAi(ai: number): number {
+function scaleX(ai:number,AI_MIN:number,AI_MAX:number):number {
   const clamped = Math.min(AI_MAX, Math.max(AI_MIN, ai))
   const ratio =
     (Math.log2(clamped) - Math.log2(AI_MIN)) /
@@ -38,7 +35,7 @@ function xFromAi(ai: number): number {
   return PLOT_L + ratio * (PLOT_R - PLOT_L)
 }
 
-function yFromPerf(gflops: number): number {
+function scaleY(gflops:number,PERF_MIN:number,PERF_MAX:number):number {
   const clamped = Math.min(PERF_MAX, Math.max(PERF_MIN, gflops))
   const ratio =
     (Math.log2(clamped) - Math.log2(PERF_MIN)) /
@@ -56,8 +53,15 @@ export function RooflineExplorer({
   measuredPoints = [],
   simulatorExercise,
 }: RooflineExplorerProps) {
-  const [peakGflops, setPeakGflops] = useState<number>(128)
-  const [peakBandwidthGBps, setPeakBandwidthGBps] = useState<number>(32)
+  const {selected,select}=useHardware()
+  const [localFlops,setLocalFlops]=useState(128),[localBw,setLocalBw]=useState(32)
+  const peakGflops=selected?.model.gflops??localFlops,peakBandwidthGBps=selected?.model.bandwidthGBps??localBw
+  const setPeakGflops=(n:number)=>{select(undefined);setLocalFlops(n)}
+  const setPeakBandwidthGBps=(n:number)=>{select(undefined);setLocalBw(n)}
+  const ridge=peakGflops/peakBandwidthGBps
+  const AI_MIN=Math.min(.0625,2**Math.floor(Math.log2(ridge/2))),AI_MAX=Math.max(64,2**Math.ceil(Math.log2(ridge*2)))
+  const perfLo=Math.min(.25,peakGflops/4),perfHi=Math.max(2048,2**Math.ceil(Math.log2(peakGflops)))
+  const xFromAi=(n:number)=>scaleX(n,AI_MIN,AI_MAX),yFromPerf=(n:number)=>scaleY(n,perfLo,perfHi)
   // Log2 slider in [-4, 6] => [0.0625, 64]
   const [logAi, setLogAi] = useState<number>(0) // 2^0 = 1.0 FLOPs/Byte
   const arithmeticIntensity = useMemo(() => Number((2 ** logAi).toPrecision(4)), [logAi])
@@ -180,6 +184,7 @@ export function RooflineExplorer({
         </div>
       )}
 
+      <HardwarePanel locale={locale}/>
       {/* Hardware Profile Quick Presets */}
       <div className="ail-sim-presets">
         <span className="ail-sim-presets-label">
@@ -227,7 +232,7 @@ export function RooflineExplorer({
           <input
             type="range"
             min={8}
-            max={1536}
+            disabled={!!selected} max={Math.max(1536,peakGflops)}
             step={8}
             value={peakGflops}
             onChange={(e) => setPeakGflops(Number(e.target.value))}
@@ -242,7 +247,7 @@ export function RooflineExplorer({
           <input
             type="range"
             min={4}
-            max={512}
+            disabled={!!selected} max={Math.max(512,peakBandwidthGBps)}
             step={4}
             value={peakBandwidthGBps}
             onChange={(e) => setPeakBandwidthGBps(Number(e.target.value))}
@@ -256,8 +261,8 @@ export function RooflineExplorer({
           </div>
           <input
             type="range"
-            min={-4}
-            max={6}
+            min={Math.log2(AI_MIN)}
+            max={Math.log2(AI_MAX)}
             step={0.05}
             value={logAi}
             onChange={(e) => setLogAi(Number(e.target.value))}
@@ -294,7 +299,7 @@ export function RooflineExplorer({
           />
 
           {/* Grid Lines */}
-          {AI_TICKS.map((tick) => {
+          {[...AI_TICKS,...(AI_MAX>64?[AI_MAX]:[])].map((tick) => {
             const x = xFromAi(tick)
             return (
               <g key={`x-${tick}`}>
@@ -306,7 +311,7 @@ export function RooflineExplorer({
             )
           })}
 
-          {PERF_TICKS.map((tick) => {
+          {[...PERF_TICKS,...(perfHi>2048?[perfHi]:[])].map((tick) => {
             const y = yFromPerf(tick)
             return (
               <g key={`y-${tick}`}>

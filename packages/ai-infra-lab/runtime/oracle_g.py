@@ -20,12 +20,13 @@ GUIDANCE={
     "diagnose_stragglers":("将每个进程的计算和通信时长分别与同组中位数比较。","Compare compute and communication times separately against peer medians.")}
 
 
-def distributed(step, case, expected, call, emit, require):
+def distributed(step, case, expected, call, emit, require, identical=False):
     reply=call("distributed",dict(step=step,case=case,size=4),timeout=33)
     if "diagnosis" in reply:
         raise ValueError(reply["diagnosis"])
     rows=reply["ranks"]
     if len({r["pid"] for r in rows})!=4: return False
+    if identical and any(r['value']!=rows[0]['value'] for r in rows):return False
     emit("config","rank_timeline",step=step,timeline=[t for r in rows for t in r["trace"]],
          message={"zh":"四个进程的实际通信原语","en":"Actual communication calls across four ranks"})
     return all(r["uid"]==65534 and r["value"] is not None and require(r["counts"],i)
@@ -72,8 +73,8 @@ def verify(key,step,rng,call,metric,emit):
         bounds=[0,2,7,10,13]; y=np.zeros_like(x)
         for i,j in np.argwhere(keep):
             e=ids[i,j]; y[i]+=weights[i,j]*(np.maximum(0,x[i]@w1[e])@w2[e])
-        case={k:v.tolist() for k,v in dict(x=x,w1=w1,w2=w2,ids=ids,weights=weights,keep=keep).items()}
-        case["bounds"]=bounds
+        case={k:v.tolist() for k,v in dict(x=x,w1=w1,w2=w2,scores=scores).items()}
+        case.update(bounds=bounds,k=2,capacity=4)
         return distributed(step,case,[y[a:b] for a,b in zip(bounds,bounds[1:])],call,emit,
                            lambda ops,i: ops.get("all_gather")==1 and ops.get("isend",0)>0 and ops.get("irecv",0)>0)
     if step=="striped_vs_contiguous_load_ratio":

@@ -33,6 +33,23 @@ try {
     assert.equal(remaining(),'')
   }
   console.log('PASS two- and three-rank spawn on loopback')
+  for(const id of ['G02-code','G03-code','H02-code']){
+    const ex=engine.exercise(id)
+    if(ex.incident)engine.answer(id,ex.incident.rootCauseQuiz.correctOptionId)
+    const fixed=await engine.waitRun((await engine.start(id,ex.reference,{world_size:4})).id)
+    assert.equal(fixed.check_status,'passed')
+    const timeline=fixed.events.flatMap(e=>e.timeline??[])
+    assert.equal(new Set(timeline.map(t=>t.rank)).size,4)
+    assert.ok(timeline.some(t=>t.op===(id==='H02-code'?'all_reduce':'isend')))
+    assert.equal(remaining(),'')
+    if(ex.incident){
+      const bad=await engine.waitRun((await engine.start(id,ex.starter,{world_size:4})).id)
+      assert.equal(bad.check_status,'failed')
+      assert.ok(bad.events.some(e=>e.message?.en.includes('collective timeout')))
+      assert.equal(remaining(),'')
+    }
+  }
+  console.log('PASS four-rank variable exchange, causal ring, named buckets and empty-shard diagnosis')
   // Linux pids.max charges threads and processes alike. A single producer in the
   // verified 256-task cgroup makes at most 256 attempts; no recursive children.
   const bounded = `

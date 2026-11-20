@@ -74,7 +74,7 @@ function luminance(color) {
     .map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4)
   return r*0.2126+g*0.7152+b*0.0722
 }
-let browser
+let browser, historySweep
 try {
   const engine = await host.Engine.open(dataRoot, 'dsh-ai-infra-lab-cpu:0.1')
   try {
@@ -84,6 +84,12 @@ try {
       const result=await engine.waitRun(run.id)
       assert.equal(result.check_status,'passed',id+' '+(result.reason ?? result.log))
     }
+    const ex=engine.exercise('F01-code')
+    const seeded=await engine.experiments.start(ex.id,ex.reference,'batch_size',[1,4],'Historical batch trial for search')
+    const deadline=Date.now()+120000
+    while(engine.store.sweep(seeded.id).status==='running' && Date.now()<deadline)await new Promise(r=>setTimeout(r,100))
+    historySweep=engine.store.sweep(seeded.id)
+    assert.equal(historySweep.status,'completed')
   } finally { await engine.close() }
   await ctx.plugin(Connection)
   await ctx.plugin(host,host.Config({dataRoot}))
@@ -99,6 +105,7 @@ try {
   assert.equal(new Set(widgets.map(l=>l.simulatorWidget)).size,10)
   browser=await launchBrowser()
   const errors=[], records=[], themes={}, titles=new Map()
+  const panelChecks=[]
   let submissions=0, trafficBytes, ranks
   for (const dpr of [1,2]) for (const theme of ['light','dark']) for (const lang of ['zh','en']) {
     const context=await browser.newContext({viewport:{width:1280,height:800},deviceScaleFactor:dpr,colorScheme:theme,locale:lang==='zh'?'en-US':'zh-CN'})
@@ -107,6 +114,13 @@ try {
       page.setDefaultTimeout(10000)
       page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
       page.on('pageerror',e=>errors.push(String(e)))
+      const measure=async(name,locator)=>{
+        await locator.waitFor({state:'visible'})
+        const rect=await locator.boundingBox()
+        assert.ok(rect?.width>0&&rect?.height>0,name+' collapsed')
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),0,name+' overflow')
+        panelChecks.push({name,dpr,theme,lang,width:rect.width,height:rect.height})
+      }
       await page.goto(origin)
       await page.locator('.ail-locale-switch').getByRole('button',{name:lang==='zh'?'中文':'EN',exact:true}).click()
       for (const lesson of widgets) {
@@ -157,24 +171,55 @@ try {
             assert.equal(await panel.locator('.ail-capacity-budget').getAttribute('data-over'),'false')
           }
         }
+        if(lesson.simulatorWidget==='graph-fusion'){
+          const figures=await panel.locator('svg').evaluateAll(nodes=>nodes.map(n=>[n.getBoundingClientRect().width,n.getBoundingClientRect().height]))
+          assert.equal(figures.length,2);assert.ok(figures.flat().every(n=>n>0))
+        }
+        if(['roofline','memory-waterfall','capacity-planner'].includes(lesson.simulatorWidget)){
+          const profile=panel.locator('.ail-hardware select');await profile.selectOption('workstation')
+          if(lesson.simulatorWidget==='roofline')assert.equal(await panel.locator('.ail-roofline-controls input').first().inputValue(),'35000')
+          else assert.equal(await panel.locator('.ail-capacity-budget progress').getAttribute('max'),'24')
+          await profile.selectOption('custom')
+          const values=panel.locator('.ail-hardware input');await values.nth(0).fill('16000');await values.nth(1).fill('512');await values.nth(2).fill('40')
+          await panel.locator('.ail-hardware button').click()
+          assert.match(await panel.locator('.ail-hardware small').innerText(),/16000 GFLOP\/s.*512 GB\/s.*40 GiB/)
+          await measure('hardware-'+lesson.simulatorWidget,panel.locator('.ail-hardware'))
+          await profile.selectOption('')
+        }
         records.push({widget:lesson.simulatorWidget,dpr,theme,lang,width:metrics.width,height:metrics.height,graphic:metrics.graphic,overflow:metrics.pageOverflow})
       }
       await activity(page,catalog.lessons.find(l=>l.id==='B05'),'B05-code',lang)
       const sweepPanel=page.locator('.ail-sweep')
       await sweepPanel.waitFor()
-      assert.ok((await sweepPanel.boundingBox()).width>100)
+      await measure('sweep',sweepPanel)
       await sweepPanel.getByRole('textbox').first().fill(lang==='zh'?'分块加大会减少读取。':'Larger tiles should reduce reads.')
       assert.ok(await sweepPanel.getByRole('button',{name:lang==='zh'?'开始扫描':'Start sweep'}).isEnabled())
       await rpc('beginIndependent','H01-code')
       await activity(page,catalog.lessons.find(l=>l.id==='H01'),'H01-code',lang)
       const room=page.locator('.ail-incident'), project=page.locator('.ail-project')
       await room.waitFor()
-      assert.ok((await room.boundingBox()).width>200)
+      await measure('war-room',room)
+      await measure('module-editor',project)
       const editor=project.locator('textarea')
       assert.equal(await editor.getAttribute('readonly'),'')
       await room.getByRole('radio').nth(1).check()
       await room.getByRole('button').click()
       await page.waitForFunction(()=>!document.querySelector('.ail-project textarea')?.readOnly)
+      await editor.fill('torch.fx.sym')
+      const completions=project.locator('.ail-completions')
+      await measure('completions',completions)
+      assert.ok((await completions.innerText()).includes('symbolic_trace'))
+      await editor.press('Tab');assert.equal(await editor.inputValue(),'torch.fx.symbolic_trace')
+      await editor.press('Control+a');await editor.pressSequentially('amp_st')
+      assert.equal(await editor.inputValue(),'amp_st')
+      await completions.getByRole('option',{name:'amp_step',exact:true}).waitFor()
+      await editor.press('Escape')
+      await editor.dispatchEvent('compositionstart',{data:'测'})
+      const ime=await editor.evaluate(el=>{const key=new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true,isComposing:true});el.dispatchEvent(key);return key.defaultPrevented})
+      assert.equal(ime,false)
+      await editor.dispatchEvent('compositionend',{data:'测'})
+      await editor.press('Control+Space');await completions.waitFor();await editor.press('Escape')
+      await project.locator('button.ail-btn').last().click()
       await project.getByRole('tab',{name:/model_harness/}).click()
       assert.equal(await editor.getAttribute('readonly'),'')
       assert.match(await editor.inputValue(),/def train_trace/)
@@ -220,6 +265,39 @@ try {
         assert.match(sizes,/4\s+2/)
         assert.match(await page.locator('.ail-comparison').innerText(),/×/)
       }
+      await page.keyboard.press('Control+k')
+      const dialog=page.getByRole('dialog'),query=dialog.getByRole('combobox')
+      await measure('search',dialog)
+      await query.fill('Historical batch trial')
+      await query.press('Enter')
+      const historical=page.locator('.ail-sweep')
+      await historical.getByText(/Historical batch trial/).waitFor()
+      assert.equal(await historical.getByRole('combobox',{name:lang==='zh'?'实验历史':'Experiment history',exact:true}).inputValue(),historySweep.id)
+      await page.keyboard.press('Control+k');await query.fill('matrix-absorption');await query.press('Enter')
+      await page.locator('.ail-glossary-card code').getByText('matrix-absorption',{exact:true}).waitFor()
+      await page.locator('.ail-glossary-drawer .ail-drawer-header button').click()
+      await page.keyboard.press('Control+k');await query.fill('H04-code');await query.press('Enter')
+      await page.locator('.ail-ex-title').filter({hasText:catalog.lessons.find(l=>l.id==='H04').exercises[0].title[lang]}).waitFor()
+      await page.locator('.ail-main-tabs [role=tab]').nth(0).click()
+      await page.locator('.ail-overview-diagnostics > summary').click()
+      await measure('overview-radar',page.locator('.ail-overview-diagnostics .ail-radar svg'))
+      const placement=page.locator('.ail-placement');await placement.locator('summary').click()
+      for(const [i,key] of [1,0,2,1,0,2,1,0].entries())await placement.locator('fieldset').nth(i).getByRole('radio').nth(key).check()
+      await placement.getByRole('button',{name:lang==='zh'?'查看建议起点':'Find my starting unit'}).click()
+      await placement.getByRole('button',{name:/8\/8/}).waitFor()
+      await measure('placement',placement)
+      await page.locator('.ail-main-tabs [role=tab]').nth(2).click()
+      await measure('records-radar',page.locator('.ail-records-stack .ail-radar svg'))
+      assert.equal(await page.locator('.ail-radar tbody tr').count(),8)
+      const download=page.waitForEvent('download')
+      await page.locator('.ail-report-export').click()
+      const artifact=await download;assert.match(artifact.suggestedFilename(),/\.md$/)
+      const exported=await readFile(await artifact.path(),'utf8')
+      assert.match(exported,/B05-code/);assert.match(exported,/SHA-256/);assert.match(exported,/Historical batch trial/)
+      for(const width of [960,1440]){
+        await page.setViewportSize({width,height:800})
+        await measure('records-radar-'+width,page.locator('.ail-records-stack .ail-radar'))
+      }
       assert.deepEqual(errors,[])
       console.log('PASS browser',dpr+'x',theme,lang,widgets.length+' widgets and a saved neutral explanation')
     } finally { await context.close() }
@@ -228,7 +306,7 @@ try {
   const archive=JSON.parse(await rpc('exportData'))
   assert.equal(archive.answers.filter(a=>a.exerciseId==='X01-design' && a.status==='inconclusive').length,submissions)
   const {version}=JSON.parse(await readFile(join(pkg,'package.json'),'utf8'))
-  await writeFile(join(build,'browser-v'+version+'.json'),JSON.stringify({version,contentVersion:catalog.version,browser:browser.version(),viewport:[1280,800],themes,submissions,trafficBytes,ranks,errors,records},null,2))
+  await writeFile(join(build,'browser-v'+version+'.json'),JSON.stringify({version,contentVersion:catalog.version,browser:browser.version(),viewport:[1280,800],themes,submissions,trafficBytes,ranks,errors,records,panelChecks},null,2))
 } finally {
   await browser?.close()
   if(server.listening) { server.closeAllConnections(); await new Promise(resolve=>server.close(resolve)) }

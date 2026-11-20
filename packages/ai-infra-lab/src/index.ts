@@ -59,6 +59,10 @@ export async function dispatch(
 ): Promise<unknown> {
   const id = () => expectString(args[0], 'id')
   switch (method) {
+    case 'savePlacement':
+      engine.savePlacement(args[0],args[1]);return null
+    case 'learningReport':
+      return engine.learningReport()
     case 'overview':
       return engine.overview()
     case 'workspace':

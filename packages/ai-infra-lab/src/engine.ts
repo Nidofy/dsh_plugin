@@ -1,6 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
+import { assessPlacement } from './diagnostics.ts'
+import { learningReport } from './report.ts'
 import { canonicalProject } from './projects.ts'
 import { importArchive } from './archive.ts'
 import { loadCatalog } from './catalog.ts'
@@ -141,9 +143,24 @@ export class Engine {
     return points
   }
 
+  savePlacement(answers:unknown,revision:unknown) {
+    assessPlacement(answers)
+    this.store.transaction(()=>{
+      const saved=this.store.get('placement',{answers:[] as number[],revision:0})
+      if(revision!==saved.revision)throw Error('自测已更新，请刷新后复核 / Placement changed; refresh and review')
+      this.store.set('placement',{answers,revision:saved.revision+1})
+    })
+  }
+
+  learningReport() {
+    return learningReport(this.catalog,this.store.evidence(),this.store.runs(),this.store.sweeps())
+  }
+
   overview(): Overview {
     return {
       profileId: this.profileScopeId(),
+      placement:this.store.get('placement',{answers:[],revision:0}),
+      sweeps:this.store.sweeps(),
       profileRevision: this.store.get('profileRevision', 0),
       catalog: {
         ...this.catalog,
@@ -299,7 +316,7 @@ export class Engine {
     result: string,
     help: HelpLevel,
     source: 'program' | 'learner',
-    extra: { runId?: string; answerId?: string } = {},
+    extra: { runId?: string; answerId?: string; attemptId?:string } = {},
   ): void {
     const attemptId = this.store.get('attempt:' + exercise.id, 'initial')
     for (const concept of exercise.concepts.length ? exercise.concepts : [exercise.lessonId]) {
@@ -398,7 +415,7 @@ export class Engine {
           this.store.putRun(finished)
           if (finished.check_status === 'passed' || finished.check_status === 'failed') {
             this.recordEvidence(exercise, 'implementation', finished.check_status, finished.help, 'program', {
-              runId: finished.id,
+              runId: finished.id, attemptId:finished.attemptId,
             })
             this.enqueueReviewIfNeeded(exercise, finished.check_status, finished.help, finished.id)
           }

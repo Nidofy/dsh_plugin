@@ -241,6 +241,8 @@ export interface Workspace {
 }
 
 export interface Overview {
+  placement: {answers:number[];revision:number}
+  sweeps:Sweep[]
   profileId: string
   profileRevision: number
   catalog: Catalog
@@ -272,6 +274,8 @@ export interface EnvironmentStatus {
 
 export interface InfraLabApi {
   overview(): Promise<Overview>
+  savePlacement(answers:number[],revision:number):Promise<void>
+  learningReport():Promise<string>
   workspace(id: string, signal?: AbortSignal): Promise<Workspace>
   environment(): Promise<EnvironmentStatus>
   selectLesson(id: string): Promise<void>

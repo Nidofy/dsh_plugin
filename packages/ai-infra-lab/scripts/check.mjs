@@ -1,6 +1,6 @@
 import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 
 const base = resolve(import.meta.dirname, '..')
@@ -9,7 +9,8 @@ const node = process.execPath
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
 
 const steps = [
-  ['strict build and unit/behavior tests', npm, ['test']],
+  ['strict build and unit/behavior tests', full?node:npm, full?['scripts/build.mjs']:['test']],
+  ...(full ? [['38 bilingual units, glossary coverage, diagrams, scaffolds and progressive hints',node,['--experimental-transform-types','--test','tests/curriculum-quality.test.ts']]] : []),
   ['candidate package tarball', npm, ['pack', '--ignore-scripts', '--cache', '.build/npm-cache']],
   ['dual-baseline (rc.2 + rc.5) empty-cache offline installation', node, ['tests/install-check.mjs']],
 ]
@@ -41,7 +42,7 @@ try {
   for (const [name, command, args] of steps) {
     console.log(`\n=== GATE: ${name} ===`)
     const t0 = Date.now()
-    const code = await new Promise((res, rej) => {
+    let code = await new Promise((res, rej) => {
       const npmCli = command === npm ? process.env.npm_execpath : undefined
       const child = spawn(npmCli ? node : command, npmCli ? [npmCli, ...args] : args, {
         cwd: base,
@@ -53,6 +54,15 @@ try {
       child.once('error', rej)
       child.once('exit', (c) => res(c ?? 1))
     })
+    if(code===0 && full && name==='strict build and unit/behavior tests'){
+      const behavior=(await readdir(join(base,'tests'))).filter(f=>f.endsWith('.test.ts')&&f!=='curriculum-quality.test.ts').sort()
+      const suite=spawn(node,['--experimental-transform-types','--test',...behavior.map(f=>join('tests',f))],{cwd:base,stdio:'inherit',windowsHide:true})
+      code=await new Promise((resolve,reject)=>{suite.once('error',reject);suite.once('exit',c=>resolve(c??1))})
+    }
+    if(code===0 && name==='candidate package tarball'){
+      const audit=spawn(node,['tests/pack-audit.mjs'],{cwd:base,stdio:'inherit',windowsHide:true})
+      code=await new Promise((resolve,reject)=>{audit.once('error',reject);audit.once('exit',c=>resolve(c??1))})
+    }
     report.steps.push({ name, code, elapsedMs: Date.now() - t0 })
     await writeFile(reportPath, JSON.stringify(report, null, 2))
     if (code !== 0) throw Error(`Gate failed (${code}): ${name}`)

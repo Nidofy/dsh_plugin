@@ -67,6 +67,8 @@ export function createApi(): InfraLabApi {
     startSweep: (id,code,param,values,hypothesis)=>call('startSweep',[id,code,param,values,hypothesis]),
     cancelSweep: id=>call('cancelSweep',[id]),
     concludeSweep: (id,rev,conclusion,limitations)=>call('concludeSweep',[id,rev,conclusion,limitations]),
+    savePlacement:(answers,revision)=>call('savePlacement',[answers,revision]),
+    learningReport:()=>call('learningReport'),
     exportData: () => call('exportData'),
     importData: (rawJson) => call('importData', [rawJson]),
   }

@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react'
 import { sweepAxes } from '../sweep-axes.ts'
 import type { InfraLabApi, Locale, RunRecord, Sweep } from '../types.ts'
 
-export function SweepPanel({api,id,code,locale}:{api:InfraLabApi;id:string;code:string;locale:Locale}) {
+export function SweepPanel({api,id,code,locale,initialId}:{initialId?:string;api:InfraLabApi;id:string;code:string;locale:Locale}) {
   const axes=sweepAxes[id]!
   const [axis,setAxis]=useState(Object.keys(axes)[0]!)
   const [values,setValues]=useState([...axes[axis]!])
   const [hypothesis,setHypothesis]=useState(''),[conclusion,setConclusion]=useState(''),[limitations,setLimits]=useState('')
-  const [sweeps,setSweeps]=useState<Sweep[]>([]),[selected,select]=useState(''),[runs,setRuns]=useState<RunRecord[]>([])
+  const [sweeps,setSweeps]=useState<Sweep[]>([]),[selected,select]=useState(initialId??''),[runs,setRuns]=useState<RunRecord[]>([])
   const [metric,setMetric]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[tick,refresh]=useState(0)
   const s=sweeps.find(item=>item.id===selected)??sweeps[0]
   useEffect(()=>{
@@ -44,7 +44,7 @@ export function SweepPanel({api,id,code,locale}:{api:InfraLabApi;id:string;code:
     <button className="ail-btn" disabled={busy||!values.length||!hypothesis.trim()||sweeps.some(v=>v.status==='running')} onClick={()=>void action(async()=>{
       const started=await api.startSweep(id,code,axis,values,hypothesis);select(started.id)
     })}>{t('开始扫描','Start sweep')}</button>
-    {s && <><label>{t('实验历史','Experiment history')} <select value={s.id} onChange={e=>select(e.target.value)}>{sweeps.map(v=><option key={v.id} value={v.id}>{v.createdAt} · {v.paramName}</option>)}</select></label>
+    {s && <><label>{t('实验历史','Experiment history')} <select aria-label={t('实验历史','Experiment history')} value={s.id} onChange={e=>select(e.target.value)}>{sweeps.map(v=><option key={v.id} value={v.id}>{v.createdAt} · {v.paramName}</option>)}</select></label>
       <p>{s.hypothesis} · {states[s.status]} · {runs.filter(r=>!['queued','running'].includes(r.run_status)).length}/{s.values.length}</p>
       <progress max={s.values.length} value={runs.filter(r=>!['queued','running'].includes(r.run_status)).length}/>
       {s.status==='running' && <button onClick={()=>void action(()=>api.cancelSweep(s.id))}>{t('取消扫描','Cancel sweep')}</button>}

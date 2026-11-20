@@ -3,6 +3,7 @@ import type { GlossaryEntry, Locale } from '../types.ts'
 import { pickText, tr } from './i18n.ts'
 
 export interface GlossaryDrawerProps {
+  readonly initialQuery?:string
   readonly open: boolean
   readonly glossary: readonly GlossaryEntry[]
   readonly locale: Locale
@@ -12,12 +13,13 @@ export interface GlossaryDrawerProps {
 
 export function GlossaryDrawer({
   open,
+  initialQuery='',
   glossary,
   locale,
   onClose,
   onSelectLesson,
 }: GlossaryDrawerProps) {
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(initialQuery)
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()

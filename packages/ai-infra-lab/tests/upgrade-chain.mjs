@@ -11,11 +11,11 @@ const root=await mkdtemp(join(pkg,'.build/upgrade-chain-'))
 const profile=join(root,'synthetic-profile')
 const snapshot=e=>['kv','drafts','runs','history'].map(t=>e.store.db.prepare('SELECT * FROM '+t+' ORDER BY rowid').all())
 const archives = new Map()
-let original, runId, archivedSweep
+let original, runId, archivedSweep, oldestEngine
 try {
   for (const [version,revision,contentVersion = version] of [
     ['0.1.0','145f85e'], ['0.2.0','58492c3'], ['0.3.0','3d0f63b'],
-    ['0.4.0','e689c13'], ['0.5.0','f88bad2'], ['0.6.0','31d3a4b'], ['0.6.1','47dd1c6','0.6.0'], ['0.7.0','93ca5df'], ['0.8.0','9fff27f'], ['0.9.0',null],
+    ['0.4.0','e689c13'], ['0.5.0','f88bad2'], ['0.6.0','31d3a4b'], ['0.6.1','47dd1c6','0.6.0'], ['0.7.0','93ca5df'], ['0.8.0','9fff27f'], ['0.9.0','44df5f4'], ['1.0.0',null],
   ]) {
     let Engine=Candidate
     if (revision) {
@@ -25,6 +25,7 @@ try {
       execFileSync('tar',['-xf',tar,'-C',dir],{windowsHide:true})
       Engine=(await import(pathToFileURL(join(dir,'packages/ai-infra-lab/src/engine.ts')).href)).Engine
     }
+    if(version==='0.1.0')oldestEngine=Engine
     const engine=await Engine.open(profile,'dsh-ai-infra-lab-cpu:0.1')
     try {
       assert.equal(engine.catalog.version,contentVersion)
@@ -74,11 +75,39 @@ try {
         assert.deepEqual(JSON.parse(fixed.code),JSON.parse(ex.reference))
         original=snapshot(engine)
       }
+      if(version==='1.0.0'){
+        const before=engine.overview().evidence
+        engine.savePlacement([1,0,2,1,0,2,1,0],0)
+        assert.deepEqual(engine.overview().evidence,before)
+        const report=engine.learningReport()
+        assert.ok(report.includes(engine.run(runId).codeHash))
+        assert.equal(engine.learningReport(),report)
+      }
       if (archivedSweep) assert.deepEqual(engine.store.sweep(archivedSweep.id),archivedSweep)
       archives.set(version,{raw:engine.exportData(),contentVersion})
       console.log('PASS '+version+' opened the same v0.1.0 database and preserved every learner row')
     } finally { await engine.close() }
   }
+  // A downgrade can still edit an old unit; the current engine must retain newer data.
+  const old=await oldestEngine.open(profile)
+  const snapshotBefore=snapshot(old)
+  try{
+    assert.equal(old.workspace('A00-code').noteRevision,1)
+    assert.equal(old.saveNote('A00-code','旧版回写 / Legacy edit',1),2)
+    assert.deepEqual(old.run(runId).check_status,'passed')
+  }finally{await old.close()}
+  const latest=await Candidate.open(profile)
+  try{
+    const after=snapshot(latest)
+    for(const i of [0,2,3])assert.deepEqual(after[i],snapshotBefore[i])
+    assert.equal(after[1].length,snapshotBefore[1].length)
+    assert.equal(latest.workspace('A00-code').note,'旧版回写 / Legacy edit')
+    assert.equal(latest.workspace('H01-code').draft,latest.exercise('H01-code').reference)
+    assert.equal(latest.workspace('H01-code').runs[0].check_status,'passed')
+    assert.deepEqual(latest.store.sweep(archivedSweep.id),archivedSweep)
+    assert.equal(latest.overview().placement.revision,1)
+  }finally{await latest.close()}
+  console.log('PASS 0.1.0 wrote the final database; 1.0.0 retained the new note revision, projects, placement and sweep')
   const ordered = items => items.slice().sort((a,b)=>a.id.localeCompare(b.id))
   for (const [version,{raw,contentVersion}] of archives) {
     const restored=await Candidate.open(join(root,'restore-'+version))

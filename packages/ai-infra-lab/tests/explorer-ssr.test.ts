@@ -45,6 +45,31 @@ it('renders each lecture and embedded explorer in both locales and escapes suppl
   } finally { hook.deregister() }
 })
 
+it('keeps markup-like learner and catalog text inert in incident, editor and search surfaces',async()=>{
+  const hook=enableJsx()
+  try{
+    const {IncidentWarRoom}=await import('../src/components/IncidentWarRoom.tsx')
+    const {MultiFileEditor}=await import('../src/components/MultiFileEditor.tsx')
+    const {CommandPalette}=await import('../src/components/CommandPalette.tsx')
+    const c=await loadCatalog(),ex=c.lessons.find(l=>l.id==='H01')!.exercises[0]!
+    const sample='<em>learner & fixture</em>',b={zh:sample,en:sample}
+    const incident={...ex.incident!,symptoms:b},map=JSON.parse(ex.starter)
+    map[ex.projectFiles![0]!.name]=sample
+    c.lessons[0]!.title=b
+    for(const locale of ['zh','en'] as const){
+      const surfaces=[
+        createElement(IncidentWarRoom,{incident,locale,solved:false,incorrect:false,onDiagnose:()=>{}}),
+        createElement(MultiFileEditor,{exercise:ex,locale,value:JSON.stringify(map),onChange:()=>{},label:'module'}),
+        createElement(CommandPalette,{catalog:c,sweeps:[],locale,onPick:()=>{},onClose:()=>{}})]
+      for(const surface of surfaces){
+        const html=renderToStaticMarkup(surface)
+        assert.doesNotMatch(html,/<em>learner/)
+        assert.match(html,/&lt;em&gt;learner &amp; fixture&lt;\/em&gt;/)
+      }
+    }
+  }finally{hook.deregister()}
+})
+
 it('compares matching metric samples by step and unit, escaping predictions and keeping missing or zero baselines explicit', async()=>{
   const hook=enableJsx()
   try {

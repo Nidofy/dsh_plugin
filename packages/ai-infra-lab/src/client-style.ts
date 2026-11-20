@@ -2290,6 +2290,26 @@ export const css = `.ail-explorer { padding: 1rem; background: var(--ail-surface
   animation: ail-spin 0.8s linear infinite;
 }
 
+.ail-hardware {display:grid;gap:.45rem;padding:.6rem;border:1px solid var(--ail-border);border-radius:.45rem;margin:.5rem 0}
+.ail-hardware input {max-width:9em}
+.ail-palette-backdrop {position:fixed;inset:0;z-index:1000;display:grid;align-items:start;justify-items:center;padding:8vh .8rem;background:#14192588}
+.ail-palette {width:min(36rem,100%);max-height:72vh;box-sizing:border-box;background:var(--ail-bg);color:var(--ail-fg);overflow:auto}
+.ail-palette label,.ail-palette input {display:block;width:100%;box-sizing:border-box}
+.ail-palette [role=listbox],.ail-completions {display:grid;max-height:48vh;overflow:auto;overscroll-behavior:contain}
+.ail-palette button,.ail-completions button {text-align:left;overflow-wrap:anywhere;color:inherit;background:transparent;border:0;padding:.4rem}
+.ail-palette [aria-selected=true],.ail-completions [aria-selected=true] {background:var(--ail-accent);color:var(--ail-on-accent,#fff)}
+.ail-editor-stage {position:relative}
+.ail-completions {position:absolute;z-index:5;bottom:.3rem;right:.3rem;max-height:45%;max-width:80%;background:var(--ail-bg);border:1px solid var(--ail-accent)}
+.ail-radar-grid {display:grid;grid-template-columns:minmax(8rem,1fr) minmax(0,2fr);align-items:center;gap:.5rem}
+.ail-radar-grid svg {width:100%;max-height:15rem}
+.ail-radar-grid table {width:100%;font-size:.85em;border-collapse:collapse}
+.ail-radar-grid th,.ail-radar-grid td {text-align:start;padding:.3em;border-bottom:1px solid var(--ail-border)}
+.ail-radar-grid td:nth-child(3) {color:var(--ail-formula-fg)}
+.ail-radar-grid td:nth-child(4) {color:var(--ail-accent)}
+.ail-placement fieldset,.ail-incident fieldset {min-width:0;margin-block:.6em;border:1px solid var(--ail-border)}
+.ail-placement label {display:block}
+.ail-overview-diagnostics summary,.ail-placement summary {cursor:pointer;font-weight:600}
+@media (max-width:800px){.ail-radar-grid {grid-template-columns:1fr}}
 @keyframes ail-spin {
   to {
     transform: rotate(360deg);

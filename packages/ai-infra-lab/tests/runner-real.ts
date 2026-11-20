@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Engine } from '../src/engine.ts'
@@ -20,6 +20,7 @@ try {
 
   console.log(`Testing ${codeExercises.length} cumulative code exercises in real Docker containers...`)
 
+  const results=[]
   for (const ex of codeExercises) {
     if(ex.incident) assert.equal(engine.answer(ex.id,ex.incident.rootCauseQuiz.correctOptionId).status,'passed')
     // 1. Reference solution must pass every check
@@ -51,9 +52,13 @@ try {
     const starterDone = await engine.waitRun(starterStart.id)
     assert.equal(starterDone.run_status, 'completed', `[${ex.id}] starter crashed: ${starterDone.log}`)
     assert.equal(starterDone.check_status, 'failed', `[${ex.id}] starter unexpectedly passed`)
+    results.push({exercise:ex.id,reference:refDone.check_status,starter:starterDone.check_status,image:refDone.resolvedImageId,
+      checks:refDone.events.filter(e=>e.type==='check').map(e=>e.step??e.name),metrics:refDone.events.filter(e=>e.type==='metric').map(({name,step,value,unit})=>({name,step,value,unit})),
+      ranks:[...new Set(refDone.events.flatMap(e=>e.timeline?.map(t=>t.rank)??[]))]})
     console.log(`  PASS [${ex.id}] (${ex.resourceProfile ?? 'scalar-cpu'}): reference=passed, starter=failed`)
   }
 
+  await writeFile(join(import.meta.dirname,'../.build/real-v'+engine.catalog.version+'.json'),JSON.stringify(results,null,2))
   const unguarded = engine.exercise('B03-code')
   const unguardedSource = unguarded.reference.replace('if row < H and col < W:', 'if True:')
   const untiled = engine.exercise('B05-code')

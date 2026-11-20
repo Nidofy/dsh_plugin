@@ -46,6 +46,6 @@ npm run check
 npm run check:full
 ```
 
-本地安装包 `dsh-plugin-ai-infra-lab-0.9.0.tgz` 适配 DeepSeek Harness `0.2.2-rc.5`。在插件管理器中选择此文件即可安装。本版新增四个多文件线上故障排障工程。兼容范围为 `>=0.2.1-rc.2 <0.3.0-0 || 0.2.2-rc.5`，离线安装门禁覆盖 `0.2.1-rc.2`、`0.2.1-rc.5` 和 `0.2.2-rc.5`。
+本地安装包 `dsh-plugin-ai-infra-lab-1.0.0.tgz` 适配 DeepSeek Harness `0.2.2-rc.5`。在插件管理器中选择此文件即可安装。本版支持多文件故障排障、可选起点自测、八维实证雷达、离线补全、全局检索和可复现实验报告。兼容范围为 `>=0.2.1-rc.2 <0.3.0-0 || 0.2.2-rc.5`，离线安装门禁覆盖 `0.2.1-rc.2`、`0.2.1-rc.5` 和 `0.2.2-rc.5`。
 
-Select `dsh-plugin-ai-infra-lab-0.9.0.tgz` in the plugin manager to install it on DeepSeek Harness `0.2.2-rc.5`. This edition adds four multi-file production incident projects. Offline installation checks also cover the earlier `0.2.1-rc.2` and `0.2.1-rc.5` hosts.
+Select `dsh-plugin-ai-infra-lab-1.0.0.tgz` in the plugin manager to install it on DeepSeek Harness `0.2.2-rc.5`. This edition includes incident projects, optional placement, evidence-based mastery, local completions, global search and reproducible reports. Offline installation checks also cover the earlier `0.2.1-rc.2` and `0.2.1-rc.5` hosts.

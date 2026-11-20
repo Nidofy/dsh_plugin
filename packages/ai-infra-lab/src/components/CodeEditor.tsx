@@ -1,5 +1,7 @@
-import { useMemo, useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { completePython } from './completions.ts'
+import { useEffect, useLayoutEffect, useId, useMemo, useState, useRef, type KeyboardEvent, type ReactNode } from 'react'
 
+const useCaretEffect=typeof document==='undefined'?useEffect:useLayoutEffect
 const INDENT = '    '
 
 const PY_KEYWORDS = new Set([
@@ -116,6 +118,8 @@ function highlightLine(line: string): ReactNode[] {
 }
 
 export interface CodeEditorProps {
+  readonly projectSources?:readonly string[]
+  readonly locale?:'zh'|'en'
   readonly value: string
   readonly label: string
   readonly readOnly?: boolean
@@ -127,6 +131,7 @@ export interface CodeEditorProps {
 export function CodeEditor({
   value,
   label,
+  projectSources=[],locale='zh',
   readOnly = false,
   onChange,
   onRun,
@@ -136,6 +141,25 @@ export function CodeEditor({
   const preRef = useRef<HTMLPreElement>(null)
   const gutterRef = useRef<HTMLDivElement>(null)
   const composingRef = useRef(false)
+  const pendingCaret=useRef<{text:string;position:number}>()
+  useCaretEffect(()=>{
+    const pending=pendingCaret.current
+    if(pending?.text===value)textareaRef.current?.setSelectionRange(pending.position,pending.position)
+    pendingCaret.current=undefined
+  },[value])
+
+  const [suggestion,setSuggestion]=useState<ReturnType<typeof completePython>>()
+  const [choice,setChoice]=useState(0)
+  const listId=useId()
+  const suggest=(s:string,pos:number,manual=false)=>{
+    setSuggestion(completePython(s,pos,projectSources,manual));setChoice(0)
+  }
+  const accept=(index:number)=>{
+    if(!suggestion)return
+    const item=suggestion.options[index]
+    if(item)replaceRange(suggestion.start,suggestion.end,item,suggestion.start+item.length)
+    setSuggestion(undefined)
+  }
 
   const lines = useMemo(() => value.split('\n'), [value])
   const highlightedRows = useMemo(
@@ -146,10 +170,8 @@ export function CodeEditor({
   const replaceRange = (start: number, end: number, insert: string, caret: number) => {
     if (readOnly) return
     const next = value.slice(0, start) + insert + value.slice(end)
+    pendingCaret.current={text:next,position:caret}
     onChange(next)
-    requestAnimationFrame(() => {
-      textareaRef.current?.setSelectionRange(caret, caret)
-    })
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -160,12 +182,21 @@ export function CodeEditor({
 
     if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
       event.preventDefault()
+      setSuggestion(undefined)
       onRun?.()
       return
     }
 
     const target = event.currentTarget
     const { selectionStart: start, selectionEnd: end } = target
+
+    if((event.ctrlKey||event.metaKey)&&event.code==='Space'){event.preventDefault();suggest(value,start,true);return}
+    if(suggestion){
+      if(event.key==='Escape'){event.preventDefault();setSuggestion(undefined);return}
+      if(event.key==='ArrowDown'||event.key==='ArrowUp'){event.preventDefault();setChoice(i=>(i+(event.key==='ArrowDown'?1:-1)+suggestion.options.length)%suggestion.options.length);return}
+      if((event.key==='Tab'||event.key==='Enter')&&!event.shiftKey){event.preventDefault();accept(choice);return}
+      if(['ArrowLeft','ArrowRight','Home','End','PageUp','PageDown'].includes(event.key))setSuggestion(undefined)
+    }
 
     if (event.key === 'Tab' && !event.altKey && !event.ctrlKey && !event.metaKey) {
       event.preventDefault()
@@ -235,7 +266,14 @@ export function CodeEditor({
           autoCapitalize="off"
           autoCorrect="off"
           wrap="off"
-          onChange={(e) => onChange(e.currentTarget.value)}
+          aria-keyshortcuts="Control+Space Meta+Space"
+          aria-description={{zh:'输入两个字符或按 Ctrl/⌘ + 空格补全，用方向键选择，Tab 或回车插入。',en:'Type two characters or press Ctrl/⌘ + Space for completions. Choose with the arrow keys and insert with Tab or Enter.'}[locale]}
+          aria-autocomplete="list"
+          aria-controls={suggestion?listId:undefined}
+          aria-activedescendant={suggestion?listId+'-'+choice:undefined}
+          onBlur={()=>setSuggestion(undefined)}
+          onPointerDown={()=>setSuggestion(undefined)}
+          onChange={(e) => {const el=e.currentTarget;onChange(el.value);if(!composingRef.current)suggest(el.value,el.selectionStart)}}
           onSelect={(e) => {
             const el = e.currentTarget
             if (el.selectionStart !== el.selectionEnd) {
@@ -243,6 +281,7 @@ export function CodeEditor({
             }
           }}
           onCompositionStart={() => {
+            setSuggestion(undefined)
             composingRef.current = true
           }}
           onCompositionEnd={() => {
@@ -251,6 +290,9 @@ export function CodeEditor({
           onKeyDown={handleKeyDown}
           onScroll={syncScroll}
         />
+        {suggestion&&!readOnly&&<div id={listId} role="listbox" aria-label={{zh:'代码补全',en:'Code completions'}[locale]} className="ail-completions">
+          {suggestion.options.map((s,i)=><button tabIndex={-1} role="option" aria-selected={choice===i} id={listId+'-'+i} key={s} onMouseDown={e=>e.preventDefault()} onClick={()=>accept(i)}>{s}</button>)}
+        </div>}
       </div>
     </div>
   )

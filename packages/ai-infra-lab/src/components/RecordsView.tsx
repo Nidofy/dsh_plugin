@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
 import type { HelpLevel, Locale, Overview } from '../types.ts'
+import { MasteryRadar } from './MasteryRadar.tsx'
+import { verifiedLevel } from '../diagnostics.ts'
 import { DataSourceBadge } from './DataSourceBadge.tsx'
 import { pickText, tr } from './i18n.ts'
 
@@ -16,6 +18,7 @@ export interface RecordsViewProps {
   readonly onOpenReviewExercise: (lessonId: string, exerciseId: string) => void
   readonly onDismissReview: (exerciseId: string) => void
   readonly onSaveProfile: (profile: Record<string, string>, revision: number) => Promise<void>
+  readonly onReport:()=>Promise<string>
   readonly onExportData: () => Promise<string>
   readonly onImportData: (
     rawJson: string,
@@ -30,6 +33,7 @@ export function RecordsView({
   onDismissReview,
   onSaveProfile,
   onExportData,
+  onReport,
   onImportData,
 }: RecordsViewProps) {
   const [background, setBackground] = useState(overview.profile.background ?? '')
@@ -37,6 +41,7 @@ export function RecordsView({
   const [notes, setNotes] = useState(overview.profile.notes ?? '')
   const [profileFeedback, setProfileFeedback] = useState('')
 
+  const [report,setReport]=useState('')
   const [exportedJson, setExportedJson] = useState('')
   const [importText, setImportText] = useState('')
   const [ioMessage, setIoMessage] = useState('')
@@ -50,7 +55,7 @@ export function RecordsView({
   const stats = useMemo(() => {
     const uniqueConcepts = new Set(overview.evidence.map((e) => e.concept))
     const independentCount = overview.evidence.filter(
-      (e) => e.help === 'none' || e.help === 'unknown',
+      (e) => verifiedLevel(e)==='independent',
     ).length
     return {
       total: overview.evidence.length,
@@ -133,6 +138,13 @@ export function RecordsView({
 
   return (
     <div className="ail-records-stack">
+      <MasteryRadar overview={overview} locale={locale}/>
+      <section className="ail-card"><button className="ail-btn ail-report-export" onClick={async()=>{
+        try{const md=await onReport();setReport(md);const url=URL.createObjectURL(new Blob([md],{type:'text/markdown;charset=utf-8'}))
+          const a=document.createElement('a');a.href=url;a.download='ai-infra-lab-'+overview.catalog.version+'.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),0)
+        }catch(e){setIoMessage(String(e))}
+      }}>{tr(locale,'导出 Markdown 学习与实验履历','Export Markdown learning and experiment record')}</button>
+      {report&&<details><summary>{tr(locale,'查看报告文本','View report text')}</summary><textarea aria-label={tr(locale,'实验履历','Experiment record')} readOnly value={report}/></details>}</section>
       {/* Summary KPIs */}
       <div className="ail-kpi-grid">
         <div className="ail-kpi-card">
@@ -146,7 +158,7 @@ export function RecordsView({
           <strong>{stats.total}</strong>
         </div>
         <div className="ail-kpi-card">
-          <small>{tr(locale, '无提示独立证据', 'Unassisted Evidence')}</small>
+          <small>{tr(locale, '独立评测证据', 'Independent graded evidence')}</small>
           <strong>{stats.independent}</strong>
         </div>
         <div className="ail-kpi-card">
