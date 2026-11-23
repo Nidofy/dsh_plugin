@@ -1,4 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import {BlueprintCalculator} from './components/BlueprintCalculator.tsx'
+import {tracks,trackLessons,type TrackId} from './tracks.ts'
+import {BookmarkIcon} from './components/Icons.tsx'
 import { css } from './client-style.ts'
 import { completesActivity } from './progress.ts'
 import { CommandPalette, type SearchTarget } from './components/CommandPalette.tsx'
@@ -83,7 +86,7 @@ interface DraftBuffer {
   conflictRemote?: Workspace
 }
 
-type MainTab = 'lesson' | 'activity' | 'records'
+type MainTab = 'lesson' | 'activity' | 'records' | 'blueprint'
 
 export function Workbench({ api }: { readonly api: InfraLabApi }) {
   useInfraLabStyles()
@@ -96,6 +99,7 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
   const [lessonId, setLessonId] = useState('')
   const [exerciseId, setExerciseId] = useState('')
   const [tab, setTab] = useState<MainTab>('lesson')
+  const [filter,setFilter]=useState(''),[onlyStars,setOnlyStars]=useState(false),[selectedPlan,setSelectedPlan]=useState('')
   const [showTopology, setShowTopology] = useState(true)
   const [palette,setPalette]=useState(false),[term,setTerm]=useState(''),[selectedSweep,setSelectedSweep]=useState<string>()
   const [glossaryOpen, setGlossaryOpen] = useState(false)
@@ -414,7 +418,7 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
     setExerciseId(nextEx)
     if (preferredExerciseId) {
       setTab('activity')
-    } else if (tab === 'records') {
+    } else if (tab === 'records'||tab==='blueprint') {
       setTab('lesson')
     }
     try {
@@ -465,6 +469,8 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
 
   const pickTarget=(r:SearchTarget)=>{
     setPalette(false);setSelectedSweep(r.sweep)
+    if(r.kind==='blueprint'){setSelectedPlan(r.blueprint!);setTab('blueprint');return}
+    if(r.kind==='track'&&r.track){setFilter('');setOnlyStars(false);void runGuardedAction(async()=>{await api.setActiveTrack(r.track!);await refreshOverview()});return}
     if(r.kind==='term'){setTerm(r.term!);setGlossaryOpen(true);return}
     setGlossaryOpen(false)
     void selectLesson(r.lesson,r.exercise)
@@ -495,12 +501,18 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
     F: { zh: '编译捕获与计算图融合', en: 'Compilation & Graph Fusion' },
     G: { zh: '前沿模型系统架构', en: 'Modern Model Systems' },
     H: { zh: '线上故障排障实战', en: 'Incident War-Room' },
+    I:{zh:'量化与低比特算子',en:'Quantization and low-bit kernels'},J:{zh:'投机与分离推理',en:'Speculative and split serving'},
+    K:{zh:'后训练与混合并行',en:'Post-training and hybrid parallelism'},L:{zh:'数据与网络拓扑',en:'Data and interconnect topology'},
+    M:{zh:'全栈排障战情室',en:'Full-stack incident response'},
   }
   const activeStage = currentLesson?.stage ?? overview.catalog.stage
   const activeStageTitle = stageTitles[activeStage]
 
   const stageGroups: Array<{ stage: string; items: typeof lessons }> = []
-  for (const item of lessons) {
+  const pathUnits=trackLessons(lessons,overview.activeTrack??'all')
+  const doneUnits=pathUnits.filter(l=>l.exercises.every(ex=>overview.evidence.some(ev=>ev.exerciseId===ex.id&&completesActivity(ev)))).length
+  const query=filter.trim().normalize('NFKC').toLowerCase(),stars=overview.bookmarks??[]
+  for (const item of pathUnits.filter(l=>(!onlyStars||stars.includes(l.id))&&[l.id,l.title.zh,l.title.en].join(' ').normalize('NFKC').toLowerCase().includes(query))) {
     const last = stageGroups[stageGroups.length - 1]
     if (last && last.stage === item.stage) {
       last.items.push(item)
@@ -511,7 +523,7 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
 
   return (
     <HardwareProvider key={overview.profileId} profileId={overview.profileId}><main className="ai-infra-lab">
-      {palette&&<CommandPalette catalog={overview.catalog} sweeps={overview.sweeps} locale={locale} onPick={pickTarget} onClose={()=>setPalette(false)}/>}
+      {palette&&<CommandPalette bookmarks={stars} blueprints={overview.blueprints??[]} catalog={overview.catalog} sweeps={overview.sweeps} locale={locale} onPick={pickTarget} onClose={()=>setPalette(false)}/>}
       {/* Top Bar */}
       <header className="ail-topbar">
         <div className="ail-brand">
@@ -689,7 +701,13 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
             {tr(locale, '课程单元', 'Curriculum')}
           </div>
 
+          <div className="ail-track-controls"><label>{tr(locale,'学习路径','Learning track')}<select value={overview.activeTrack??'all'} disabled={busy} onChange={e=>{const id=e.target.value as TrackId;void runGuardedAction(async()=>{await api.setActiveTrack(id);await refreshOverview()})}}>{tracks.map(t=><option key={t.id} value={t.id}>{t.name[locale]}</option>)}</select></label>
+            <input type="search" aria-label={tr(locale,'筛选单元','Filter lessons')} placeholder={tr(locale,'筛选编号或标题','Filter ID or title')} value={filter} onChange={e=>setFilter(e.target.value)}/>
+            <label><input type="checkbox" checked={onlyStars} onChange={e=>setOnlyStars(e.target.checked)}/>{tr(locale,'仅看收藏','Bookmarked only')}</label>
+            {overview.activeTrack&&overview.activeTrack!=='all'&&<label>{tr(locale,'路径完成','Track completion')} {doneUnits}/{pathUnits.length}<progress max={pathUnits.length} value={doneUnits}/></label>}
+          </div>
           <div className="ail-lesson-list">
+            {stageGroups.length===0&&<p>{tr(locale,'没有匹配的单元','No matching units')}</p>}
             {stageGroups.map((group) => {
               const groupMeta = stageTitles[group.stage]
               return (
@@ -815,8 +833,10 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
                 <span className="ail-tab-badge">{overview.reviews.length}</span>
               )}
             </button>
+            <button type="button" role="tab" aria-selected={tab==='blueprint'} className={'ail-main-tab '+(tab==='blueprint'?'is-active':'')} onClick={()=>setTab('blueprint')}><TopologyIcon size={14}/><span>{tr(locale,'架构推演台','System Blueprint')}</span></button>
           </div>
 
+          {tab==='blueprint'&&<BlueprintCalculator key={selectedPlan} initial={overview.blueprints?.find(p=>p.name===selectedPlan)} locale={locale} saved={overview.blueprints??[]} api={api} refresh={refreshOverview}/>}
           {/* TAB 1: LESSON VIEW */}
           {tab === 'lesson' && currentLesson && (
             <div className="ail-lesson-stack">
@@ -844,7 +864,7 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
                       </span>
                     )}
                   </div>
-                  <h2>{pickText(currentLesson.title, locale)}</h2>
+                  <div className="ail-lesson-heading"><h2>{pickText(currentLesson.title, locale)}</h2><button className="ail-btn ail-star" aria-pressed={stars.includes(currentLesson.id)} aria-label={tr(locale,'收藏此单元','Bookmark this lesson')} disabled={busy} onClick={()=>void runGuardedAction(async()=>{await api.toggleBookmark(currentLesson.id);await refreshOverview()})}><BookmarkIcon/></button></div>
                   <p className="ail-lesson-summary">
                     {pickText(currentLesson.summary, locale)}
                   </p>

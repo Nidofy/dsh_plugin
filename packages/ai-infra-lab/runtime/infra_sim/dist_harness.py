@@ -10,7 +10,7 @@ import sys
 import time
 
 OPS = ("spawn", "init", "compute", "send", "irecv", "reduce_scatter_tensor", "all_gather",
-       "all_reduce", "barrier", "complete", "broadcast", "reduce_scatter", "all_gather_into_tensor", "isend")
+       "all_reduce", "barrier", "complete", "broadcast", "reduce_scatter", "all_gather_into_tensor", "isend", "new_group")
 DEADLINE = 25
 
 
@@ -58,7 +58,11 @@ def _worker(rank, size, port, origin, states, hold, pipe, submission, step, case
             states[rank] = OPS.index("compute")
             module = _load_submission(submission)
             fn = getattr(module, step)
-            if step in ("sync_named_grads", "eval_total"):
+            if step in ("pd_disagg_step","hybrid_tp_dp_mlp_step","mesh_groups","column_input_grad"):
+                from importlib import import_module
+                stage = {"pd_disagg_step":"j", "hybrid_tp_dp_mlp_step":"k"}.get(step,"m")
+                result = import_module("infra_sim.stage_"+stage).rank_step(module,step,case,rank,tensor)
+            elif step in ("sync_named_grads", "eval_total"):
                 from infra_sim.stage_h import rank_step
                 result = rank_step(module,step,case,rank,tensor)
             elif step in ("ep_all_to_all_exchange", "causal_ring_attention"):

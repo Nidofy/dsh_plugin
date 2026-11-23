@@ -1,14 +1,15 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
+import type {SavedBlueprint} from '../blueprint.ts'
 import type {Catalog,Locale,Sweep} from '../types.ts'
 import {SearchIcon} from './Icons.tsx'
 
 import {buildSearchIndex,searchIndex,kinds,type SearchTarget} from '../search.ts'
 export type {SearchTarget} from '../search.ts'
 
-export function CommandPalette({catalog,sweeps,locale,onPick,onClose}:{catalog:Catalog;sweeps:Sweep[];locale:Locale;onPick:(r:SearchTarget)=>void;onClose:()=>void}) {
+export function CommandPalette({catalog,sweeps,bookmarks,blueprints,locale,onPick,onClose}:{bookmarks:string[];blueprints:SavedBlueprint[];catalog:Catalog;sweeps:Sweep[];locale:Locale;onPick:(r:SearchTarget)=>void;onClose:()=>void}) {
   const [query,setQuery]=useState(''),[active,setActive]=useState(0)
   const input=useRef<HTMLInputElement>(null),list=useRef<HTMLDivElement>(null)
-  const index=useMemo(()=>buildSearchIndex(catalog,sweeps),[catalog,sweeps])
+  const index=useMemo(()=>buildSearchIndex(catalog,sweeps,bookmarks,blueprints),[catalog,sweeps,bookmarks,blueprints])
   const results=useMemo(()=>searchIndex(index,query),[index,query])
   useEffect(()=>{const before=document.activeElement;input.current?.focus();return ()=>{if(before instanceof HTMLElement&&before.isConnected)before.focus()}},[])
   useEffect(()=>{list.current?.children[active]?.scrollIntoView({block:'nearest'})},[active])

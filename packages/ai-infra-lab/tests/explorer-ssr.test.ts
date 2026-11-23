@@ -39,6 +39,11 @@ it('renders each lecture and embedded explorer in both locales and escapes suppl
             measuredPoints: [], simulatorExercise: { goalDescription: { zh: text, en: text }, onComplete() {} } }))
           assert.match(widget, /&lt;img/)
           assert.doesNotMatch(widget, /<(script|img)\b/i)
+          if (['I02', 'J01', 'K04', 'L03', 'M04'].includes(lesson.id)) {
+            for (const [, title] of widget.matchAll(/<title>([\s\S]*?)<\/title>/g)) {
+              assert.ok(title?.trim() && !title.includes('<!--'), lesson.id + ' SVG tooltip must be a single text node')
+            }
+          }
         }
       }
     }

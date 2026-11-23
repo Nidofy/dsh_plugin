@@ -1,3 +1,6 @@
+import type {BlueprintConfig,SavedBlueprint} from './blueprint.ts'
+import type {TrackId} from './tracks.ts'
+
 export type RunStatus =
   | 'queued'
   | 'running'
@@ -58,7 +61,7 @@ export interface StepContract {
   title: BilingualText
 }
 
-export type SimulatorWidgetKind = 'bit-layout' | 'roofline' | 'gpu-coalescing' | 'memory-waterfall' | 'pipeline-schedule' | 'serving-scheduler' | 'capacity-planner' | 'graph-fusion' | 'kv-architecture' | 'moe-routing'
+export type SimulatorWidgetKind = 'bit-layout' | 'roofline' | 'gpu-coalescing' | 'memory-waterfall' | 'pipeline-schedule' | 'serving-scheduler' | 'capacity-planner' | 'graph-fusion' | 'kv-architecture' | 'moe-routing' | 'quantization-error' | 'speculative-radix' | 'parallelism-4d' | 'topology-traffic' | 'rl-pipeline'
 
 export interface SimulatorTargetSpec {
   widget: SimulatorWidgetKind
@@ -99,7 +102,7 @@ export interface Exercise {
 
 export interface Lesson {
   id: string
-  stage: 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H'
+  stage: 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I' | 'J' | 'K' | 'L' | 'M'
   title: BilingualText
   summary: BilingualText
   prerequisites: string[]
@@ -241,6 +244,9 @@ export interface Workspace {
 }
 
 export interface Overview {
+  bookmarks:string[]
+  activeTrack:TrackId
+  blueprints:SavedBlueprint[]
   placement: {answers:number[];revision:number}
   sweeps:Sweep[]
   profileId: string
@@ -274,6 +280,10 @@ export interface EnvironmentStatus {
 
 export interface InfraLabApi {
   overview(): Promise<Overview>
+  toggleBookmark(id:string):Promise<void>
+  setActiveTrack(id:TrackId):Promise<void>
+  saveBlueprint(name:string,config:BlueprintConfig,revision:number):Promise<SavedBlueprint>
+  deleteBlueprint(name:string,revision:number):Promise<void>
   savePlacement(answers:number[],revision:number):Promise<void>
   learningReport():Promise<string>
   workspace(id: string, signal?: AbortSignal): Promise<Workspace>

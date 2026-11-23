@@ -72,15 +72,30 @@ async function checkDesktop() {
   })
   const cli = join(dirname(exe), 'resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js')
   let app
+  let closing = false
   async function launch() {
     app = await _electron.launch({ executablePath: exe, args: ['--user-data-dir=' + data], env, cwd: stage, timeout: 90000 })
     assert.equal(resolve(await app.evaluate(({ app }) => app.getPath('userData'))), resolve(data))
+    closing = false
+    const child = app.process()
+    child.once('exit', (code, signal) => {
+      if (!closing) console.error('Isolated Desktop exited during the check', { code, signal })
+    })
     const page = await app.firstWindow({ timeout: 90000 })
+    page.on('crash', () => console.error('Isolated Desktop renderer crashed'))
     await page.waitForFunction(() => document.body?.innerText.trim().length > 40, null, { timeout: 60000 })
+    // Keep this unattended window out of the user's desktop. The native renderer stays active for real DOM input.
+    await app.evaluate(({ BrowserWindow }) => {
+      for (const win of BrowserWindow.getAllWindows()) {
+        win.webContents.setBackgroundThrottling(false)
+        win.hide()
+      }
+    })
     return page
   }
   async function close() {
     if (!app) return
+    closing = true
     await app.close()
     app = undefined
   }
@@ -129,7 +144,7 @@ async function checkDesktop() {
       await page.waitForFunction(t=>{const s=document.querySelector('.ail-lesson-header h2')?.textContent??'';return s.includes(t.zh)||s.includes(t.en)},lesson.title)
       assert.ok(await title.isVisible());opened.push(lesson.id)
     }
-    assert.equal(new Set(opened).size,38)
+    assert.equal(new Set(opened).size,58)
     const rpc = (method, ...args) => page.evaluate(async ({ method, args }) => {
       const response = await fetch('/api/ai-infra-lab/rpc', {
         method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ method, args }),
@@ -141,6 +156,21 @@ async function checkDesktop() {
     assert.equal(overview.catalog.version, catalog.version)
     assert.equal(overview.catalog.lessons.length, catalog.lessons.length)
     const graded=[]
+    let transientStatusReads = 0
+    async function readRun(id, exercise) {
+      for (let attempt = 0; ; attempt++) {
+        try {
+          return await rpc('run', id)
+        } catch (error) {
+          if (!String(error).includes('run HTTP 503') || attempt >= 3) {
+            throw new Error('Unable to read ' + exercise + ' run ' + id, { cause: error })
+          }
+          // A status read is idempotent. Keep the original run ID during a brief Host transition.
+          transientStatusReads++
+          await page.waitForTimeout(500 * 2 ** attempt)
+        }
+      }
+    }
     for(const lesson of catalog.lessons){
       const ex=lesson.exercises.find(e=>e.kind==='code')??lesson.exercises.find(e=>e.kind==='quiz')
       assert.ok(ex,lesson.id)
@@ -158,21 +188,22 @@ async function checkDesktop() {
       const end=Date.now()+100000
       let run
       do{
-        run=await rpc('run',id)
+        run=await readRun(id,ex.id)
         if(!['running','queued'].includes(run.run_status))break
-        await page.waitForTimeout(250)
+        await page.waitForTimeout(500)
       }while(Date.now()<end)
       assert.equal(run.check_status,'passed',ex.id+' '+JSON.stringify(run.events?.slice(-3)))
       graded.push({lesson:lesson.id,exercise:ex.id,kind:ex.kind,status:run.check_status,hash:run.codeHash})
+      if (graded.length % 10 === 0) console.log('Desktop graded ' + graded.length + ' lessons through ' + lesson.id)
     }
-    assert.equal(graded.length,38)
-    assert.equal(graded.filter(row=>row.kind==='code').length,34)
+    assert.equal(graded.length,58)
+    assert.equal(graded.filter(row=>row.kind==='code').length,54)
     assert.deepEqual(pageErrors, [])
     await close()
     const report = { ...runtime, plugin: { name, version, sha256: sha256(await readFile(archive)) }, contentVersion: catalog.version,
-      lessons: catalog.lessons.length, opened, graded, exercise: 'A00-code', checkStatus: graded[0].status, installerPeerWarning, pageErrors }
+      lessons: catalog.lessons.length, opened, graded, exercise: 'A00-code', checkStatus: graded[0].status, installerPeerWarning, transientStatusReads, pageErrors }
     await writeFile(join(build, 'desktop-' + target + '-v' + version + '.json'), JSON.stringify(report, null, 2))
-    console.log('PASS native Desktop panel, ' + report.lessons + ' lessons opened and graded, including 34 Docker references over authenticated RPC')
+    console.log('PASS native Desktop panel, ' + report.lessons + ' lessons opened and graded, including 54 Docker references over authenticated RPC')
   } finally {
     try { await close() } finally {
       assert.equal(dirname(stage), build)

@@ -43,6 +43,10 @@ export function createApi(): InfraLabApi {
   }
 
   return {
+    toggleBookmark:id=>call('toggleBookmark',[id]),
+    setActiveTrack:id=>call('setActiveTrack',[id]),
+    saveBlueprint:(name,config,revision)=>call('saveBlueprint',[name,config,revision]),
+    deleteBlueprint:(name,revision)=>call('deleteBlueprint',[name,revision]),
     overview: () => call('overview'),
     workspace: (id, signal) => call('workspace', [id], signal),
     environment: () => call('environment'),

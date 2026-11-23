@@ -20,45 +20,66 @@ try {
 
   console.log(`Testing ${codeExercises.length} cumulative code exercises in real Docker containers...`)
 
-  const results=[]
-  for (const ex of codeExercises) {
-    if(ex.incident) assert.equal(engine.answer(ex.id,ex.incident.rootCauseQuiz.correctOptionId).status,'passed')
-    // 1. Reference solution must pass every check
-    const refStart = await engine.start(
-      ex.id,
-      ex.reference,
-      { seed: 42 },
-      ex.requiresPrediction ? 'Reference verification run' : undefined,
-    )
-    const refDone = await engine.waitRun(refStart.id)
-    assert.equal(
-      refDone.run_status,
-      'completed',
-      `[${ex.id}] reference run_status=${refDone.run_status}, reason=${refDone.reason}, log=${refDone.log}`,
-    )
-    assert.equal(
-      refDone.check_status,
-      'passed',
-      `[${ex.id}] reference check_status=${refDone.check_status}, events=${JSON.stringify(refDone.events)}, log=${refDone.log}`,
-    )
+  const results = []
+  const failures: Error[] = []
+  // Run the new exercises first and still report failures across the entire catalog.
+  const current = (exercise: Exercise) => Number(/^[I-M]/.test(exercise.id))
+  const ordered = [...codeExercises].sort((a, b) => current(b) - current(a))
 
-    // 2. Unmodified starter template must run cleanly and report check_status === 'failed'
-    const starterStart = await engine.start(
-      ex.id,
-      ex.starter,
-      { seed: 42 },
-      ex.requiresPrediction ? 'Starter negative check' : undefined,
-    )
-    const starterDone = await engine.waitRun(starterStart.id)
-    assert.equal(starterDone.run_status, 'completed', `[${ex.id}] starter crashed: ${starterDone.log}`)
-    assert.equal(starterDone.check_status, 'failed', `[${ex.id}] starter unexpectedly passed`)
-    results.push({exercise:ex.id,reference:refDone.check_status,starter:starterDone.check_status,image:refDone.resolvedImageId,
-      checks:refDone.events.filter(e=>e.type==='check').map(e=>e.step??e.name),metrics:refDone.events.filter(e=>e.type==='metric').map(({name,step,value,unit})=>({name,step,value,unit})),
-      ranks:[...new Set(refDone.events.flatMap(e=>e.timeline?.map(t=>t.rank)??[]))]})
-    console.log(`  PASS [${ex.id}] (${ex.resourceProfile ?? 'scalar-cpu'}): reference=passed, starter=failed`)
+  for (const ex of ordered) {
+    try {
+      if (ex.incident) {
+        assert.equal(engine.answer(ex.id, ex.incident.rootCauseQuiz.correctOptionId).status, 'passed')
+      }
+      // 1. Reference solution must pass every check
+      const refStart = await engine.start(
+        ex.id,
+        ex.reference,
+        { seed: 42 },
+        ex.requiresPrediction ? 'Reference verification run' : undefined,
+      )
+      const refDone = await engine.waitRun(refStart.id)
+      assert.equal(
+        refDone.run_status,
+        'completed',
+        `[${ex.id}] reference run_status=${refDone.run_status}, reason=${refDone.reason}, log=${refDone.log}`,
+      )
+      assert.equal(
+        refDone.check_status,
+        'passed',
+        `[${ex.id}] reference check_status=${refDone.check_status}, events=${JSON.stringify(refDone.events)}, log=${refDone.log}`,
+      )
+
+      // 2. Unmodified starter template must run cleanly and report check_status === 'failed'
+      const starterStart = await engine.start(
+        ex.id,
+        ex.starter,
+        { seed: 42 },
+        ex.requiresPrediction ? 'Starter negative check' : undefined,
+      )
+      const starterDone = await engine.waitRun(starterStart.id)
+      assert.equal(starterDone.run_status, 'completed', `[${ex.id}] starter crashed: ${starterDone.log}`)
+      assert.equal(starterDone.check_status, 'failed', `[${ex.id}] starter unexpectedly passed`)
+      results.push({
+        exercise: ex.id,
+        reference: refDone.check_status,
+        starter: starterDone.check_status,
+        image: refDone.resolvedImageId,
+        checks: refDone.events.filter(e => e.type === 'check').map(e => e.step ?? e.name),
+        metrics: refDone.events.filter(e => e.type === 'metric').map(({ name, step, value, unit }) => ({ name, step, value, unit })),
+        ranks: [...new Set(refDone.events.flatMap(e => e.timeline?.map(t => t.rank) ?? []))],
+      })
+      console.log(`  PASS [${ex.id}] (${ex.resourceProfile ?? 'scalar-cpu'}): reference=passed, starter=failed`)
+    } catch (error) {
+      const failure = error instanceof Error ? error : Error(String(error))
+      failures.push(failure)
+      console.error('FAIL ' + ex.id + ' ' + failure.message)
+    }
   }
+  if (failures.length) throw new AggregateError(failures, 'Failed Docker labs: ' + failures.length)
 
-  await writeFile(join(import.meta.dirname,'../.build/real-v'+engine.catalog.version+'.json'),JSON.stringify(results,null,2))
+  const resultFile = join(import.meta.dirname, '../.build/real-v' + engine.catalog.version + '.json')
+  await writeFile(resultFile, JSON.stringify(results, null, 2))
   const unguarded = engine.exercise('B03-code')
   const unguardedSource = unguarded.reference.replace('if row < H and col < W:', 'if True:')
   const untiled = engine.exercise('B05-code')
@@ -83,6 +104,17 @@ try {
   assert.equal(denseDone.run_status, 'completed')
   assert.equal(denseDone.events.find(e => e.step === 'tiled_attention' && e.type === 'check')?.passed, false)
   console.log('  PASS [C04] dense attention rejected by tensor allocation oracle')
+
+  // Correct windows from an eager read must still fail the mapped working-set contract.
+  const shard = engine.exercise('L01-code')
+  const eager = shard.reference.replace("np.memmap(bin_path,mode='r',dtype='<i4')", "np.fromfile(bin_path,dtype='<i4')")
+  assert.notEqual(eager, shard.reference)
+  const eagerRun = await engine.waitRun((await engine.start(shard.id, eager, { seed: 42 })).id)
+  assert.equal(eagerRun.run_status, 'completed', eagerRun.log)
+  assert.equal(eagerRun.check_status, 'failed')
+  const peak = eagerRun.events.find(event => event.type === 'metric' && event.name === 'mapped_working_set')
+  assert.ok(typeof peak?.value === 'number' && peak.value >= 8192, 'Eager read should exceed 8 MiB')
+  console.log('  PASS [L01] eager corpus read rejected despite numerically correct windows')
 
   // Verify A04/A05 emitted measured roofline points
   const ov = engine.overview()

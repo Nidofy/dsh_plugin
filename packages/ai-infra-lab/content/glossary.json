@@ -1295,5 +1295,613 @@
     "aliases": [
       "Memory Traffic"
     ]
+  },
+  {
+    "term": "symmetric-quantization",
+    "title": {
+      "zh": "对称量化",
+      "en": "Symmetric quantization"
+    },
+    "short": {
+      "zh": "以零为中心用同一步距映射正负数。",
+      "en": "A uniform grid maps both signs around zero."
+    },
+    "analogy": {
+      "zh": "异常尖峰像一位身高远超队友的球员，决定合照所需的整把尺。",
+      "en": "An unusually tall teammate sets the full scale of a group photograph."
+    },
+    "firstLessonId": "I01"
+  },
+  {
+    "term": "quantization-sqnr",
+    "title": {
+      "zh": "量化信噪比",
+      "en": "Quantization SQNR"
+    },
+    "short": {
+      "zh": "信号平方和除以重建误差平方和再取十分贝对数。",
+      "en": "Ten times the base-ten log of signal energy divided by squared reconstruction error."
+    },
+    "analogy": {
+      "zh": "异常尖峰像一位身高远超队友的球员，决定合照所需的整把尺。",
+      "en": "An unusually tall teammate sets the full scale of a group photograph."
+    },
+    "firstLessonId": "I01"
+  },
+  {
+    "term": "smoothquant-migration",
+    "title": {
+      "zh": "平滑迁移",
+      "en": "SmoothQuant migration"
+    },
+    "short": {
+      "zh": "用对角缩放重新分配激活与权重的通道动态范围。",
+      "en": "Diagonal scaling redistributes per-channel range between activations and weights."
+    },
+    "analogy": {
+      "zh": "两人抬桌时调整两端高度，桌面中点仍可保持原位。",
+      "en": "Two people can rebalance their ends of a table while preserving the load at its center."
+    },
+    "firstLessonId": "I02"
+  },
+  {
+    "term": "affine-scale-folding",
+    "title": {
+      "zh": "算子吸收",
+      "en": "Affine scale folding"
+    },
+    "short": {
+      "zh": "将固定比例离线并入前层增益、偏置或下一层权重。",
+      "en": "Incorporating a fixed scale into affine parameters before inference."
+    },
+    "analogy": {
+      "zh": "两人抬桌时调整两端高度，桌面中点仍可保持原位。",
+      "en": "Two people can rebalance their ends of a table while preserving the load at its center."
+    },
+    "firstLessonId": "I02"
+  },
+  {
+    "term": "nibble-packing",
+    "title": {
+      "zh": "半字节打包",
+      "en": "Nibble packing"
+    },
+    "short": {
+      "zh": "在一个字节的高低半区分别存入四位编码。",
+      "en": "Storing one four-bit code in each half of a byte."
+    },
+    "analogy": {
+      "zh": "两位数共享一个储物格，分组标签另占架子空间。",
+      "en": "Two small objects share a compartment while each shelf still needs its own label."
+    },
+    "firstLessonId": "I03"
+  },
+  {
+    "term": "effective-bits-per-weight",
+    "title": {
+      "zh": "有效权重位宽",
+      "en": "Effective bits per weight"
+    },
+    "short": {
+      "zh": "包含组元数据与填充的总比特除以有效权重数。",
+      "en": "Total stored bits including metadata and padding divided by the number of real weights."
+    },
+    "analogy": {
+      "zh": "两位数共享一个储物格，分组标签另占架子空间。",
+      "en": "Two small objects share a compartment while each shelf still needs its own label."
+    },
+    "firstLessonId": "I03"
+  },
+  {
+    "term": "blockwise-scaling",
+    "title": {
+      "zh": "块级缩放",
+      "en": "Blockwise scaling"
+    },
+    "short": {
+      "zh": "为一块局部数值分配共享浮点比例。",
+      "en": "Assigning a floating scale to a local tile of values."
+    },
+    "analogy": {
+      "zh": "两段地图可以用不同图例，拼接时必须先统一距离单位。",
+      "en": "Two map sections can have different legends but distances need a common unit before addition."
+    },
+    "firstLessonId": "I04"
+  },
+  {
+    "term": "e4m3fn",
+    "title": {
+      "zh": "有限 FP8 编码",
+      "en": "E4M3FN"
+    },
+    "short": {
+      "zh": "具有四位指数、三位尾数且最大有限绝对值为 448 的八位格式。",
+      "en": "An eight-bit format with four exponent bits, three fraction bits and maximum finite magnitude 448."
+    },
+    "analogy": {
+      "zh": "两段地图可以用不同图例，拼接时必须先统一距离单位。",
+      "en": "Two map sections can have different legends but distances need a common unit before addition."
+    },
+    "firstLessonId": "I04"
+  },
+  {
+    "term": "residual-resampling",
+    "title": {
+      "zh": "残差重采样",
+      "en": "Residual resampling"
+    },
+    "short": {
+      "zh": "从目标超过草稿的正差部分重新分配拒绝概率。",
+      "en": "Redistributing rejected probability using the positive target-minus-draft mass."
+    },
+    "analogy": {
+      "zh": "草稿像试印页，审阅通过多少页和审阅整摞耗时是两笔账。",
+      "en": "A proofreader’s accepted page count and the time spent checking the stack are separate quantities."
+    },
+    "firstLessonId": "J01"
+  },
+  {
+    "term": "draft-horizon",
+    "title": {
+      "zh": "投机步长",
+      "en": "Draft horizon"
+    },
+    "short": {
+      "zh": "每轮验证前小模型连续提议的词元数。",
+      "en": "The number of draft tokens proposed before one target verification."
+    },
+    "analogy": {
+      "zh": "草稿像试印页，审阅通过多少页和审阅整摞耗时是两笔账。",
+      "en": "A proofreader’s accepted page count and the time spent checking the stack are separate quantities."
+    },
+    "firstLessonId": "J01"
+  },
+  {
+    "term": "radix-prefix-tree",
+    "title": {
+      "zh": "压缩前缀树",
+      "en": "Radix prefix tree"
+    },
+    "short": {
+      "zh": "一条边可表示多个连续词元的共享缓存索引。",
+      "en": "A shared-cache index whose edges can each represent multiple consecutive tokens."
+    },
+    "analogy": {
+      "zh": "几份借书证可以指向同一本书，最后一位归还前书架不能腾空。",
+      "en": "Several borrowers can share one volume that cannot be shelved for reuse until the last return."
+    },
+    "firstLessonId": "J02"
+  },
+  {
+    "term": "evictable-radix-leaf",
+    "title": {
+      "zh": "可驱逐叶边",
+      "en": "Evictable radix leaf"
+    },
+    "short": {
+      "zh": "没有子边且无活跃引用的缓存边。",
+      "en": "A cache edge with no remaining child or live pin."
+    },
+    "analogy": {
+      "zh": "几份借书证可以指向同一本书，最后一位归还前书架不能腾空。",
+      "en": "Several borrowers can share one volume that cannot be shelved for reuse until the last return."
+    },
+    "firstLessonId": "J02"
+  },
+  {
+    "term": "pd-disaggregation",
+    "title": {
+      "zh": "预填充解码分离",
+      "en": "PD disaggregation"
+    },
+    "short": {
+      "zh": "在独立服务实例上处理上下文计算和逐词生成。",
+      "en": "Serving prompt processing and incremental decoding on separate instances."
+    },
+    "analogy": {
+      "zh": "搬家先送箱单再送箱子，旁人家的箱子即使一样大也不能代收。",
+      "en": "Send an inventory before its boxes. Identical box dimensions do not establish ownership."
+    },
+    "firstLessonId": "J03"
+  },
+  {
+    "term": "kv-handoff",
+    "title": {
+      "zh": "缓存交付",
+      "en": "KV handoff"
+    },
+    "short": {
+      "zh": "传递请求身份、形状与分层键值后恢复自回归进度。",
+      "en": "Transferring request identity, shape and layered keys and values to resume decoding."
+    },
+    "analogy": {
+      "zh": "搬家先送箱单再送箱子，旁人家的箱子即使一样大也不能代收。",
+      "en": "Send an inventory before its boxes. Identical box dimensions do not establish ownership."
+    },
+    "firstLessonId": "J03"
+  },
+  {
+    "term": "decoding-dfa",
+    "title": {
+      "zh": "解码有限状态机",
+      "en": "Decoding DFA"
+    },
+    "short": {
+      "zh": "用有限状态和字符转移追踪一类受限输出。",
+      "en": "A finite-state machine that tracks a constrained output language character by character."
+    },
+    "analogy": {
+      "zh": "进门证要覆盖整段行程，中途有一道关卡过不了就不能盖章。",
+      "en": "An itinerary needs clearance at every checkpoint before the whole journey is approved."
+    },
+    "firstLessonId": "J04"
+  },
+  {
+    "term": "vocabulary-mask",
+    "title": {
+      "zh": "词表位掩码",
+      "en": "Vocabulary mask"
+    },
+    "short": {
+      "zh": "编码当前位置可接受词元集合的布尔行或位图。",
+      "en": "A Boolean row or bitmap representing the legal tokens at a position."
+    },
+    "analogy": {
+      "zh": "进门证要覆盖整段行程，中途有一道关卡过不了就不能盖章。",
+      "en": "An itinerary needs clearance at every checkpoint before the whole journey is approved."
+    },
+    "firstLessonId": "J04"
+  },
+  {
+    "term": "first-fit-decreasing",
+    "title": {
+      "zh": "首次适配降序装箱",
+      "en": "First-fit decreasing"
+    },
+    "short": {
+      "zh": "按长度降序将样本依次放进首个能容纳的已有行。",
+      "en": "A packing rule that visits samples by decreasing length and uses the first row with space."
+    },
+    "analogy": {
+      "zh": "多个旅客共享一排座位，各自的票号仍从自己的行程起点计算。",
+      "en": "Several travelers share a bench but their itineraries keep separate origins."
+    },
+    "firstLessonId": "K01"
+  },
+  {
+    "term": "cumulative-sequence-lengths",
+    "title": {
+      "zh": "累计序列长度",
+      "en": "Cumulative sequence lengths"
+    },
+    "short": {
+      "zh": "描述一行内各文档半开区间端点的前缀和数组。",
+      "en": "A prefix-sum array describing half-open document intervals in a packed row."
+    },
+    "analogy": {
+      "zh": "多个旅客共享一排座位，各自的票号仍从自己的行程起点计算。",
+      "en": "Several travelers share a bench but their itineraries keep separate origins."
+    },
+    "firstLessonId": "K01"
+  },
+  {
+    "term": "group-relative-advantage",
+    "title": {
+      "zh": "组相对优势",
+      "en": "Group-relative advantage"
+    },
+    "short": {
+      "zh": "同题回答奖励中心化并按组内标准差缩放后的信号。",
+      "en": "A reward centered and standardized among responses to the same prompt."
+    },
+    "analogy": {
+      "zh": "同一套题互评才有共同基准，全部同分时没有人高于平均。",
+      "en": "Answers to the same question share a baseline. A tie puts nobody above the mean."
+    },
+    "firstLessonId": "K02"
+  },
+  {
+    "term": "exponential-kl-estimator",
+    "title": {
+      "zh": "指数 KL 估计",
+      "en": "Exponential KL estimator"
+    },
+    "short": {
+      "zh": "用 exp(d)−d−1 估计逐词非负策略偏离。",
+      "en": "A per-token nonnegative divergence estimate based on exp(d) minus d minus one."
+    },
+    "analogy": {
+      "zh": "同一套题互评才有共同基准，全部同分时没有人高于平均。",
+      "en": "Answers to the same question share a baseline. A tie puts nobody above the mean."
+    },
+    "firstLessonId": "K02"
+  },
+  {
+    "term": "rollout-straggler",
+    "title": {
+      "zh": "生成长尾",
+      "en": "Rollout straggler"
+    },
+    "short": {
+      "zh": "完成得很晚并推迟整轮屏障的生成任务。",
+      "en": "A slow generation task that delays a whole rollout barrier."
+    },
+    "analogy": {
+      "zh": "结伴出发要等最慢的人，先到者等待的时间也占用工位。",
+      "en": "A group departure waits for its slowest traveler and early finishers still occupy capacity."
+    },
+    "firstLessonId": "K03"
+  },
+  {
+    "term": "chunk-preemption",
+    "title": {
+      "zh": "分块抢占",
+      "en": "Chunk preemption"
+    },
+    "short": {
+      "zh": "在有限词元预算用尽后交还任务的执行权。",
+      "en": "Returning a generation job to the queue when its token budget expires."
+    },
+    "analogy": {
+      "zh": "结伴出发要等最慢的人，先到者等待的时间也占用工位。",
+      "en": "A group departure waits for its slowest traveler and early finishers still occupy capacity."
+    },
+    "firstLessonId": "K03"
+  },
+  {
+    "term": "orthogonal-process-groups",
+    "title": {
+      "zh": "正交进程组",
+      "en": "Orthogonal process groups"
+    },
+    "short": {
+      "zh": "沿不同网格轴划分张量与样本的通信域。",
+      "en": "Communication domains dividing tensors and samples along distinct mesh axes."
+    },
+    "analogy": {
+      "zh": "座位同行共享一份题，同列拿相同页码，两个方向的交换不能互换。",
+      "en": "Neighbors in a row share an example, while neighbors in a column own matching pages of weights."
+    },
+    "firstLessonId": "K04"
+  },
+  {
+    "term": "1f1b-bubble-fraction",
+    "title": {
+      "zh": "流水线气泡率",
+      "en": "1F1B bubble fraction"
+    },
+    "short": {
+      "zh": "有限微批导致流水线阶段处于空闲状态的时间占比。",
+      "en": "The fraction of pipeline capacity left idle with a finite microbatch count."
+    },
+    "analogy": {
+      "zh": "座位同行共享一份题，同列拿相同页码，两个方向的交换不能互换。",
+      "en": "Neighbors in a row share an example, while neighbors in a column own matching pages of weights."
+    },
+    "firstLessonId": "K04"
+  },
+  {
+    "term": "memory-mapped-token-stream",
+    "title": {
+      "zh": "内存映射词元流",
+      "en": "Memory-mapped token stream"
+    },
+    "short": {
+      "zh": "由操作系统按需映射的定宽词元文件。",
+      "en": "A fixed-width token file accessed through demand-paged memory mapping."
+    },
+    "analogy": {
+      "zh": "书签只标出起始页，阅读一小段无须先把整座图书馆搬进房间。",
+      "en": "A bookmark locates one passage without moving the entire library into the room."
+    },
+    "firstLessonId": "L01"
+  },
+  {
+    "term": "deterministic-corpus-cursor",
+    "title": {
+      "zh": "确定性语料游标",
+      "en": "Deterministic corpus cursor"
+    },
+    "short": {
+      "zh": "从逻辑训练步与副本坐标重建窗口位置的索引。",
+      "en": "An index that reconstructs corpus windows from training step and replica coordinates."
+    },
+    "analogy": {
+      "zh": "书签只标出起始页，阅读一小段无须先把整座图书馆搬进房间。",
+      "en": "A bookmark locates one passage without moving the entire library into the room."
+    },
+    "firstLessonId": "L01"
+  },
+  {
+    "term": "bounded-prefetch",
+    "title": {
+      "zh": "有界预取",
+      "en": "Bounded prefetch"
+    },
+    "short": {
+      "zh": "只允许固定数量的批次提前准备并占用内存。",
+      "en": "Preparing at most a fixed number of future batches in host memory."
+    },
+    "analogy": {
+      "zh": "餐厅备菜台只有固定盘位，空桌不能凭空变出下一道菜。",
+      "en": "A kitchen has limited holding slots and an empty table cannot make a dish arrive earlier."
+    },
+    "firstLessonId": "L02"
+  },
+  {
+    "term": "input-starvation",
+    "title": {
+      "zh": "数据饥饿",
+      "en": "Input starvation"
+    },
+    "short": {
+      "zh": "计算设备因下一批尚未就绪而等待的时段。",
+      "en": "A compute stall caused by the next batch being unavailable."
+    },
+    "analogy": {
+      "zh": "餐厅备菜台只有固定盘位，空桌不能凭空变出下一道菜。",
+      "en": "A kitchen has limited holding slots and an empty table cannot make a dish arrive earlier."
+    },
+    "firstLessonId": "L02"
+  },
+  {
+    "term": "uplink-oversubscription",
+    "title": {
+      "zh": "上行收敛比",
+      "en": "Uplink oversubscription"
+    },
+    "short": {
+      "zh": "接入总带宽与交换机上行带宽的比例。",
+      "en": "Aggregate downlink capacity divided by available uplink capacity."
+    },
+    "analogy": {
+      "zh": "两条逻辑路线可能同时挤在同一座桥上，图上数线条看不出带宽。",
+      "en": "Two logical routes can share one physical bridge even when drawn as separate edges."
+    },
+    "firstLessonId": "L03"
+  },
+  {
+    "term": "rail-aware-collective",
+    "title": {
+      "zh": "网轨感知通信",
+      "en": "Rail-aware collective"
+    },
+    "short": {
+      "zh": "按本地网卡编号组织分片跨机交换。",
+      "en": "Exchanging cross-node shards over corresponding network rails."
+    },
+    "analogy": {
+      "zh": "两条逻辑路线可能同时挤在同一座桥上，图上数线条看不出带宽。",
+      "en": "Two logical routes can share one physical bridge even when drawn as separate edges."
+    },
+    "firstLessonId": "L03"
+  },
+  {
+    "term": "resource-pruning",
+    "title": {
+      "zh": "资源约束剪枝",
+      "en": "Resource pruning"
+    },
+    "short": {
+      "zh": "在实际计时前按片上内存及寄存器预算剔除非法内核。",
+      "en": "Rejecting kernels that violate on-chip memory or register budgets before timing."
+    },
+    "analogy": {
+      "zh": "挑餐桌先量房门宽度，通过的候选再比较入座舒适度。",
+      "en": "Measure the doorway before comparing the comfort of tables that actually fit through it."
+    },
+    "firstLessonId": "L04"
+  },
+  {
+    "term": "kernel-autotuning",
+    "title": {
+      "zh": "内核自动调优",
+      "en": "Kernel autotuning"
+    },
+    "short": {
+      "zh": "在合法配置间通过预热和重复实测选择内核参数。",
+      "en": "Selecting admissible kernel parameters by warmup and repeated execution."
+    },
+    "analogy": {
+      "zh": "挑餐桌先量房门宽度，通过的候选再比较入座舒适度。",
+      "en": "Measure the doorway before comparing the comfort of tables that actually fit through it."
+    },
+    "firstLessonId": "L04"
+  },
+  {
+    "term": "calibration-floor",
+    "title": {
+      "zh": "校准下限",
+      "en": "Calibration floor"
+    },
+    "short": {
+      "zh": "在计算比例前限制峰值最小值以避免除零。",
+      "en": "A lower bound applied to calibration peaks before computing a scale."
+    },
+    "analogy": {
+      "zh": "一串珠子每两粒装一个袋子，分组末尾的空位不能算进下一袋。",
+      "en": "Two beads share each packet. Padding at the end of a group cannot start the next one."
+    },
+    "firstLessonId": "M01"
+  },
+  {
+    "term": "tail-nibble",
+    "title": {
+      "zh": "尾半字节",
+      "en": "Tail nibble"
+    },
+    "short": {
+      "zh": "奇数长度分组最后一个字节中无效的半区。",
+      "en": "The unused half-byte at the end of an odd-sized group."
+    },
+    "analogy": {
+      "zh": "一串珠子每两粒装一个袋子，分组末尾的空位不能算进下一袋。",
+      "en": "Two beads share each packet. Padding at the end of a group cannot start the next one."
+    },
+    "firstLessonId": "M01"
+  },
+  {
+    "term": "speculative-kv-rollback",
+    "title": {
+      "zh": "草稿游标回退",
+      "en": "Speculative KV rollback"
+    },
+    "short": {
+      "zh": "清除拒绝草稿对应的缓存位置，保留确认前缀。",
+      "en": "Removing speculative cache positions beyond the accepted prefix."
+    },
+    "analogy": {
+      "zh": "确认票根与预留座位要分别计数，撕票时也要把多占的座位交还。",
+      "en": "Confirmed tickets and reserved seats need separate counts when speculative reservations are released."
+    },
+    "firstLessonId": "M02"
+  },
+  {
+    "term": "path-pin-inheritance",
+    "title": {
+      "zh": "路径引用继承",
+      "en": "Path pin inheritance"
+    },
+    "short": {
+      "zh": "拆分节点时使原活跃请求继续固定两段路径。",
+      "en": "Preserving active requests’ pins on both fragments after splitting an edge."
+    },
+    "analogy": {
+      "zh": "确认票根与预留座位要分别计数，撕票时也要把多占的座位交还。",
+      "en": "Confirmed tickets and reserved seats need separate counts when speculative reservations are released."
+    },
+    "firstLessonId": "M02"
+  },
+  {
+    "term": "column-parallel-input-gradient",
+    "title": {
+      "zh": "列并行输入梯度",
+      "en": "Column-parallel input gradient"
+    },
+    "short": {
+      "zh": "对各输出列产生的输入偏导沿张量组求和。",
+      "en": "The sum, over a tensor group, of input derivatives contributed by output-column shards."
+    },
+    "analogy": {
+      "zh": "筹建线路时全站要听同一时刻表，真正开车时只有本线乘客上车。",
+      "en": "All stations consult one construction timetable even though only line members use a train later."
+    },
+    "firstLessonId": "M03"
+  },
+  {
+    "term": "response-only-mask",
+    "title": {
+      "zh": "回答掩码",
+      "en": "Response-only mask"
+    },
+    "short": {
+      "zh": "仅选择生成回答、排除提示与补齐位置的布尔权重。",
+      "en": "Boolean weights that select generated responses while excluding prompt and padding positions."
+    },
+    "analogy": {
+      "zh": "给同一份答案多装几个空信封，实际阅卷分数不应被稀释。",
+      "en": "Adding empty envelopes to a response should not dilute the score assigned to its written tokens."
+    },
+    "firstLessonId": "M04"
   }
 ]

@@ -2779,6 +2779,33 @@ body:not([data-ds-dark-theme])[style*='--dsw'] .ai-infra-lab {
   }
 }
 
+.ai-infra-lab :is(.ail-model-plot,.ail-diff,.ail-trace,.ail-blueprint) { min-width: 0; max-width: 100%; }
+.ail-model-plot { margin: .6rem 0; }
+.ail-model-plot svg,.ail-explorer > svg,.ail-trace svg { width: 100%; display: block; }
+.ai-infra-lab :is(.ail-model-plot,.ail-explorer,.ail-trace) svg text { fill: var(--ail-fg); font: 11px var(--ail-font, sans-serif); }
+.ail-explorer figure figcaption,.ail-diff small { color: var(--ail-fg-secondary); }
+.ail-track-controls,.ail-blueprint-fields { display: grid; gap: .45rem; }
+.ail-track-controls { padding: .3rem .7rem .65rem; border-bottom: .5px solid var(--ail-border-subtle); }
+.ail-blueprint-fields { grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr)); margin: .8rem 0; }
+.ai-infra-lab :is(.ail-track-controls,.ail-blueprint-fields,.ail-blueprint .ail-controls) :is(input:not([type=checkbox]), select) { display:block; width:100%; box-sizing:border-box; min-width:0; color:var(--ail-fg); background:var(--ail-surface); border:.5px solid var(--ail-border); border-radius:6px; padding:.35rem; }
+.ail-track-controls label,.ail-blueprint-fields label { font-size:12px; color:var(--ail-fg-secondary); }
+.ail-track-controls progress { display:block; width:100%; }
+.ail-lesson-heading { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
+.ail-star { border-radius:50%; corner-shape:round; }
+.ail-star[aria-pressed=true] svg { fill:var(--ail-accent-soft); color:var(--ail-accent); }
+.ail-main-tabs { flex-wrap:wrap; }
+.ail-diff pre,.ail-trace-scroll { overflow:auto; max-width:100%; max-height:28rem; }
+.ail-diff pre { tab-size:4; }
+.ail-diff pre span { display:block; white-space:pre; min-width:max-content; }
+.ail-diff pre small { display:inline-block; min-width:5em; padding-inline:.3rem; }
+.ail-diff-remove { background:var(--ail-danger-soft); }
+.ail-diff-add { background:var(--ail-ok-soft); }
+.ail-trace-compute { fill:var(--ail-accent); }
+.ail-trace-communication { fill:var(--ail-measured-fg); }
+.ail-trace-memory { fill:var(--ail-ok); }
+.ail-trace-idle { fill:var(--ail-surface-2); }
+.ail-blueprint td { text-align:end; font-variant-numeric:tabular-nums; }
+.ail-blueprint .ail-presets { flex-wrap:wrap; }
 @keyframes ail-spin {
   to {
     transform: rotate(360deg);

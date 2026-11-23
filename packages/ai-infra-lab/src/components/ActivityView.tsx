@@ -26,6 +26,8 @@ import {
   RefreshIcon,
   UnlockIcon,
 } from './Icons.tsx'
+import {CodeDiffView} from './CodeDiffView.tsx'
+import {TraceInspector} from './TraceInspector.tsx'
 import { CodeEditor } from './CodeEditor.tsx'
 import { DataSourceBadge } from './DataSourceBadge.tsx'
 import { DecodeTimingChart } from './DecodeTimingChart.tsx'
@@ -277,7 +279,7 @@ export function ActivityView({
     prediction.trim().length === 0
 
   const unlockedHints = new Set(workspace?.hints ?? [])
-  const fixedWorldSize=['G02-code','G03-code','H02-code'].includes(exercise.id)
+  const fixedWorldSize=['G02-code','G03-code','H02-code','J03-code','K04-code','M03-code'].includes(exercise.id)
   const effectiveRanks=fixedWorldSize?4:worldSize
   const startCurrentRun = () => onStartRun(exercise.resourceProfile === 'distributed-gloo' ? {world_size:effectiveRanks} : {})
 
@@ -464,6 +466,7 @@ export function ActivityView({
             </select>
           </label>}
           {exercise.incident && <IncidentWarRoom key={exercise.id} incident={exercise.incident} locale={locale} solved={diagnosed} incorrect={!!workspace?.answers.some(a=>a.attemptId===workspace.attemptId && a.status==='failed')} onDiagnose={onSubmitAnswer}/>}
+          <CodeDiffView key={'diff-'+exercise.id} before={exercise.starter} after={code} project={!!exercise.projectFiles} locale={locale}/>
           {exercise.projectFiles ? <MultiFileEditor key={exercise.id} exercise={exercise} locale={locale} label={exercise.id} value={code} onChange={onCodeChange} onSelection={onCodeSelection} readOnly={isRunning||!diagnosed} onRun={()=>{if(diagnosed&&!isRunning&&!busy)startCurrentRun()}}/> : <CodeEditor key={exercise.id} locale={locale}
             value={code}
             label={tr(locale, '实验代码编辑器', 'Exercise Python Editor')}
@@ -788,11 +791,12 @@ export function ActivityView({
       )}
 
       {exercise.id === 'E01-code' && activeRun?.exerciseId === exercise.id && <DecodeTimingChart events={activeRun.events} locale={locale} />}
+      {activeRun?.exerciseId===exercise.id&&<TraceInspector run={activeRun} locale={locale}/>}
       {activeRun?.exerciseId === exercise.id && <RankTimelineChart events={activeRun.events} locale={locale}/>}
       {exercise.id === 'B05-code' && activeRun?.exerciseId === exercise.id &&
         <TrafficComparisonChart events={activeRun.events} locale={locale}/>}
       {exercise.kind === 'code' && workspace?.exercise.id === exercise.id &&
-        <RunComparison key={exercise.id} runs={workspace.runs} exerciseId={exercise.id} locale={locale}/>}
+        <RunComparison project={!!exercise.projectFiles} key={exercise.id} runs={workspace.runs} exerciseId={exercise.id} locale={locale}/>}
 
 
       {/* ==================== 4. SIMULATOR EXERCISE ==================== */}

@@ -54,6 +54,7 @@ const visualSelector = {
   'bit-layout':'.ail-bit-grid', roofline:'svg', 'gpu-coalescing':'.ail-lane-grid',
   'memory-waterfall':'.ail-memory-stack','pipeline-schedule':'svg',
   'serving-scheduler':'svg','capacity-planner':'progress','graph-fusion':'svg','moe-routing':'svg','kv-architecture':'progress',
+  'quantization-error':'svg','speculative-radix':'svg','parallelism-4d':'svg','topology-traffic':'svg','rl-pipeline':'svg',
 }
 
 async function openLesson(page, lesson, lang) {
@@ -102,7 +103,7 @@ try {
   }
   const {catalog} = await rpc('overview')
   const widgets=catalog.lessons.filter(l=>l.simulatorWidget)
-  assert.equal(new Set(widgets.map(l=>l.simulatorWidget)).size,10)
+  assert.equal(new Set(widgets.map(l=>l.simulatorWidget)).size,15)
   browser=await launchBrowser()
   const errors=[], records=[], themes={}, titles=new Map()
   const panelChecks=[]
@@ -123,6 +124,8 @@ try {
       }
       await page.goto(origin)
       await page.locator('.ail-locale-switch').getByRole('button',{name:lang==='zh'?'中文':'EN',exact:true}).click()
+      assert.equal(await page.locator('.ail-lesson-item').count(),58)
+      assert.equal(await page.locator('.ail-main-tabs [role=tab]').count(),4)
       for (const lesson of widgets) {
         await openLesson(page,lesson,lang)
         const panel=page.locator('.ail-lesson-stack section.ail-explorer, .ail-lesson-stack section.ail-sim-card')
@@ -189,6 +192,9 @@ try {
         records.push({widget:lesson.simulatorWidget,dpr,theme,lang,width:metrics.width,height:metrics.height,graphic:metrics.graphic,overflow:metrics.pageOverflow})
       }
       await activity(page,catalog.lessons.find(l=>l.id==='B05'),'B05-code',lang)
+      const diff=page.locator('.ail-diff').first();await diff.locator('summary').click();await measure('source-diff',diff)
+      assert.equal(await diff.locator('summary').innerText(),lang==='zh'?'对比起始代码':'Compare with starter')
+      await diff.locator('summary').click()
       const sweepPanel=page.locator('.ail-sweep')
       await sweepPanel.waitFor()
       await measure('sweep',sweepPanel)
@@ -254,6 +260,10 @@ try {
         }
         await activity(page,catalog.lessons.find(l=>l.id==='D05'),'D05-code',lang)
         await page.locator('.ail-chart svg').first().waitFor()
+        const trace=page.locator('.ail-trace');await trace.locator('summary').click();await measure('trace-inspector',trace)
+        await trace.getByRole('button',{name:'4×'}).click()
+        const traceFile=page.waitForEvent('download');await trace.getByRole('button',{name:/Chrome Trace|导出所选轨迹/}).click()
+        const ct=JSON.parse(await readFile(await (await traceFile).path(),'utf8'));assert.ok(ct.traceEvents.some(e=>e.ph==='X'&&e.dur>=0))
         ranks=(await page.locator('.ail-chart svg').first().locator('g > text').allTextContents())
         assert.deepEqual(ranks,['Rank 0','Rank 1','Rank 2','Rank 3'])
         const selects=page.locator('.ail-comparison select')
@@ -282,13 +292,13 @@ try {
       await page.locator('.ail-overview-diagnostics > summary').click()
       await measure('overview-radar',page.locator('.ail-overview-diagnostics .ail-radar svg'))
       const placement=page.locator('.ail-placement');await placement.locator('summary').click()
-      for(const [i,key] of [1,0,2,1,0,2,1,0].entries())await placement.locator('fieldset').nth(i).getByRole('radio').nth(key).check()
+      for(const [i,key] of [1,1,2,1,0,2,1,0,0,2,0,1].entries())await placement.locator('fieldset').nth(i).getByRole('radio').nth(key).check()
       await placement.getByRole('button',{name:lang==='zh'?'查看建议起点':'Find my starting unit'}).click()
-      await placement.getByRole('button',{name:/8\/8/}).waitFor()
+      await placement.getByRole('button',{name:/12\/12/}).waitFor()
       await measure('placement',placement)
       await page.locator('.ail-main-tabs [role=tab]').nth(2).click()
       await measure('records-radar',page.locator('.ail-records-stack .ail-radar svg'))
-      assert.equal(await page.locator('.ail-radar tbody tr').count(),8)
+      assert.equal(await page.locator('.ail-radar tbody tr').count(),12)
       const download=page.waitForEvent('download')
       await page.locator('.ail-report-export').click()
       const artifact=await download;assert.match(artifact.suggestedFilename(),/\.md$/)
@@ -298,6 +308,23 @@ try {
         await page.setViewportSize({width,height:800})
         await measure('records-radar-'+width,page.locator('.ail-records-stack .ail-radar'))
       }
+      await page.locator('.ail-main-tabs [role=tab]').nth(3).click()
+      const blueprint=page.locator('.ail-blueprint');await measure('blueprint',blueprint)
+      if(lang==='en')assert.doesNotMatch(await blueprint.innerText(),/\p{Script=Han}/u)
+      const planName='plan-'+dpr+'-'+theme+'-'+lang
+      await blueprint.getByRole('textbox').fill(planName)
+      await blueprint.getByRole('button',{name:lang==='zh'?'保存方案':'Save plan',exact:true}).click()
+      await blueprint.getByRole('button',{name:planName+' · r1'}).waitFor()
+      const reviewFile=page.waitForEvent('download');await blueprint.getByRole('button',{name:lang==='zh'?'导出双语评审单':'Export bilingual review'}).click()
+      assert.match(await readFile(await (await reviewFile).path(),'utf8'),/Roofline MFU ceiling/)
+      const track=page.locator('.ail-track-controls select');await track.selectOption('incident')
+      await page.waitForFunction(()=>document.querySelectorAll('.ail-lesson-item').length===10)
+      await track.selectOption('all');await page.waitForFunction(()=>document.querySelectorAll('.ail-lesson-item').length===58)
+      await openLesson(page,catalog.lessons.find(l=>l.id==='M04'),lang)
+      const star=page.locator('.ail-star')
+      if(await star.getAttribute('aria-pressed')!=='true'){await star.click();await page.waitForFunction(()=>document.querySelector('.ail-star')?.getAttribute('aria-pressed')==='true')}
+      await page.keyboard.press('Control+k');await query.fill(planName);await query.press('Enter')
+      await blueprint.waitFor();assert.equal(await blueprint.getByRole('textbox').inputValue(),planName)
       assert.deepEqual(errors,[])
       console.log('PASS browser',dpr+'x',theme,lang,widgets.length+' widgets and a saved neutral explanation')
     } finally { await context.close() }

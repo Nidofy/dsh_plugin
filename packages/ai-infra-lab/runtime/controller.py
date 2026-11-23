@@ -1102,8 +1102,12 @@ def run_lab_steps():
     def metric(name, value, unit, step, zh, en):
         emit("metric", name, step=step, value=float(value), unit=unit, message={"zh": zh, "en": en})
 
+    mesh_ready = True
     for step in lab_checks.STEPS[key]:
         zh, en = lab_checks.GUIDANCE[step]
+        if key == 'm03-mesh-incident-v1' and not mesh_ready:
+            emit('check',step,step=step,passed=False,message={'zh':'须先修复四个进程的建组顺序，才能验证训练梯度。','en':'Repair group construction on all four ranks before checking training gradients.'})
+            continue
         extra = ""
         try:
             passed = bool(lab_checks.verify(key, step, rng, call_student, metric, emit, raw_config))
@@ -1112,6 +1116,8 @@ def run_lab_steps():
         except Exception as error:
             passed = False
             extra = " (" + str(error)[-500:] + ")"
+        if key == 'm03-mesh-incident-v1' and step == 'mesh_groups':
+            mesh_ready = passed
         msg = {"zh": ("已核对。 " if passed else "请复查。 ") + zh + extra,
                "en": ("Verified. " if passed else "Check your implementation. ") + en + extra}
         emit("check", step, step=step, passed=passed, detail=msg["en"], message=msg)

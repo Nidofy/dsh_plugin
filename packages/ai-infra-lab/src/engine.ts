@@ -1,12 +1,18 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
-import { assessPlacement } from './diagnostics.ts'
+import {validBlueprint,validBlueprintName,type SavedBlueprint} from './blueprint.ts'
+import {validTrack,type TrackId} from './tracks.ts'
+import { placementQuestions, assessPlacement } from './diagnostics.ts'
 import { learningReport } from './report.ts'
 import { canonicalProject } from './projects.ts'
 import { importArchive } from './archive.ts'
 import { loadCatalog } from './catalog.ts'
 import { evaluateEstimate } from './estimator.ts'
+import { completedQuant } from './sim-stage-i.ts'
+import { completedSpec } from './sim-stage-j.ts'
+import { completedMesh } from './sim-stage-k.ts'
+import { completedTopology } from './sim-stage-l.ts'
 import { completedRouting } from './sim-stage-g.ts'
 import { completedFusion } from './sim-stage-f.ts'
 import { completedWarpAccess } from './sim-stage-b.ts'
@@ -143,7 +149,39 @@ export class Engine {
     return points
   }
 
+  toggleBookmark(id:string) {
+    if(!this.catalog.lessons.some(l=>l.id===id))throw Error('无效单元 / Unknown lesson')
+    this.store.transaction(()=>{
+      const current=this.store.get<string[]>('bookmarks',[])
+      this.store.set('bookmarks',current.includes(id)?current.filter(l=>l!==id):[...current,id])
+    })
+  }
+  setActiveTrack(id:unknown) {
+    if(!validTrack(id))throw Error('未知学习路径 / Unknown learning track')
+    this.store.set('activeTrack',id)
+  }
+  saveBlueprint(name:unknown,config:unknown,revision:unknown):SavedBlueprint{
+    if(!validBlueprintName(name)||!validBlueprint(config))throw Error('方案名或参数无效 / Invalid blueprint name or settings')
+    return this.store.transaction(()=>{
+      const rows=this.store.get<SavedBlueprint[]>('blueprints',[])
+      const prior=rows.find(r=>r.name===name), rev=prior?.revision??0
+      if(revision!==rev)throw Error('方案已变更，请重新载入 / Blueprint changed. Reload the saved version.')
+      if(!prior&&rows.length>=48)throw Error('最多保存 48 个方案 / Up to 48 blueprints can be saved')
+      const saved={name,config,revision:rev+1}
+      this.store.set('blueprints',[...rows.filter(r=>r.name!==name),saved])
+      return saved
+    })
+  }
+  deleteBlueprint(name:unknown,revision:unknown){
+    if(!validBlueprintName(name))throw Error('无效方案名 / Invalid blueprint name')
+    this.store.transaction(()=>{
+      const rows=this.store.get<SavedBlueprint[]>('blueprints',[])
+      if(!rows.some(r=>r.name===name&&r.revision===revision))throw Error('方案已变更，请重新载入 / Blueprint changed. Reload the saved version.')
+      this.store.set('blueprints',rows.filter(r=>r.name!==name))
+    })
+  }
   savePlacement(answers:unknown,revision:unknown) {
+    if(!Array.isArray(answers)||answers.length!==placementQuestions.length)throw Error('请完成十二题自测 / Complete all twelve placement questions')
     assessPlacement(answers)
     this.store.transaction(()=>{
       const saved=this.store.get('placement',{answers:[] as number[],revision:0})
@@ -159,6 +197,9 @@ export class Engine {
   overview(): Overview {
     return {
       profileId: this.profileScopeId(),
+      bookmarks:this.store.get<string[]>('bookmarks',[]),
+      activeTrack:this.store.get<TrackId>('activeTrack','all'),
+      blueprints:this.store.get<SavedBlueprint[]>('blueprints',[]),
       placement:this.store.get('placement',{answers:[],revision:0}),
       sweeps:this.store.sweeps(),
       profileRevision: this.store.get('profileRevision', 0),
@@ -377,7 +418,7 @@ export class Engine {
         ![2, 3, 4].includes(cleanConfig.world_size!))) {
       throw Error('Gloo 实验只接受 2、3 或 4 个进程 / Gloo labs accept 2, 3 or 4 ranks')
     }
-    if (['G02-code','G03-code','H02-code'].includes(id) && cleanConfig.world_size!==undefined && cleanConfig.world_size!==4) {
+    if (['G02-code','G03-code','H02-code','J03-code','K04-code','M03-code'].includes(id) && cleanConfig.world_size!==undefined && cleanConfig.world_size!==4) {
       throw Error('本题需要四个进程 / This exercise requires four ranks')
     }
     const help = this.store.help(id)
@@ -557,7 +598,11 @@ export class Engine {
 
     let passed = false
     let diagnostic: BilingualText
-    if (exercise.simulator.widget === 'moe-routing') {
+    const advanced = {'quantization-error':completedQuant,'speculative-radix':completedSpec,'parallelism-4d':completedMesh,'topology-traffic':completedTopology}
+    if (Object.hasOwn(advanced,exercise.simulator.widget)) {
+      passed=advanced[exercise.simulator.widget as keyof typeof advanced](payload.observations)
+      diagnostic=passed?{zh:'已重新计算两组受控设置并核对观察结果。',en:'Recomputed both controlled settings and verified the observed change.'}:exercise.simulator.goalDescription
+    } else if (exercise.simulator.widget === 'moe-routing') {
       passed=completedRouting(payload.observations)
       diagnostic=passed ? {zh:'已核对相同路由轨迹的容量与丢弃差异。',en:'Verified capacity and drops on the same routing trace.'} : exercise.simulator.goalDescription
     } else if (exercise.simulator.widget === 'graph-fusion') {

@@ -6,6 +6,9 @@ import oracle_e
 import oracle_f
 import oracle_g
 import oracle_h
+import oracle_i, oracle_j, oracle_k, oracle_l, oracle_m
+
+ADVANCED = (oracle_i, oracle_j, oracle_k, oracle_l, oracle_m)
 
 STEPS = {
     **oracle_c.STEPS,
@@ -14,12 +17,16 @@ STEPS = {
     **oracle_f.STEPS,
     **oracle_g.STEPS,
     **oracle_h.STEPS,
+    **{k:v for stage in ADVANCED for k,v in stage.STEPS.items()},
     "b03-grid-map-v1": ["global_index_1d", "ceil_grid_2d", "matrix_add_kernel"],
     "b05-tiled-matmul-v1": ["naive_matmul_step", "tiled_matmul_step"],
 }
 
 
 def verify(stage_key, step, rng, call, metric, emit, config):
+    for stage in ADVANCED:
+        if stage_key in stage.STEPS:
+            return stage.verify(stage_key, step, rng, call, metric, emit, config)
     if stage_key in oracle_h.STEPS:
         return oracle_h.verify(stage_key, step, rng, call, metric, emit)
     if stage_key in oracle_g.STEPS:
@@ -33,7 +40,7 @@ def verify(stage_key, step, rng, call, metric, emit, config):
     if stage_key in oracle_c.STEPS:
         return oracle_c.verify(step, rng, observe, metric)
     if stage_key in oracle_f.STEPS:
-        return oracle_f.verify(step, rng, observe, metric, config)
+        return oracle_f.verify(step, rng, observe, metric, config, emit)
     if stage_key in oracle_e.STEPS:
         return oracle_e.verify(stage_key, step, rng, observe, metric, config)
     if step == "global_index_1d":
@@ -81,6 +88,7 @@ GUIDANCE = {
     **oracle_f.GUIDANCE,
     **oracle_g.GUIDANCE,
     **oracle_h.GUIDANCE,
+    **{k:v for stage in ADVANCED for k,v in stage.GUIDANCE.items()},
     "global_index_1d": ("从块的首元素向右数线程偏移。", "Count the thread offset from the first element of its block."),
     "ceil_grid_2d": ("分别向上取整宽和高，按 x、y 顺序返回。", "Round width and height up separately and return x before y."),
     "matrix_add_kernel": ("检查最后一个块中行、列两个边界和输出写入。", "Check both edges of the last block and write each valid output once."),

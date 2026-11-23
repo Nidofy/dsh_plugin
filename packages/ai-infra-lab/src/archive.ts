@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { validateRunEvent } from './runner.ts'
 import { canonicalProject } from './projects.ts'
+import {validSavedBlueprint,type SavedBlueprint} from './blueprint.ts'
 import { checkedSweep } from './sweeps.ts'
 import type { Store } from './store.ts'
 import type { AnswerRecord, Catalog, Evidence, Exercise, RunEvent, RunRecord } from './types.ts'
@@ -21,8 +22,8 @@ const oneOf = (v: unknown, values: readonly string[]) => typeof v === 'string' &
 const helpLevels = ['unknown','none','concept','steps','formula','code','answer']
 const bilingual = (v: unknown) => object(v) && string(v.zh,4000) && !!v.zh && string(v.en,4000) && !!v.en
 const beforeAnswerIndex = ['0.1.0','0.2.0','0.3.0','0.4.0']
-const versions = [...beforeAnswerIndex,'0.5.0','0.6.0','0.7.0','0.8.0','0.9.0','1.0.0']
-const firstRelease: Record<string,string> = {A:'0.1.0',B:'0.2.0',C:'0.3.0',D:'0.4.0',E:'0.5.0',X:'0.5.0',F:'0.7.0',G:'0.8.0',H:'0.9.0'}
+const versions = [...beforeAnswerIndex,'0.5.0','0.6.0','0.7.0','0.8.0','0.9.0','1.0.0','1.1.0','1.2.0','1.3.0','1.4.0','2.0.0']
+const firstRelease: Record<string,string> = {A:'0.1.0',B:'0.2.0',C:'0.3.0',D:'0.4.0',E:'0.5.0',X:'0.5.0',F:'0.7.0',G:'0.8.0',H:'0.9.0',I:'1.1.0',J:'1.2.0',K:'1.3.0',L:'1.4.0',M:'2.0.0'}
 function released(v: unknown, lesson: string, ceiling: string) {
   const first = firstRelease[lesson[0]!]
   return first !== undefined && typeof v === 'string' && versions.includes(v) && versions.indexOf(v) <= versions.indexOf(ceiling) &&
@@ -82,7 +83,7 @@ export function importArchive(raw: string, catalog: Catalog, store: Store) {
   try { archive = JSON.parse(raw) } catch { throw Error('归档需为有效 JSON / Expected a JSON archive') }
   requireField(object(archive) && archive.format==='ai-infra-lab-archive/1' && archive.schemaVersion===1 &&
     released(archive.contentVersion,'A',catalog.version) && stamp(archive.exportedAt),'header')
-  onlyFields(archive,'format schemaVersion contentVersion exportedAt readLessons fastTrackedLessons runs evidence answers legacyAnswerIds sweeps')
+  onlyFields(archive,'format schemaVersion contentVersion exportedAt readLessons fastTrackedLessons runs evidence answers legacyAnswerIds sweeps bookmarks blueprints')
   const version = String(archive.contentVersion)
   const lessons = new Set(catalog.lessons.map(l=>l.id))
   const exercises = new Map(catalog.lessons.flatMap(l=>l.exercises.map(e=>[e.id,e] as const)))
@@ -91,6 +92,11 @@ export function importArchive(raw: string, catalog: Catalog, store: Store) {
     return l
   })
   const read = readIds(archive.readLessons)
+  const bookmarks=readIds(archive.bookmarks??[])
+  requireField(new Set(bookmarks).size===bookmarks.length,'duplicate bookmark')
+  const plans=rows(archive.blueprints??[],48,'blueprints').map(row=>{requireField(validSavedBlueprint(row),'blueprint');return row})
+  requireField(new Set(plans.map(p=>p.name)).size===plans.length,'duplicate blueprint')
+  requireField((!plans.length&&!bookmarks.length)||version==='2.0.0','workbench version')
   const fast = readIds(archive.fastTrackedLessons ?? [])
   requireField(new Set(read).size===read.length && new Set(fast).size===fast.length,'duplicate lesson id')
   requireField(fast.every(id=>catalog.lessons.find(l=>l.id===id)?.exercises.some(e=>e.fastTrackSkipLesson)),'fast-track')
@@ -106,6 +112,13 @@ export function importArchive(raw: string, catalog: Catalog, store: Store) {
   const kindMap = {code:'implementation',quiz:'quiz',estimate:'estimate',simulator:'simulation',explanation:'explanation'} as const
 
   return store.transaction(()=>{
+    if(bookmarks.length)store.set('bookmarks',[...new Set([...store.get<string[]>('bookmarks',[]),...bookmarks])])
+    if(plans.length){
+      const merged=new Map(store.get<SavedBlueprint[]>('blueprints',[]).map(p=>[p.name,p]))
+      for(const p of plans){const old=merged.get(p.name);requireField(!old||isDeepStrictEqual(old,p),'conflicting blueprint');merged.set(p.name,p)}
+      requireField(merged.size<=48,'blueprint limit')
+      store.set('blueprints',[...merged.values()])
+    }
     const currentRuns = new Map(store.runs().map(r=>[r.id,r]))
     const currentEvidence = new Map(store.evidence().map(e=>[e.id,e]))
     const currentAnswers = new Map(store.archiveAnswers().map(a=>[a.id,a]))

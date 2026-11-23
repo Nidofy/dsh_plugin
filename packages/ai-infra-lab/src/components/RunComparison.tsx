@@ -1,3 +1,4 @@
+import {CodeDiffView} from './CodeDiffView.tsx'
 import { useState } from 'react'
 import type { Locale, RunEvent, RunRecord } from '../types.ts'
 
@@ -26,7 +27,8 @@ function formatChange(a: number | undefined, b: number | undefined, locale: Loca
   return signed(delta)+' · '+percentage+' · '+ratio+reduction
 }
 
-export function RunComparison({ runs, exerciseId, locale }: {
+export function RunComparison({ runs, exerciseId, locale,project=false }: {
+  project?:boolean;
   runs: readonly RunRecord[]; exerciseId: string; locale: Locale
 }) {
   const eligible = runs.filter(r => r.exerciseId === exerciseId && r.run_status === 'completed')
@@ -79,5 +81,6 @@ export function RunComparison({ runs, exerciseId, locale }: {
         })}
       </tbody>
     </table></div>
+    <CodeDiffView before={a.code} after={b.code} project={project} runs locale={locale}/>
   </section>
 }

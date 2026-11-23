@@ -30,6 +30,10 @@ export function InfraLabIcon({ size = 18, className }: IconProps) {
   )
 }
 
+export function BookmarkIcon({size=16,className}:IconProps){
+  return <svg {...baseProps(size,className)}><path d="m12 3 2.8 5.8 6.4.9-4.6 4.5 1.1 6.3-5.7-3-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z"/></svg>
+}
+
 export function SearchIcon({ size = 14, className }: IconProps) {
   return (
     <svg {...baseProps(size, className)}>

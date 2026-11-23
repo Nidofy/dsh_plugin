@@ -1,3 +1,8 @@
+import { QuantizationExplorer } from './QuantizationExplorer.tsx'
+import { SpeculativeRadixExplorer } from './SpeculativeRadixExplorer.tsx'
+import { Parallelism4DExplorer } from './Parallelism4DExplorer.tsx'
+import { TopologyTrafficExplorer } from './TopologyTrafficExplorer.tsx'
+import { RlPipelineExplorer } from './RlPipelineExplorer.tsx'
 import type { Overview, SimulatorWidgetKind } from '../types.ts'
 import { BitLayoutExplorer } from './BitLayoutExplorer.tsx'
 import type { ExplorerProps } from './ExplorerPanel.tsx'
@@ -13,6 +18,11 @@ import { RooflineExplorer } from './RooflineExplorer.tsx'
 export function LessonExplorer({ widget, measuredPoints, ...props }: ExplorerProps &
   { widget: SimulatorWidgetKind; measuredPoints: Overview['measuredRooflinePoints'] }) {
   switch (widget) {
+    case 'quantization-error': return <QuantizationExplorer {...props}/>
+    case 'speculative-radix': return <SpeculativeRadixExplorer {...props}/>
+    case 'parallelism-4d': return <Parallelism4DExplorer {...props}/>
+    case 'topology-traffic': return <TopologyTrafficExplorer {...props}/>
+    case 'rl-pipeline': return <RlPipelineExplorer {...props}/>
     case 'kv-architecture': return <KvArchitectureExplorer {...props}/>
     case 'moe-routing': return <MoeRoutingExplorer {...props}/>
     case 'graph-fusion': return <GraphFusionExplorer {...props}/>

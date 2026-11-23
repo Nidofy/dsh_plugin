@@ -16,7 +16,7 @@ GUIDANCE = {
 }
 
 
-def verify(step, rng, observe, metric, config):
+def verify(step, rng, observe, metric, config, emit):
     if step in STEPS["f01-fx-capture-v1"] + STEPS["f02-fx-fusion-v1"]:
         batch = int(config.get("batch_size", 4))
         if batch not in (1,4,16,32):
@@ -52,6 +52,11 @@ def verify(step, rng, observe, metric, config):
         return observe({"args":[[],64]}) == [{},0]
     if step=="timeline_breakdown":
         spans=[["cpu_op",0,20],["kernel",2,8],["kernel",6,10],["nccl_gloo",7,14],["memcpy",13,16]]
+        tracks = {"kernel":0, "nccl_gloo":1, "memcpy":2}
+        timeline = [dict(rank=tracks[op],op=op,startMs=a,endMs=b) for op,a,b in spans if op in tracks]
+        timeline.extend([dict(rank=3,op="idle",startMs=0,endMs=2),dict(rank=3,op="idle",startMs=16,endMs=20)])
+        emit("config","profile_timeline",step=step,timeline=timeline,
+             message={"zh":"提供给归因器的二十毫秒教学轨迹","en":"Twenty-millisecond teaching trace used for attribution"})
         return observe({"args":[spans[::-1]]}) == {"compute":8,"communication":4,"copy":2,"bubble":6} and observe({"args":[[]]}) == dict(compute=0,communication=0,copy=0,bubble=0)
     for kind,ai,want in [("compute",8,"compute"),("compute",1,"bandwidth"),("communication",2,"communication"),("bubble",2,"launch"),("copy",2,"copy")]:
         summary=dict(compute=0,communication=0,bubble=0,copy=0,ai=ai)

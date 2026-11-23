@@ -10,7 +10,7 @@ const headings = {
 }
 
 it('checks five ordered sections, a real diagram or table, prediction, takeaways and substantive prose in both languages', () => {
-  assert.equal(catalog.lessons.length, 38)
+  assert.equal(catalog.lessons.length, 58)
   for (const lesson of catalog.lessons) for (const locale of locales) {
     const body = lesson.body[locale]
     const label = lesson.id + '/' + locale
@@ -40,7 +40,7 @@ function overlap(a: string, b: string): number {
 
 it('rejects repeated levels and more than 70 percent overlap with the question for every exercise', () => {
   const all = catalog.lessons.flatMap(lesson => lesson.exercises)
-  assert.equal(all.length, 77)
+  assert.equal(all.length, 117)
   for (const ex of all) for (const locale of locales) {
     assert.equal(ex.hints.length, 4, ex.id)
     const previous = [ex.prompt[locale]]
@@ -55,7 +55,7 @@ it('rejects repeated levels and more than 70 percent overlap with the question f
 
 it('checks each compiler and earlier microsteps for an unchanged signature and bilingual input, boundary and recurrence scaffolding', () => {
   const labs = catalog.lessons.filter(l => l.stage !== 'A').flatMap(l => l.exercises.filter(e => e.kind === 'code'))
-  assert.equal(labs.length, 26)
+  assert.equal(labs.length, 46)
   let total = 0
   for (const ex of labs) {
     const signatures = (code: string) => [...code.matchAll(/^def (\w+\([^\n]*\)):/gm)].map(m => m[1])
@@ -69,7 +69,7 @@ it('checks each compiler and earlier microsteps for an unchanged signature and b
       }
     }
   }
-  assert.equal(total, 54)
+  assert.equal(total, 94)
 })
 
 it('covers every exercise concept with a unique, bilingual, reachable glossary entry',()=>{
@@ -82,7 +82,8 @@ it('covers every exercise concept with a unique, bilingual, reachable glossary e
       assert.ok(entry[field][language].trim().length>1,entry.term+' '+field+'/'+language)
     assert.ok(catalog.lessons.some(l=>l.id===entry.firstLessonId))
   }
-  assert.ok(keys.size>=50)
+  assert.equal(keys.size,106)
+  assert.equal(catalog.lessons.flatMap(l=>l.exercises).filter(e=>e.projectFiles).length,8)
   for(const lesson of catalog.lessons)for(const ex of lesson.exercises)for(const concept of ex.concepts)
     assert.ok(terms.has(concept.toLowerCase()),ex.id+' missing '+concept)
 })

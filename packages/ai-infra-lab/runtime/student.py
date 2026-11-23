@@ -384,7 +384,10 @@ def main():
         else:
             module = _load_submission(submission_path)
             if mode == "lab_step":
-                if payload['key'].startswith('h'):
+                if payload['key'][0] in "ijklm":
+                    from importlib import import_module
+                    observe = import_module("infra_sim.stage_" + payload["key"][0]).observe
+                elif payload['key'].startswith('h'):
                     from infra_sim.stage_h import observe
                 elif payload['key'].startswith('g'):
                     from infra_sim.stage_g import observe

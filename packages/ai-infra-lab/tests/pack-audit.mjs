@@ -23,6 +23,6 @@ for(const name of files){
     for(const group of ['dependencies','devDependencies','peerDependencies'])for(const v of Object.values(manifest[group]??{}))assert.doesNotMatch(v,/^(?:workspace:|link:|file:|[a-z]:|\/)/i)
   }
 }
-for(const f of ['lib/index.js','lib/client.js','lib/build-identity.json','runtime/controller.py','runtime/oracle_h.py','content/catalog.json','content/lectures.json','content/glossary.json'])
+for(const f of ['lib/index.js','lib/client.js','lib/build-identity.json','runtime/controller.py','runtime/oracle_h.py',...Array.from('ijklm').flatMap(s=>['runtime/oracle_'+s+'.py','runtime/infra_sim/stage_'+s+'.py']),'content/catalog.json','content/lectures.json','content/glossary.json'])
   assert.ok(files.includes('package/'+f),f)
 console.log('PASS tar entry allowlist, payload path audit, dependency declarations and client runtime restrictions across',files.length,'files')
