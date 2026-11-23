@@ -5,6 +5,18 @@ import { CommandPalette, type SearchTarget } from './components/CommandPalette.t
 import { HardwareProvider } from './components/HardwarePanel.tsx'
 import { MasteryRadar, PlacementPanel } from './components/MasteryRadar.tsx'
 import { ActivityView } from './components/ActivityView.tsx'
+import {
+  AlertIcon,
+  BellIcon,
+  BookIcon,
+  FastTrackIcon,
+  InfraLabIcon,
+  LabIcon,
+  MentorIcon,
+  RecordsIcon,
+  SearchIcon,
+  TopologyIcon,
+} from './components/Icons.tsx'
 import { LessonExplorer } from './components/LessonExplorer.tsx'
 import { EnvironmentBanner } from './components/EnvironmentBanner.tsx'
 import { GlossaryDrawer } from './components/GlossaryDrawer.tsx'
@@ -474,6 +486,29 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
     : false
   const fastTrackExercise = currentLesson?.exercises.find((e) => e.fastTrackSkipLesson)
 
+  const stageTitles: Record<string, BilingualText> = {
+    A: { zh: '数值与硬件基础', en: 'Numerics & Hardware' },
+    B: { zh: '加速器访存与分块', en: 'Accelerator Memory & Tiling' },
+    C: { zh: '训练显存账本与混合精度', en: 'Training Memory & AMP' },
+    D: { zh: '分布式通信与并行策略', en: 'Distributed Communication' },
+    E: { zh: '推理服务调度与容量规划', en: 'Inference & Capacity Planning' },
+    F: { zh: '编译捕获与计算图融合', en: 'Compilation & Graph Fusion' },
+    G: { zh: '前沿模型系统架构', en: 'Modern Model Systems' },
+    H: { zh: '线上故障排障实战', en: 'Incident War-Room' },
+  }
+  const activeStage = currentLesson?.stage ?? overview.catalog.stage
+  const activeStageTitle = stageTitles[activeStage]
+
+  const stageGroups: Array<{ stage: string; items: typeof lessons }> = []
+  for (const item of lessons) {
+    const last = stageGroups[stageGroups.length - 1]
+    if (last && last.stage === item.stage) {
+      last.items.push(item)
+    } else {
+      stageGroups.push({ stage: item.stage, items: [item] })
+    }
+  }
+
   return (
     <HardwareProvider key={overview.profileId} profileId={overview.profileId}><main className="ai-infra-lab">
       {palette&&<CommandPalette catalog={overview.catalog} sweeps={overview.sweeps} locale={locale} onPick={pickTarget} onClose={()=>setPalette(false)}/>}
@@ -481,30 +516,45 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
       <header className="ail-topbar">
         <div className="ail-brand">
           <span className="ail-brand-icon" aria-hidden="true">
-            ⚡
+            <InfraLabIcon size={17} />
           </span>
           <div>
             <h1 className="ail-brand-title">
               {tr(locale, 'AI Infra Lab · 算力与系统实验室', 'AI Infra Lab')}
             </h1>
             <small className="ail-brand-sub">
-              {tr(
-                locale,
-                `阶段 ${overview.catalog.stage} · 定量算账、内存局部性与 Roofline 实证`,
-                `Stage ${overview.catalog.stage} · Quantitative Systems, Memory Locality & Roofline`,
-              )}
+              {activeStageTitle
+                ? tr(
+                    locale,
+                    `阶段 ${activeStage} · ${activeStageTitle.zh}`,
+                    `Stage ${activeStage} · ${activeStageTitle.en}`,
+                  )
+                : tr(
+                    locale,
+                    `阶段 ${activeStage} · 定量算账、内存局部性与 Roofline 实证`,
+                    `Stage ${activeStage} · Quantitative Systems, Memory Locality & Roofline`,
+                  )}
             </small>
           </div>
         </div>
 
         <div className="ail-topbar-actions">
-          <button className="ail-btn ail-btn-sm" onClick={openSearch}>{tr(locale,'搜索 · Ctrl/⌘ K','Search · Ctrl/⌘ K')}</button>
+          <button
+            type="button"
+            className="ail-btn ail-btn-sm ail-search-trigger"
+            onClick={openSearch}
+          >
+            <SearchIcon size={13} />
+            <span>{tr(locale, '搜索', 'Search')}</span>
+            <span className="ail-kbd">Ctrl K</span>
+          </button>
           <button
             type="button"
             className={`ail-btn ail-btn-sm ${showTopology ? 'ail-btn-active' : ''}`}
             onClick={() => setShowTopology((v) => !v)}
           >
-            🗺️ {tr(locale, '依赖拓扑', 'Topology')}
+            <TopologyIcon size={13} />
+            <span>{tr(locale, '依赖拓扑', 'Topology')}</span>
           </button>
 
           <button
@@ -512,7 +562,10 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
             className={`ail-btn ail-btn-sm ${glossaryOpen ? 'ail-btn-active' : ''}`}
             onClick={() => setGlossaryOpen((v) => !v)}
           >
-            📖 {tr(locale, '术语词典', 'Glossary')} ({overview.catalog.glossary.length})
+            <BookIcon size={13} />
+            <span>
+              {tr(locale, '术语词典', 'Glossary')} ({overview.catalog.glossary.length})
+            </span>
           </button>
 
           <button
@@ -520,7 +573,8 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
             className={`ail-btn ail-btn-sm ${mentorOpen ? 'ail-btn-active' : ''}`}
             onClick={() => setMentorOpen((v) => !v)}
           >
-            🤖 {tr(locale, 'AI 导师', 'Mentor')}
+            <MentorIcon size={13} />
+            <span>{tr(locale, 'AI 导师', 'Mentor')}</span>
           </button>
 
           <div
@@ -557,7 +611,10 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
       {/* Error & Conflict Alerts */}
       {errorBanner && (
         <div className="ail-error-banner" role="alert">
-          <span>⚠️ {errorBanner}</span>
+          <span className="ail-error-banner-text">
+            <AlertIcon size={14} />
+            <span>{errorBanner}</span>
+          </span>
           <button
             type="button"
             className="ail-btn ail-btn-ghost ail-btn-xs"
@@ -633,36 +690,54 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
           </div>
 
           <div className="ail-lesson-list">
-            {lessons.map((item) => {
-              const active = item.id === currentLesson?.id
-              const read = overview.readLessons.includes(item.id)
-              const fast = overview.fastTrackedLessons.includes(item.id)
-              const doneCount = item.exercises.filter((ex) =>
-                overview.evidence.some(ev => ev.exerciseId === ex.id && completesActivity(ev)),
-              ).length
-
+            {stageGroups.map((group) => {
+              const groupMeta = stageTitles[group.stage]
               return (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`ail-lesson-item ${active ? 'is-active' : ''}`}
-                  onClick={() => void selectLesson(item.id)}
-                >
-                  <div className="ail-lesson-item-top">
-                    <span className="ail-lesson-code">{item.id}</span>
-                    <span className="ail-lesson-progress">
-                      {fast
-                        ? '⚡'
-                        : doneCount === item.exercises.length && item.exercises.length > 0
-                          ? '✓'
-                          : read
-                            ? '●'
-                            : ''}
-                      {item.exercises.length > 0 ? ` ${doneCount}/${item.exercises.length}` : ''}
-                    </span>
+                <div key={group.stage} className="ail-stage-group">
+                  <div className="ail-stage-group-head">
+                    {groupMeta
+                      ? tr(
+                          locale,
+                          `阶段 ${group.stage} · ${groupMeta.zh}`,
+                          `Stage ${group.stage} · ${groupMeta.en}`,
+                        )
+                      : `${tr(locale, '阶段', 'Stage')} ${group.stage}`}
                   </div>
-                  <div className="ail-lesson-item-title">{pickText(item.title, locale)}</div>
-                </button>
+                  {group.items.map((item) => {
+                    const active = item.id === currentLesson?.id
+                    const read = overview.readLessons.includes(item.id)
+                    const fast = overview.fastTrackedLessons.includes(item.id)
+                    const doneCount = item.exercises.filter((ex) =>
+                      overview.evidence.some(
+                        (ev) => ev.exerciseId === ex.id && completesActivity(ev),
+                      ),
+                    ).length
+
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={`ail-lesson-item ${active ? 'is-active' : ''}`}
+                        onClick={() => void selectLesson(item.id)}
+                      >
+                        <div className="ail-lesson-item-top">
+                          <span className="ail-lesson-code">{item.id}</span>
+                          <span className="ail-lesson-progress">
+                            {fast
+                              ? '⚡'
+                              : doneCount === item.exercises.length && item.exercises.length > 0
+                                ? '✓'
+                                : read
+                                  ? '●'
+                                  : ''}
+                            {item.exercises.length > 0 ? ` ${doneCount}/${item.exercises.length}` : ''}
+                          </span>
+                        </div>
+                        <div className="ail-lesson-item-title">{pickText(item.title, locale)}</div>
+                      </button>
+                    )
+                  })}
+                </div>
               )
             })}
           </div>
@@ -673,12 +748,14 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
               className="ail-review-shortcut"
               onClick={() => setTab('records')}
             >
-              🔔{' '}
-              {tr(
-                locale,
-                `${overview.reviews.length} 项待复习提醒 →`,
-                `${overview.reviews.length} Review Items Due →`,
-              )}
+              <BellIcon size={13} />
+              <span>
+                {tr(
+                  locale,
+                  `${overview.reviews.length} 项待复习提醒 →`,
+                  `${overview.reviews.length} Review Items Due →`,
+                )}
+              </span>
             </button>
           )}
         </nav>
@@ -709,7 +786,8 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
               className={`ail-main-tab ${tab === 'lesson' ? 'is-active' : ''}`}
               onClick={() => setTab('lesson')}
             >
-              📖 {tr(locale, '讲义与直觉模型', 'Lesson & Intuition')}
+              <BookIcon size={14} />
+              <span>{tr(locale, '讲义与直觉模型', 'Lesson & Intuition')}</span>
             </button>
             <button
               type="button"
@@ -718,8 +796,11 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
               className={`ail-main-tab ${tab === 'activity' ? 'is-active' : ''}`}
               onClick={() => setTab('activity')}
             >
-              🧪 {tr(locale, '实验与练习', 'Lab & Exercises')} (
-              {currentLesson?.exercises.length ?? 0})
+              <LabIcon size={14} />
+              <span>
+                {tr(locale, '实验与练习', 'Lab & Exercises')} (
+                {currentLesson?.exercises.length ?? 0})
+              </span>
             </button>
             <button
               type="button"
@@ -728,7 +809,8 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
               className={`ail-main-tab ${tab === 'records' ? 'is-active' : ''}`}
               onClick={() => setTab('records')}
             >
-              📊 {tr(locale, '学习档案与复习', 'Records & Reviews')}
+              <RecordsIcon size={14} />
+              <span>{tr(locale, '学习档案与复习', 'Records & Reviews')}</span>
               {overview.reviews.length > 0 && (
                 <span className="ail-tab-badge">{overview.reviews.length}</span>
               )}
@@ -751,7 +833,8 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
                     )}
                     {overview.fastTrackedLessons.includes(currentLesson.id) && (
                       <span className="ail-pill ail-pill-accent">
-                        {tr(locale, '⚡ 快速通关', '⚡ Fast-Tracked')}
+                        <FastTrackIcon size={11} />
+                        <span>{tr(locale, '快速通关', 'Fast-Tracked')}</span>
                       </span>
                     )}
                     {currentLesson.prerequisites.length > 0 && (
@@ -770,12 +853,15 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
                 {fastTrackExercise &&
                   !overview.fastTrackedLessons.includes(currentLesson.id) && (
                     <div className="ail-fasttrack-callout">
-                      <span>
-                        {tr(
-                          locale,
-                          '⚡ 已具备相关基础？可直接挑战本单元快速通关检定题跳过讲义。',
-                          '⚡ Already know this topic? Take the Fast-Track Quiz to skip ahead.',
-                        )}
+                      <span className="ail-error-banner-text">
+                        <FastTrackIcon size={14} />
+                        <span>
+                          {tr(
+                            locale,
+                            '已具备相关基础？可直接挑战本单元快速通关检定题跳过讲义。',
+                            'Already know this topic? Take the Fast-Track Quiz to skip ahead.',
+                          )}
+                        </span>
                       </span>
                       <button
                         type="button"
@@ -792,7 +878,7 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
 
                 {currentLesson.objectives.length > 0 && (
                   <div className="ail-objectives-box">
-                    <strong>{tr(locale, '🎯 本节核心能力目标', '🎯 Learning Objectives')}</strong>
+                    <strong>{tr(locale, '本节核心能力目标', 'Learning Objectives')}</strong>
                     <ul>
                       {currentLesson.objectives.map((obj, idx) => (
                         <li key={idx}>{pickText(obj, locale)}</li>

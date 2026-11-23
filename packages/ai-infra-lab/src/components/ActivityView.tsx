@@ -18,6 +18,14 @@ import type {
   Workspace,
 } from '../types.ts'
 import { LessonExplorer } from './LessonExplorer.tsx'
+import {
+  AlertIcon,
+  FastTrackIcon,
+  LockIcon,
+  NoteIcon,
+  RefreshIcon,
+  UnlockIcon,
+} from './Icons.tsx'
 import { CodeEditor } from './CodeEditor.tsx'
 import { DataSourceBadge } from './DataSourceBadge.tsx'
 import { DecodeTimingChart } from './DecodeTimingChart.tsx'
@@ -99,15 +107,15 @@ const UNIT_EXAMPLES: Record<UnitDimension, readonly string[]> = {
 function kindLabel(kind: Exercise['kind'], locale: Locale): string {
   switch (kind) {
     case 'code':
-      return tr(locale, '💻 代码实验', '💻 Code')
+      return tr(locale, '代码实验', 'Code')
     case 'estimate':
-      return tr(locale, '📐 容量/算力估算', '📐 Estimate')
+      return tr(locale, '容量/算力估算', 'Estimate')
     case 'quiz':
-      return tr(locale, '⚡ 概念小测', '⚡ Quiz')
+      return tr(locale, '概念小测', 'Quiz')
     case 'simulator':
-      return tr(locale, '🎛️ 交互模拟', '🎛️ Simulator')
+      return tr(locale, '交互模拟', 'Simulator')
     case 'explanation':
-      return tr(locale, '✍️ 机制解释', '✍️ Explanation')
+      return tr(locale, '机制解释', 'Explanation')
   }
 }
 
@@ -312,7 +320,8 @@ export function ActivityView({
               <span className="ail-pill">{kindLabel(exercise.kind, locale)}</span>
               {exercise.fastTrackSkipLesson && (
                 <span className="ail-pill ail-pill-accent">
-                  {tr(locale, '⚡ 快速通关检定题', '⚡ Fast-Track Gate')}
+                  <FastTrackIcon size={11} />
+                  <span>{tr(locale, '快速通关检定题', 'Fast-Track Gate')}</span>
                 </span>
               )}
               {exercise.resourceProfile && (
@@ -361,7 +370,7 @@ export function ActivityView({
           {stepStatuses.length > 0 && (
             <div className="ail-steps-box">
               <div className="ail-steps-title">
-                {tr(locale, '📋 微步骤验证契约（Step Contracts）', '📋 Micro-Step Contracts')}
+                {tr(locale, '微步骤验证契约（Step Contracts）', 'Micro-Step Contracts')}
               </div>
               <div className="ail-steps-grid">
                 {stepStatuses.map(({ step, state, detail }) => (
@@ -387,8 +396,8 @@ export function ActivityView({
                 <strong>
                   {tr(
                     locale,
-                    '🔮 先预测再运行（必填）：在执行实测前，先写下你预期的趋势、数量级或瓶颈原因',
-                    '🔮 Predict Before Running (Required): State your expected magnitude, speedup, or bottleneck first',
+                    '先预测再运行（必填）：在执行实测前，先写下你预期的趋势、数量级或瓶颈原因',
+                    'Predict Before Running (Required): State your expected magnitude, speedup, or bottleneck first',
                   )}
                 </strong>
                 <textarea
@@ -469,12 +478,15 @@ export function ActivityView({
           />}
 
           {environment && !environment.available && (
-            <p className="ail-inline-warn">
-              {tr(
-                locale,
-                '⚠️ 当前 Docker 实验环境尚未就绪，请先参考顶部环境提示卡准备镜像后再运行代码。',
-                '⚠️ Docker sandbox is not ready yet. Prepare the image from the banner above to execute code.',
-              )}
+            <p className="ail-inline-warn ail-error-banner-text">
+              <AlertIcon size={13} />
+              <span>
+                {tr(
+                  locale,
+                  '当前 Docker 实验环境尚未就绪，请先参考顶部环境提示卡准备镜像后再运行代码。',
+                  'Docker sandbox is not ready yet. Prepare the image from the banner above to execute code.',
+                )}
+              </span>
             </p>
           )}
 
@@ -482,8 +494,8 @@ export function ActivityView({
             <p className="ail-inline-warn">
               {tr(
                 locale,
-                '👆 请先填写上方的“先预测再运行”输入框，解锁运行按钮。',
-                '👆 Fill in the prediction box above before running.',
+                '请先填写上方的“先预测再运行”输入框，解锁运行按钮。',
+                'Fill in the prediction box above before running.',
               )}
             </p>
           )}
@@ -841,7 +853,7 @@ export function ActivityView({
         <div className="ail-scaffold-header">
           <div>
             <strong>
-              {tr(locale, '🪜 四级渐进提示阶梯 & 独立尝试', '🪜 4-Level Hint Ladder & Independent Attempt')}
+              {tr(locale, '四级渐进提示阶梯 & 独立尝试', '4-Level Hint Ladder & Independent Attempt')}
             </strong>
             <small>
               {tr(
@@ -857,7 +869,8 @@ export function ActivityView({
             disabled={busy}
             onClick={onBeginIndependent}
           >
-            {tr(locale, '🔄 开启独立新尝试', '🔄 Begin Independent Attempt')}
+            <RefreshIcon size={13} />
+            <span>{tr(locale, '开启独立新尝试', 'Begin Independent Attempt')}</span>
           </button>
         </div>
 
@@ -878,8 +891,8 @@ export function ActivityView({
                   }
                 }}
               >
-                {unlocked ? '🔓 ' : '🔒 '}
-                {tr(locale, item.zh, item.en)}
+                {unlocked ? <UnlockIcon size={12} /> : <LockIcon size={12} />}
+                <span>{tr(locale, item.zh, item.en)}</span>
               </button>
             )
           })}
@@ -899,7 +912,10 @@ export function ActivityView({
         {/* Personal Lab Note */}
         <details className="ail-note-details">
           <summary>
-            {tr(locale, '📝 当前练习实验随手记（自动保存）', '📝 Personal Exercise Lab Note (Auto-saved)')}
+            <span className="ail-error-banner-text">
+              <NoteIcon size={13} />
+              <span>{tr(locale, '当前练习实验随手记（自动保存）', 'Personal Exercise Lab Note (Auto-saved)')}</span>
+            </span>
           </summary>
           <textarea
             rows={3}

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { GlossaryEntry, Locale } from '../types.ts'
+import { BookIcon } from './Icons.tsx'
 import { pickText, tr } from './i18n.ts'
 
 export interface GlossaryDrawerProps {
@@ -48,7 +49,10 @@ export function GlossaryDrawer({
     >
       <div className="ail-drawer-header">
         <div>
-          <strong>{tr(locale, '📖 算力与系统术语表', '📖 AI Infra Glossary')}</strong>
+          <strong>
+            <BookIcon size={14} />
+            <span>{tr(locale, '算力与系统术语表', 'AI Infra Glossary')}</span>
+          </strong>
           <small>
             {tr(
               locale,

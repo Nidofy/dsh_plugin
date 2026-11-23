@@ -7,6 +7,7 @@ import type {
   Workspace,
 } from '../types.ts'
 import { MarkdownView } from './MarkdownView.tsx'
+import { MentorIcon } from './Icons.tsx'
 import { tr } from './i18n.ts'
 
 export interface MentorDrawerProps {
@@ -54,7 +55,7 @@ export function MentorDrawer({
           onClick={onToggle}
           title={tr(locale, '展开 AI 导师问答栏', 'Expand AI Mentor Drawer')}
         >
-          <span>🤖</span>
+          <MentorIcon size={15} />
           <span className="ail-mentor-rail-text">
             {tr(locale, 'AI 导师', 'Mentor')}
           </span>
@@ -98,7 +99,10 @@ export function MentorDrawer({
     >
       <div className="ail-drawer-header">
         <div>
-          <strong>{tr(locale, '🤖 AI 系统导师', '🤖 AI Systems Mentor')}</strong>
+          <strong>
+            <MentorIcon size={14} />
+            <span>{tr(locale, 'AI 系统导师', 'AI Systems Mentor')}</span>
+          </strong>
           <small>
             {workspace
               ? `${workspace.exercise.id} · ${tr(locale, '苏格拉底式启发引导', 'Socratic Guidance')}`

@@ -1,11 +1,12 @@
-import { createElement } from 'react'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
+import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
 import { Workbench } from './workbench.tsx'
 import { createApi } from './client-api.ts'
+import { InfraLabIcon } from './components/Icons.tsx'
 
 const ns = 'ai-infra-lab'
 declare module '@deepseek-ai/dsh-client-ui-slots' {
@@ -15,6 +16,10 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
 }
 
 export const inject = ['slots', 'locale', 'layout']
+
+function SidebarGlyph({ size }: PropsRuntime<'sidebar.panellist'>) {
+  return <InfraLabIcon size={size} />
+}
 
 export function apply(ctx: Context): void {
   ctx.effect(() =>
@@ -40,7 +45,7 @@ export function apply(ctx: Context): void {
         locale: ns,
         label: () => ctx.locale.bind(ns)('title'),
       },
-      () => createElement('span', { 'aria-hidden': true }, '⚡'),
+      SidebarGlyph,
     ),
   )
 }

@@ -15,7 +15,7 @@ let original, runId, archivedSweep, oldestEngine
 try {
   for (const [version,revision,contentVersion = version] of [
     ['0.1.0','145f85e'], ['0.2.0','58492c3'], ['0.3.0','3d0f63b'],
-    ['0.4.0','e689c13'], ['0.5.0','f88bad2'], ['0.6.0','31d3a4b'], ['0.6.1','47dd1c6','0.6.0'], ['0.7.0','93ca5df'], ['0.8.0','9fff27f'], ['0.9.0','44df5f4'], ['1.0.0',null],
+    ['0.4.0','e689c13'], ['0.5.0','f88bad2'], ['0.6.0','31d3a4b'], ['0.6.1','47dd1c6','0.6.0'], ['0.7.0','93ca5df'], ['0.8.0','9fff27f'], ['0.9.0','44df5f4'], ['1.0.0','4671267'], ['1.0.1',null,'1.0.0'],
   ]) {
     let Engine=Candidate
     if (revision) {
@@ -82,6 +82,7 @@ try {
         const report=engine.learningReport()
         assert.ok(report.includes(engine.run(runId).codeHash))
         assert.equal(engine.learningReport(),report)
+        original=snapshot(engine)
       }
       if (archivedSweep) assert.deepEqual(engine.store.sweep(archivedSweep.id),archivedSweep)
       archives.set(version,{raw:engine.exportData(),contentVersion})

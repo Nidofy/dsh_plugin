@@ -10,7 +10,7 @@ export function MasteryRadar({overview,locale}:{overview:Overview;locale:Locale}
     <div className="ail-radar-grid"><svg viewBox="0 0 220 220" role="img" aria-label={{zh:'每轴表示该域通过的单元比例，外边界为全部单元。',en:'Axes show the share of verified units. The perimeter represents every unit.'}[locale]}>
       {[.25,.5,.75,1].map(n=><polygon key={n} points={outline(()=>n)} fill="none" stroke="currentColor" opacity=".25"/>)}
       {rows.map((r,i)=>{const [x,y]=at(i,82),[lx,ly]=at(i,97);return <g key={r.stage}><line x1={110} y1={110} x2={x} y2={y} stroke="currentColor" opacity=".25"/><text x={lx} y={ly} textAnchor="middle" dominantBaseline="central" fill="currentColor">{r.stage}</text></g>})}
-      <polygon points={outline(i=>(rows[i]!.assisted+rows[i]!.independent)/(rows[i]!.total||1))} fill="var(--ail-formula-fg)" fillOpacity=".24" stroke="var(--ail-formula-fg)"/>
+      <polygon points={outline(i=>(rows[i]!.assisted+rows[i]!.independent)/(rows[i]!.total||1))} fill="var(--ail-measured-fg)" fillOpacity=".24" stroke="var(--ail-measured-fg)"/>
       <polygon points={outline(i=>rows[i]!.independent/(rows[i]!.total||1))} fill="var(--ail-accent)" fillOpacity=".46" stroke="var(--ail-accent)"/>
     </svg><table><thead><tr><th>{{zh:'能力域',en:'Domain'}[locale]}</th>{(['incomplete','assisted','independent'] as const).map(k=><th key={k}>{masteryLabels[k][locale]}</th>)}</tr></thead>
     <tbody>{rows.map(r=><tr key={r.stage}><th>{r.stage} · {r.name[locale]}</th><td>{r.incomplete}</td><td>{r.assisted}</td><td>{r.independent}</td></tr>)}</tbody></table></div>

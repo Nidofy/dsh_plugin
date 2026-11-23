@@ -1,6 +1,7 @@
 import {useState} from 'react'
 import type {Exercise,Locale} from '../types.ts'
 import {CodeEditor, type CodeEditorProps} from './CodeEditor.tsx'
+import {FileEditIcon, LockIcon} from './Icons.tsx'
 
 export function MultiFileEditor({exercise,locale,value,onChange,...editor}: CodeEditorProps & {exercise:Exercise;locale:Locale}) {
   const files=exercise.projectFiles!
@@ -17,8 +18,8 @@ export function MultiFileEditor({exercise,locale,value,onChange,...editor}: Code
   const t=(zh:string,en:string)=>({zh,en})[locale]
   return <div className="ail-project"><div className="ail-presets" role="tablist" aria-label={t('工程模块','Project modules')}>
     {files.map(f=><button type="button" role="tab" aria-selected={f.name===file.name} key={f.name} onClick={()=>setName(f.name)}>
-      {f.editable?'✎':'🔒'} {f.name}</button>)}</div>
+      {f.editable?<FileEditIcon size={12}/>:<LockIcon size={12}/>}<span>{f.name}</span></button>)}</div>
     <p>{file.editable?t('可修改模块','Editable module'):t('服务端提供的只读调用契约','Read-only caller supplied by the host')}</p>
     <CodeEditor key={file.name} {...editor} locale={locale} projectSources={files.map(f=>f.editable?contents[f.name]??'':f.starter)} label={file.name} value={text} onChange={change} readOnly={editor.readOnly||!file.editable}/>
-    {file.editable && <button disabled={editor.readOnly} className="ail-btn" onClick={()=>change(file.starter)}>{t('恢复本文件的初始故障','Restore this file’s initial defect')}</button>}</div>
+    {file.editable && <div><button type="button" disabled={editor.readOnly} className="ail-btn ail-btn-sm" onClick={()=>change(file.starter)}>{t('恢复本文件的初始故障','Restore this file’s initial defect')}</button></div>}</div>
 }
