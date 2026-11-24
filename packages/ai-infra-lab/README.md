@@ -4,14 +4,15 @@
 
 A bilingual, CPU-first course in AI infrastructure with worked examples, graded labs and a local learning journal.
 
-82 个单元均提供双语图解、手算示例、预测题和小结。实验中可逐级查看概念、步骤、公式与边界、局部伪代码。代码题可另外打开参考实现。
-All 82 units include a diagram, a worked example, a prediction and takeaways in both languages. Four hints progress from intuition to pseudocode. Code exercises also include a separate reference implementation.
+106 个单元均提供双语图解、手算示例、预测题和小结。实验中可逐级查看概念、步骤、公式与边界、局部伪代码。代码题可另外打开参考实现。
+All 106 units include a diagram, a worked example, a prediction and takeaways in both languages. Four hints progress from intuition to pseudocode. Code exercises also include a separate reference implementation.
 
 在同一道代码题完成两次运行后，可选择任意两条记录对照预测、参数、检查项和指标。B05 展示模拟缓冲区实际记录的 HBM/SRAM 读写字节，分布式题展示各 rank 的通信调用。开放设计说明会存入学习档案，可在导师栏选择失败步骤或讨论自己的容量分析。
 After two runs of the same exercise, select any pair to compare predictions, settings, checks and measurements. B05 plots the bytes read and written through the simulated buffers. Distributed exercises show communication calls by rank. The tutor accepts questions about a failed step or a saved capacity analysis.
 
 ## 课程与工作台
 
+- **T01–Z04 · 编译后端、稀疏量化、通信重叠、检索与集群成本** — 比较寄存器溢出、缓存占用、检索召回与每百万词元成本。四个四文件工程将局部修复放回端到端负载验证。Trace register spills, quantized storage, distributed overlap, retrieval recall and energy cost. Four incident projects test the repairs under end-to-end load.
 - **N01–S04 · 长上下文、多模态、内核、服务和集群可靠性** — 从块稀疏注意力、视觉词元折叠与内核流水线，到租户公平性、检查点恢复和四套跨模块故障排查工程。Trace memory traffic, test four-rank reductions, and inspect causality and ownership across modules.
 
 - **I01–M04 · 低比特量化、下一代推理、后训练与综合排障** — 分组 INT8 / SmoothQuant / W4A16 位打包 / 块缩放 FP8；无损投机采样、Radix 前缀树、四进程 `2P2D` 分离传输与 DFA 词表掩码；FFD 变长装箱、GRPO 无偏 KL、分块抢占与 `2×2 TP×DP` 正交进程组；BPE、`np.memmap` 稀疏切片、胖树分层通信与算子剪枝调优，配合四套多文件综合故障排查工程。
@@ -52,6 +53,6 @@ npm run check
 npm run check:full
 ```
 
-本地安装包 `dsh-plugin-ai-infra-lab-3.0.0.tgz` 适配 DeepSeek Harness `0.2.2-rc.5`。在插件管理器中选择此文件即可安装。本版支持多文件故障排障、可选起点自测、十七维实证雷达、量纲算账草稿、双方案对比、按次导出复现卡、源码差异与多轨时间线、岗位路径与收藏夹、架构推演台、离线补全、全局检索和可复现实验报告。兼容范围为 `>=0.2.1-rc.2 <0.3.0-0 || 0.2.2-rc.5`，离线安装门禁覆盖 `0.2.1-rc.2`、`0.2.1-rc.5` 和 `0.2.2-rc.5`。
+本地安装包 `dsh-plugin-ai-infra-lab-4.0.0.tgz` 适配 DeepSeek Harness `0.2.2-rc.5`。在插件管理器中选择此文件即可安装。本版支持多文件故障排障、可选起点自测、限时闭卷自测、实测基准对标墙、二十二维实证雷达、量纲算账草稿、双方案对比、按次导出复现卡、源码差异与多轨时间线、岗位路径与收藏夹、架构推演台、离线补全、全局检索和可复现实验报告。兼容范围为 `>=0.2.1-rc.2 <0.3.0-0 || 0.2.2-rc.5`，离线安装门禁覆盖 `0.2.1-rc.2`、`0.2.1-rc.5` 和 `0.2.2-rc.5`。
 
-Select `dsh-plugin-ai-infra-lab-3.0.0.tgz` in the plugin manager to install it on DeepSeek Harness `0.2.2-rc.5`. This edition includes incident projects, optional placement, seventeen-domain mastery, a unit-aware scratchpad, A/B architecture comparisons and per-run reproduction cards, local source diffs, trace inspection, learning tracks, bookmarks, system blueprints, local completions, global search and reproducible reports. Offline installation checks also cover the earlier `0.2.1-rc.2` and `0.2.1-rc.5` hosts.
+Select `dsh-plugin-ai-infra-lab-4.0.0.tgz` in the plugin manager to install it on DeepSeek Harness `0.2.2-rc.5`. This edition includes incident projects, optional placement, timed closed-book drills, container benchmarks, twenty-two-domain mastery, a unit-aware scratchpad, A/B architecture comparisons and per-run reproduction cards, local source diffs, trace inspection, learning tracks, bookmarks, system blueprints, local completions, global search and reproducible reports. Offline installation checks also cover the earlier `0.2.1-rc.2` and `0.2.1-rc.5` hosts.

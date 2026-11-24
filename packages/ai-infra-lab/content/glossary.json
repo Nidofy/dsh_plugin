@@ -2671,5 +2671,773 @@
       "en": "Occupancy on a parking map uses every marked bay as its denominator, including unlit rows."
     },
     "firstLessonId": "S01"
+  },
+  {
+    "term": "affine-pointer-lowering",
+    "firstLessonId": "T01",
+    "title": {
+      "zh": "仿射指针降级",
+      "en": "Affine pointer lowering"
+    },
+    "short": {
+      "zh": "用块起点和固定元素步幅把多维坐标变为一维地址。",
+      "en": "Express multidimensional coordinates as one linear address using a base and fixed strides."
+    },
+    "analogy": {
+      "zh": "车厢起点加排距再加座位间距，三段距离合起来定位一张车票。",
+      "en": "A carriage origin, a row pitch and a seat offset together locate one ticket holder."
+    }
+  },
+  {
+    "term": "predicated-load-mask",
+    "firstLessonId": "T01",
+    "title": {
+      "zh": "谓词加载掩码",
+      "en": "Predicated load mask"
+    },
+    "short": {
+      "zh": "每条通道先判断是否合法，仅启用的通道发起内存事务。",
+      "en": "A per-lane Boolean guard permits only valid lanes to start a memory operation."
+    },
+    "analogy": {
+      "zh": "邮差手里的投递清单划掉空屋后才出发，经过那扇门也不用伸手。",
+      "en": "A delivery list crosses out empty houses before the carrier sets out, so their doors are never opened."
+    }
+  },
+  {
+    "term": "vector-alignment-peeling",
+    "firstLessonId": "T02",
+    "title": {
+      "zh": "对齐前导剥离",
+      "en": "Alignment peeling"
+    },
+    "short": {
+      "zh": "先执行少量标量迭代，把剩余循环的起点移到向量边界。",
+      "en": "Run early iterations as scalars so the remaining loop starts on a vector boundary."
+    },
+    "analogy": {
+      "zh": "贴瓷砖时先补墙角的窄条，下一块整砖才能对上格线。",
+      "en": "A narrow tile cut for the corner lets the next full floor tile start on the grid."
+    }
+  },
+  {
+    "term": "linear-scan-allocation",
+    "firstLessonId": "T03",
+    "title": {
+      "zh": "线性扫描分配",
+      "en": "Linear-scan allocation"
+    },
+    "short": {
+      "zh": "依次处理区间起点，过期后归还物理寄存器。",
+      "en": "Process interval starts in order and recycle physical registers after expiry."
+    },
+    "analogy": {
+      "zh": "车站按到达顺序分配站台，离站记录决定下一趟能否靠站。",
+      "en": "A platform dispatcher handles arrivals in order and checks the departure log before reusing a platform."
+    }
+  },
+  {
+    "term": "register-spill-slot",
+    "firstLessonId": "T03",
+    "title": {
+      "zh": "寄存器溢出栈槽",
+      "en": "Register spill slot"
+    },
+    "short": {
+      "zh": "在局部内存中为未获得寄存器的值分配的存储位置。",
+      "en": "A local-memory location reserved for a value that cannot stay in a physical register."
+    },
+    "analogy": {
+      "zh": "桌面放不下的文件移到编号抽屉，下次查阅还要再取出一次。",
+      "en": "A folder moved from a full desk to a numbered drawer costs a second trip when it is needed again."
+    }
+  },
+  {
+    "term": "occupancy-cliff",
+    "firstLessonId": "T03",
+    "title": {
+      "zh": "驻留数台阶",
+      "en": "Occupancy cliff"
+    },
+    "short": {
+      "zh": "单块资源增加越过分配粒度后，能同时驻留的完整线程块数骤减。",
+      "en": "A resource threshold reduces the integer number of whole blocks that can reside together."
+    },
+    "analogy": {
+      "zh": "渡船多装一只箱子可能放不下整辆货车，空出的长度不足以补上一辆。",
+      "en": "One extra crate on each truck can force an entire truck off the ferry at the loading limit."
+    }
+  },
+  {
+    "term": "latency-weighted-height",
+    "firstLessonId": "T04",
+    "title": {
+      "zh": "延迟加权高度",
+      "en": "Latency-weighted height"
+    },
+    "short": {
+      "zh": "从节点到任一出口，路径上指令延迟和的最大值。",
+      "en": "The maximum sum of instruction latencies along a path from a node to an exit."
+    },
+    "analogy": {
+      "zh": "一张订单要多道工序时，最久的后续工序链决定还能提前多少交货。",
+      "en": "For a job with several finishing routes, the longest remaining chain sets the earliest delivery."
+    }
+  },
+  {
+    "term": "instruction-list-scheduling",
+    "firstLessonId": "T04",
+    "title": {
+      "zh": "指令列表调度",
+      "en": "Instruction list scheduling"
+    },
+    "short": {
+      "zh": "逐个发射槽从就绪指令中按优先级选择一个。",
+      "en": "Select one ready instruction per issue slot using a priority order."
+    },
+    "analogy": {
+      "zh": "厨房排菜时从备料已齐的单子中先做后续工序多的一道。",
+      "en": "A cook chooses from dishes with all ingredients ready, favoring one with a longer finishing sequence."
+    }
+  },
+  {
+    "term": "semi-structured-2to4-sparsity",
+    "firstLessonId": "U01",
+    "title": {
+      "zh": "二比四结构化稀疏",
+      "en": "Two-out-of-four sparsity"
+    },
+    "short": {
+      "zh": "每个连续四元组仅存放两个值及其位置。",
+      "en": "A fixed group of four stores exactly two values and their positions."
+    },
+    "analogy": {
+      "zh": "每排四个展位中固定开放两个，巡视员沿每排走相同的步数。",
+      "en": "A hall opens exactly two of every four booths, giving each aisle the same inspection workload."
+    }
+  },
+  {
+    "term": "sparse-index-metadata",
+    "firstLessonId": "U01",
+    "title": {
+      "zh": "稀疏索引元数据",
+      "en": "Sparse index metadata"
+    },
+    "short": {
+      "zh": "用少量位记录压缩值在原四元组中的局部列。",
+      "en": "Compact bit fields identify the original local column of each surviving weight."
+    },
+    "analogy": {
+      "zh": "两张票的座号都写在同一张存根上，不能只把票价加进账本。",
+      "en": "Two seat numbers fit on one ticket stub, and the stub still takes space beside the ticket prices."
+    }
+  },
+  {
+    "term": "walsh-hadamard-rotation",
+    "firstLessonId": "U02",
+    "title": {
+      "zh": "沃尔什–哈达玛旋转",
+      "en": "Walsh–Hadamard rotation"
+    },
+    "short": {
+      "zh": "通过多级加减蝶形实现的归一化正交变换。",
+      "en": "A normalized orthogonal transform implemented with stages of sums and differences."
+    },
+    "analogy": {
+      "zh": "两轨录音换成中置与侧置轨，按约定比例合回仍能听到原来的左右声道。",
+      "en": "A stereo mix can be stored as mid and side tracks and scaled back into the original left and right channels."
+    }
+  },
+  {
+    "term": "channel-crest-factor",
+    "firstLessonId": "U02",
+    "title": {
+      "zh": "通道峰值因子",
+      "en": "Channel crest factor"
+    },
+    "short": {
+      "zh": "某行最大绝对值除以该行的均方根幅值。",
+      "en": "A row's largest absolute value divided by its root mean square magnitude."
+    },
+    "analogy": {
+      "zh": "音量表的峰值针比持续响度高出多少，能看出一声短促的敲击。",
+      "en": "The gap between a peak meter and sustained loudness reveals a sharp tap in a recording."
+    }
+  },
+  {
+    "term": "vector-codebook-quantization",
+    "firstLessonId": "U03",
+    "title": {
+      "zh": "向量码本量化",
+      "en": "Vector codebook quantization"
+    },
+    "short": {
+      "zh": "用最近的代表向量和一个整数编号替代多个相邻权重。",
+      "en": "Represent several neighboring weights with one index into a table of representative vectors."
+    },
+    "analogy": {
+      "zh": "调色卡把一组三色颜料配比印成一个色号，画师只需记录色号。",
+      "en": "A paint swatch assigns one catalog number to a mixture, so a painter can log the number instead of each pigment."
+    }
+  },
+  {
+    "term": "precomputed-lut-gemv",
+    "firstLessonId": "U03",
+    "title": {
+      "zh": "查表矩阵向量乘",
+      "en": "Lookup-table GEMV"
+    },
+    "short": {
+      "zh": "预计算各段输入与码字的点积，再依据权重编号求和。",
+      "en": "Precompute products between input segments and codewords, then sum according to each weight row's indices."
+    },
+    "analogy": {
+      "zh": "柜台按本日汇率先印价目表，逐张订单只查编号并相加。",
+      "en": "A till prints today's converted prices once and then totals each order by looking up item numbers."
+    }
+  },
+  {
+    "term": "channel-wise-key-quantization",
+    "firstLessonId": "U04",
+    "title": {
+      "zh": "按通道量化键",
+      "en": "Channel-wise key quantization"
+    },
+    "short": {
+      "zh": "沿一段历史时间为每个键通道独立估计刻度和最小值。",
+      "en": "Estimate a separate scale and minimum for each key channel over a block of time."
+    },
+    "analogy": {
+      "zh": "车间按每台仪表各自的历史量程刻刻度，温度和压力不会挤在同一把尺上。",
+      "en": "A workshop calibrates each instrument against its own readings, keeping pressure and temperature off a shared scale."
+    }
+  },
+  {
+    "term": "fp16-residual-tail-window",
+    "firstLessonId": "U04",
+    "title": {
+      "zh": "浮点尾窗",
+      "en": "Floating residual tail window"
+    },
+    "short": {
+      "zh": "尚未凑满量化块的一段最新键值继续用浮点保存。",
+      "en": "Keep the newest keys and values in floating point until a complete quantization block is available."
+    },
+    "analogy": {
+      "zh": "装订工把未满一帖的新页留在桌面，凑齐才装成一册放上书架。",
+      "en": "A binder keeps loose pages on the desk until there are enough for a full signature on the shelf."
+    }
+  },
+  {
+    "term": "fine-grained-comm-overlap",
+    "firstLessonId": "V01",
+    "title": {
+      "zh": "细粒度通算重叠",
+      "en": "Fine-grained compute/communication overlap"
+    },
+    "short": {
+      "zh": "按数据依赖拆解工作，使一块的传输和另一块的计算并行。",
+      "en": "Partition work at data boundaries so one transfer can overlap another piece's computation."
+    },
+    "analogy": {
+      "zh": "洗衣和晾衣可以分批衔接，第一篮晾晒时洗衣机已装入下一篮。",
+      "en": "Laundry can be washed in batches, with the first load drying while the washer runs the second."
+    }
+  },
+  {
+    "term": "ring-ag-gemm-pipelining",
+    "firstLessonId": "V02",
+    "title": {
+      "zh": "环形聚集乘法流水",
+      "en": "Ring all-gather GEMM pipeline"
+    },
+    "short": {
+      "zh": "输入分片沿邻居交换，本地权重与已到达的块逐块相乘。",
+      "en": "Exchange input shards with neighboring ranks and multiply ready blocks against local weights."
+    },
+    "analogy": {
+      "zh": "传阅校样时先批注手中这一页，旁边的传递员正在送来下一页。",
+      "en": "An editor marks the page already on the desk while a courier brings the next proof."
+    }
+  },
+  {
+    "term": "bidirectional-dualpipe",
+    "firstLessonId": "V03",
+    "title": {
+      "zh": "双向 DualPipe 流水",
+      "en": "Bidirectional DualPipe"
+    },
+    "short": {
+      "zh": "微批从两个端点进入，用拆分反传与阶段间重叠安排计算。",
+      "en": "Feed microbatches from opposite ends and coordinate split backward work across stages."
+    },
+    "analogy": {
+      "zh": "两端各进一辆巡检车，站台调度员须看清每辆车自己的返程方向。",
+      "en": "Inspection cars enter from opposite ends and each station must respect the return route of the particular car."
+    }
+  },
+  {
+    "term": "activation-weight-grad-split",
+    "firstLessonId": "V03",
+    "title": {
+      "zh": "输入与权重梯度拆分",
+      "en": "Input and weight gradient split"
+    },
+    "short": {
+      "zh": "把需送给上游的输入梯度与可在本地延迟计算的权重梯度分开。",
+      "en": "Separate the input gradient needed upstream from the local weight gradient that can be deferred."
+    },
+    "analogy": {
+      "zh": "验收员先回电话通知上一站放行，再利用柜台空闲时间填自己的账簿。",
+      "en": "An inspector phones the previous station to release its queue before writing the local ledger in a spare slot."
+    }
+  },
+  {
+    "term": "zero3-parameter-sharding",
+    "firstLessonId": "V04",
+    "title": {
+      "zh": "全分片参数",
+      "en": "Fully sharded parameters"
+    },
+    "short": {
+      "zh": "每个进程长期只拥有完整参数的一个子区间。",
+      "en": "Each process retains a proper slice of the full parameters between layer computations."
+    },
+    "analogy": {
+      "zh": "四家档案馆分别保管同册档案的四段，需要整册时才临时调阅。",
+      "en": "Four archives retain different sections of a volume and assemble the full volume only for a reading."
+    }
+  },
+  {
+    "term": "double-buffered-param-prefetch",
+    "firstLessonId": "V04",
+    "title": {
+      "zh": "参数双缓冲预取",
+      "en": "Double-buffered parameter prefetch"
+    },
+    "short": {
+      "zh": "一个缓冲供当前计算读取，另一个接收下一层参数。",
+      "en": "One buffer feeds current compute while a second receives the next layer's weights."
+    },
+    "analogy": {
+      "zh": "一只放映盘播放时，场务员把下一场的胶卷装上另一只盘。",
+      "en": "One reel plays while a projectionist threads the next scene onto the other reel."
+    }
+  },
+  {
+    "term": "reduce-scatter-grad-sync",
+    "firstLessonId": "V04",
+    "title": {
+      "zh": "归约散射梯度同步",
+      "en": "Reduce-scatter gradient synchronization"
+    },
+    "short": {
+      "zh": "对各进程梯度求和后按所有者交付各区间。",
+      "en": "Sum contributions across ranks and deliver each reduced gradient slice to its owner."
+    },
+    "analogy": {
+      "zh": "各分店的明细按商品汇总后，采购员各自只领取自己负责品类的小计。",
+      "en": "After receipts from all stores are totaled, each buyer receives only the subtotal for their own categories."
+    }
+  },
+  {
+    "term": "transient-full-weight-cap",
+    "firstLessonId": "V04",
+    "title": {
+      "zh": "完整参数临时驻留上限",
+      "en": "Transient full-weight cap"
+    },
+    "short": {
+      "zh": "某一时刻仍为当前或预取层服务的完整参数容量上限。",
+      "en": "An upper bound on full-weight storage serving current or prefetched layers at one instant."
+    },
+    "analogy": {
+      "zh": "配药台只给正在核对和下一张处方各留一只托盘，多余处方留在架上。",
+      "en": "A dispensary bench has one tray for the prescription under review and one for the next, with the rest on the shelf."
+    }
+  },
+  {
+    "term": "product-quantization",
+    "firstLessonId": "W01",
+    "title": {
+      "zh": "乘积量化",
+      "en": "Product quantization"
+    },
+    "short": {
+      "zh": "把向量切成多个子空间，各用独立聚类中心的编号表示。",
+      "en": "Represent each disjoint vector segment by a centroid index from its own subspace."
+    },
+    "analogy": {
+      "zh": "邮址由省、市、街分别编码，三本目录中的相同序号含义不同。",
+      "en": "An address has separate region, city and street codes. The same number means different things in their three directories."
+    }
+  },
+  {
+    "term": "asymmetric-distance-computation",
+    "firstLessonId": "W01",
+    "title": {
+      "zh": "非对称距离计算",
+      "en": "Asymmetric distance computation"
+    },
+    "short": {
+      "zh": "用未压缩查询计算到压缩库向量的近似距离。",
+      "en": "Compute approximate document distances using a query that remains unquantized."
+    },
+    "analogy": {
+      "zh": "地图上村庄位置只标到网格点，测距的人仍可从自己精确的位置出发。",
+      "en": "Villages may be pinned to a map grid while a surveyor measures from their exact current position."
+    }
+  },
+  {
+    "term": "inverted-file-nprobe",
+    "firstLessonId": "W02",
+    "title": {
+      "zh": "倒排桶探测数",
+      "en": "Inverted-list probe count"
+    },
+    "short": {
+      "zh": "查询时选入扫描的最近粗质心桶的数量。",
+      "en": "The number of nearest coarse lists opened during a query."
+    },
+    "analogy": {
+      "zh": "查找临界街区的店铺时，多翻相邻区的名册能补到隔一条街的门店。",
+      "en": "Looking in a neighboring district's directory can recover a shop just across a boundary."
+    }
+  },
+  {
+    "term": "coarse-centroid-residual",
+    "firstLessonId": "W02",
+    "title": {
+      "zh": "粗质心残差",
+      "en": "Coarse-centroid residual"
+    },
+    "short": {
+      "zh": "库向量减去其所属粗中心后得到的局部坐标。",
+      "en": "Local coordinates obtained by subtracting the assigned coarse centroid from a stored vector."
+    },
+    "analogy": {
+      "zh": "地铁出口编号加上向北多少米，才组成能在全市比较的位置。",
+      "en": "An exit number and a northward displacement together locate a point on the citywide map."
+    }
+  },
+  {
+    "term": "hnsw-beam-search",
+    "firstLessonId": "W03",
+    "title": {
+      "zh": "HNSW 束搜索",
+      "en": "HNSW beam search"
+    },
+    "short": {
+      "zh": "底层扩展最近的候选，保留容量受限的近邻集合。",
+      "en": "Expand nearest frontier candidates on the base layer while retaining a bounded set of promising neighbors."
+    },
+    "analogy": {
+      "zh": "山径勘察员保留几条尚可通行的岔路，避免因眼前一处低坡就放弃整片山谷。",
+      "en": "A trail survey keeps several promising forks open instead of abandoning a valley at the first local dip."
+    }
+  },
+  {
+    "term": "pointer-chasing-latency",
+    "firstLessonId": "W03",
+    "title": {
+      "zh": "指针追逐延迟",
+      "en": "Pointer-chasing latency"
+    },
+    "short": {
+      "zh": "下一次读取的地址依赖前一次返回的邻居编号，限制并行预取。",
+      "en": "The next read address depends on a returned neighbor ID, limiting independent prefetch."
+    },
+    "analogy": {
+      "zh": "上一张取件条上才写着下一个柜号，仓库员不能提前跑向未知柜子。",
+      "en": "Each pickup slip reveals the next locker number, so the clerk cannot walk to that locker in advance."
+    }
+  },
+  {
+    "term": "cross-encoder-reranking",
+    "firstLessonId": "W04",
+    "title": {
+      "zh": "交叉编码重排",
+      "en": "Cross-encoder reranking"
+    },
+    "short": {
+      "zh": "对查询与每条候选联合编码，用所得分数重新排列候选。",
+      "en": "Jointly encode each query–candidate pair and reorder the candidates by its score."
+    },
+    "analogy": {
+      "zh": "图书员拿着完整问题逐本查看候选书的目录，先前的粗略书单只是起点。",
+      "en": "A librarian checks each candidate's contents against the complete question after an initial shelf search."
+    }
+  },
+  {
+    "term": "rag-stage-budgeting",
+    "firstLessonId": "W04",
+    "title": {
+      "zh": "检索生成分段预算",
+      "en": "RAG stage budgeting"
+    },
+    "short": {
+      "zh": "把首词期限分摊给候选检索、重排等待及计算、上下文预填充。",
+      "en": "Allocate a first-token deadline across retrieval, reranking queues and service, and context prefill."
+    },
+    "analogy": {
+      "zh": "转机行程除了飞行还得留出换航站楼和排队过闸的时间。",
+      "en": "A connecting itinerary must budget terminal transfers and gate queues in addition to airborne time."
+    }
+  },
+  {
+    "term": "dvfs-cubic-power",
+    "firstLessonId": "Y01",
+    "title": {
+      "zh": "频率立方功率模型",
+      "en": "Cubic DVFS power model"
+    },
+    "short": {
+      "zh": "静态功率加上与核心频率立方成正比的动态功率近似。",
+      "en": "Approximate card power by a static offset plus a dynamic term proportional to core frequency cubed."
+    },
+    "analogy": {
+      "zh": "水泵提速后耗电涨得比流量快，待机控制器本身也一直耗电。",
+      "en": "A pump's electricity use can rise faster than its flow, while its control electronics draw power even at idle."
+    }
+  },
+  {
+    "term": "rack-power-capping",
+    "firstLessonId": "Y01",
+    "title": {
+      "zh": "机柜功率封顶",
+      "en": "Rack power capping"
+    },
+    "short": {
+      "zh": "共同供电的各设备在同一时刻不能超过总瓦数限额。",
+      "en": "Devices sharing a rack circuit must stay within an aggregate instantaneous wattage limit."
+    },
+    "analogy": {
+      "zh": "同一插排上的机器同时开机要合算峰值，不能逐台只看各自的铭牌。",
+      "en": "Appliances on one circuit must fit together at peak draw, even if every individual nameplate fits alone."
+    }
+  },
+  {
+    "term": "elastic-checkpoint-resharding",
+    "firstLessonId": "Y02",
+    "title": {
+      "zh": "弹性检查点重分片",
+      "en": "Elastic checkpoint resharding"
+    },
+    "short": {
+      "zh": "在进程数量变化后按全局坐标把旧片段装入新的所有权区间。",
+      "en": "Reassemble old checkpoint slices into new ownership ranges after a process-count change."
+    },
+    "analogy": {
+      "zh": "档案从三只柜改放四只柜时，按连续卷号移交比照搬柜号更可靠。",
+      "en": "Moving records from three cabinets to four follows volume numbers rather than transferring cabinets with matching labels."
+    }
+  },
+  {
+    "term": "spot-preemption-recovery",
+    "firstLessonId": "Y02",
+    "title": {
+      "zh": "抢占实例恢复",
+      "en": "Spot preemption recovery"
+    },
+    "short": {
+      "zh": "抢占发生后利用持久状态在可用进程组继续同一训练轨迹。",
+      "en": "Resume the training trajectory from durable state on the available ranks after preemption."
+    },
+    "analogy": {
+      "zh": "排班缺人时新班组接过在制品和加工记录，才能从上一道工序继续。",
+      "en": "A replacement shift needs both the workpieces and their processing records to pick up at the correct operation."
+    }
+  },
+  {
+    "term": "cost-per-million-tokens",
+    "firstLessonId": "Y03",
+    "title": {
+      "zh": "百万词元成本",
+      "en": "Cost per million tokens"
+    },
+    "short": {
+      "zh": "将同一时段的服务支出除以实际交付词元数再乘一百万。",
+      "en": "Divide serving expenditure by tokens delivered in the same interval and scale to one million."
+    },
+    "analogy": {
+      "zh": "印厂把一天的固定开机费分摊到实际印出的册数上，空转也要付费。",
+      "en": "A print shop spreads a day's press rental over the books actually printed, including idle hours in its bill."
+    }
+  },
+  {
+    "term": "reserved-vs-ondemand-pool",
+    "firstLessonId": "Y04",
+    "title": {
+      "zh": "预留与按需资源池",
+      "en": "Reserved versus on-demand pools"
+    },
+    "short": {
+      "zh": "预付容量和逐次付费容量具有不同边际成本及可用配额。",
+      "en": "Prepaid and metered pools have different marginal charges and remaining quotas."
+    },
+    "analogy": {
+      "zh": "持月票的固定车位用完后，再停车要按次从公共停车场买票。",
+      "en": "A prepaid parking allocation covers a fixed number of spaces before overflow cars buy metered tickets."
+    }
+  },
+  {
+    "term": "wan-rtt-budget",
+    "firstLessonId": "Y04",
+    "title": {
+      "zh": "广域网往返预算",
+      "en": "WAN round-trip budget"
+    },
+    "short": {
+      "zh": "跨区域请求在首词期限中必须预留的网络往返时间。",
+      "en": "Network round-trip time that consumes part of a cross-region first-token deadline."
+    },
+    "analogy": {
+      "zh": "异地送修即使车间立刻开工，来回快递仍要占去交付期限。",
+      "en": "A remote repair shop may start immediately but return shipping still consumes part of the deadline."
+    }
+  },
+  {
+    "term": "data-residency-constraint",
+    "firstLessonId": "Y04",
+    "title": {
+      "zh": "数据驻留约束",
+      "en": "Data residency constraint"
+    },
+    "short": {
+      "zh": "依据请求所属策略限定可处理或保存其内容的地理区域。",
+      "en": "A per-request policy limits the geographic regions allowed to process or store its content."
+    },
+    "analogy": {
+      "zh": "借出的馆藏只能送许可名单内的修复室，空闲的外地工坊也不能随意接件。",
+      "en": "A museum can send an item only to conservation rooms listed on its loan permit, regardless of spare space elsewhere."
+    }
+  },
+  {
+    "term": "unnormalized-hadamard-gain",
+    "firstLessonId": "Z01",
+    "title": {
+      "zh": "未归一化蝶形增益",
+      "en": "Unnormalized Hadamard gain"
+    },
+    "short": {
+      "zh": "未除根号维度使正交蝶形的输出范数增加根号维度倍。",
+      "en": "Omitting the square-root normalization multiplies the output norm by the square root of dimension."
+    },
+    "analogy": {
+      "zh": "音响调音台换了声道组合却漏调总增益，旋钮位置没动而电平变大了。",
+      "en": "A mixer changes its channel matrix without compensating the gain, raising levels with all faders untouched."
+    }
+  },
+  {
+    "term": "premature-buffer-reuse",
+    "firstLessonId": "Z02",
+    "title": {
+      "zh": "缓冲区提前复用",
+      "en": "Premature buffer reuse"
+    },
+    "short": {
+      "zh": "数据使用或通信尚未结束就读取、清零或覆盖其存储。",
+      "en": "Reading, clearing or overwriting storage before an active consumer or transfer has finished."
+    },
+    "analogy": {
+      "zh": "晒相纸还在显影时挪去装下一张，后来洗出的图案就混入了上一张的残影。",
+      "en": "Reusing a developing tray before the previous exposure is finished mixes residue into the next print."
+    }
+  },
+  {
+    "term": "query-residual-mismatch",
+    "firstLessonId": "Z03",
+    "title": {
+      "zh": "查询残差原点错位",
+      "en": "Query residual mismatch"
+    },
+    "short": {
+      "zh": "比较局部文档残差时没有减掉查询对应的粗质心。",
+      "en": "Scoring stored document residuals against a query that was not shifted by the same centroid."
+    },
+    "analogy": {
+      "zh": "把门牌到路口的距离拿来减全市里程桩，会把近邻误算到远处。",
+      "en": "Subtracting a distance from a local intersection from a citywide milepost can send a nearby address far away."
+    }
+  },
+  {
+    "term": "stale-context-cache-key",
+    "firstLessonId": "Z03",
+    "title": {
+      "zh": "过期上下文缓存键",
+      "en": "Stale context-cache key"
+    },
+    "short": {
+      "zh": "缓存身份漏掉影响上下文的文档或版本，使不同材料共用旧页。",
+      "en": "Omitting document identity or revision from a cache key lets changed context reuse an old page."
+    },
+    "analogy": {
+      "zh": "图书馆只按书名取印版而忽略版次，新版勘误就不会出现在复印件上。",
+      "en": "A print room fetching plates by title alone misses corrections introduced in a new edition."
+    }
+  },
+  {
+    "term": "unbounded-retry-storm",
+    "firstLessonId": "Z04",
+    "title": {
+      "zh": "无界重试风暴",
+      "en": "Unbounded retry storm"
+    },
+    "short": {
+      "zh": "失败操作立即重复进入队列，使尝试量远大于原始请求数。",
+      "en": "Failed operations reenter the queue immediately, multiplying attempts beyond original demand."
+    },
+    "analogy": {
+      "zh": "电话总机忙时反复重拨会占用更多线路，却没有增加需要办事的人数。",
+      "en": "Repeated redials consume switchboard capacity without adding any new callers."
+    }
+  },
+  {
+    "term": "circuit-breaker-budget",
+    "firstLessonId": "Z04",
+    "title": {
+      "zh": "熔断准入预算",
+      "en": "Circuit-breaker budget"
+    },
+    "short": {
+      "zh": "依据容量、期限与剩余尝试数决定是否再允许一次执行。",
+      "en": "Admit another attempt only within capacity, deadline and retry limits."
+    },
+    "analogy": {
+      "zh": "急诊分流台必须留出能在到达时限内真正完成处理的床位。",
+      "en": "A triage desk reserves beds for work that can actually finish within the remaining time."
+    }
+  },
+  {
+    "term": "remainder-shard-truncation",
+    "firstLessonId": "Z04",
+    "title": {
+      "zh": "分片尾数截断",
+      "en": "Remainder shard truncation"
+    },
+    "short": {
+      "zh": "等宽整除切分时忘记分配余数元素，尾部状态因此缺失。",
+      "en": "Using floor-sized shards without assigning the remainder drops trailing state."
+    },
+    "analogy": {
+      "zh": "将十一张票平均发给三桌只发三轮，手里剩下的两张仍属于原订单。",
+      "en": "Dealing three rounds from eleven tickets to three tables leaves two tickets still owed."
+    }
+  },
+  {
+    "term": "cascade-amplification-factor",
+    "firstLessonId": "Z04",
+    "title": {
+      "zh": "级联放大系数",
+      "en": "Cascade amplification factor"
+    },
+    "short": {
+      "zh": "原始请求连同后续额外尝试的总数除以初始请求数。",
+      "en": "Total attempts including retries divided by the original request count."
+    },
+    "analogy": {
+      "zh": "一张维修单转派后产生三张催办单，收件箱的增长不等于多了三处故障。",
+      "en": "Three chasers on a repair ticket inflate the inbox without creating three more faults."
+    }
   }
 ]

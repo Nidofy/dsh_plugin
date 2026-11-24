@@ -144,8 +144,8 @@ export function BitLayoutExplorer({ locale, simulatorExercise }: BitLayoutExplor
           <h3 className="ail-sim-title">
             {tr(
               locale,
-              '🔬 IEEE-754 浮点位宽与精度探测器 (FP32 / FP16 / BF16)',
-              '🔬 IEEE-754 Floating-Point Bit Layout Explorer',
+              'IEEE-754 浮点位宽与精度探测器 (FP32 / FP16 / BF16)',
+              'IEEE-754 Floating-Point Bit Layout Explorer',
             )}
           </h3>
           <p className="ail-sim-sub">
@@ -161,7 +161,7 @@ export function BitLayoutExplorer({ locale, simulatorExercise }: BitLayoutExplor
 
       {simulatorExercise?.goalDescription && (
         <div className="ail-sim-goal">
-          <strong>{tr(locale, '🎯 模拟实验目标：', '🎯 Simulator Goal: ')}</strong>
+          <strong>{tr(locale, '模拟实验目标：', 'Simulator Goal: ')}</strong>
           <span>{pickText(simulatorExercise.goalDescription, locale)}</span>
         </div>
       )}

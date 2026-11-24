@@ -28,8 +28,8 @@ it('renders each lecture and embedded explorer in both locales and escapes suppl
     const { MarkdownView } = await import('../src/components/MarkdownView.tsx')
     const { LessonExplorer } = await import('../src/components/LessonExplorer.tsx')
     const c = await loadCatalog()
-    assert.equal(c.lessons.length,82)
-    assert.equal(new Set(c.lessons.map(l=>l.simulatorWidget).filter(Boolean)).size,21)
+    assert.equal(c.lessons.length,106)
+    assert.equal(new Set(c.lessons.map(l=>l.simulatorWidget).filter(Boolean)).size,27)
     const text = '<img src="example"> & <script>fixture</script>'
     for (const locale of ['zh', 'en'] as const) {
       for (const lesson of c.lessons) {
@@ -41,7 +41,7 @@ it('renders each lecture and embedded explorer in both locales and escapes suppl
             measuredPoints: [], simulatorExercise: { goalDescription: { zh: text, en: text }, onComplete() {} } }))
           assert.match(widget, /&lt;img/)
           assert.doesNotMatch(widget, /<(script|img)\b/i)
-          if (['I02', 'J01', 'K04', 'L03', 'M04','N02','O02','P01','Q03','R02','S01'].includes(lesson.id)) {
+          if (['I02', 'J01', 'K04', 'L03', 'M04','N02','O02','P01','Q03','R02','S01','T03','U02','V03','W02','Y01','Z04'].includes(lesson.id)) {
             for (const [, title] of widget.matchAll(/<title>([\s\S]*?)<\/title>/g)) {
               assert.ok(title?.trim() && !title.includes('<!--'), lesson.id + ' SVG tooltip must be a single text node')
             }

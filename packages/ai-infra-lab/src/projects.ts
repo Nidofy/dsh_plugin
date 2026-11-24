@@ -4,11 +4,11 @@ const reserved = new Set(['student.py','submission.py','controller.py','lab_chec
 export function validateProject(files:ProjectFile[]) {
   if (!Array.isArray(files)||files.length<2||files.length>12||!files.some(f=>f.editable)||!files.some(f=>!f.editable)||
       files.some(f=>!f||typeof f.name!=='string'||!/^[a-z][a-z0-9_]{0,28}\.py$/.test(f.name)||reserved.has(f.name)||
-        typeof f.editable!=='boolean'||typeof f.starter!=='string'||typeof f.reference!=='string'||
+        typeof f.editable!=='boolean'||(f.readOnly!==undefined && f.readOnly!==!f.editable)||typeof f.starter!=='string'||typeof f.reference!=='string'||
         f.starter.length>50000||f.reference.length>50000||(!f.editable && f.starter!==f.reference))||
       new Set(files.map(f=>f.name)).size!==files.length) throw Error('工程模块不符合目录契约 / Invalid project module contract')
 }
-export function canonicalProject(ex:Exercise, raw:string):string {
+export function canonicalProject(ex:Pick<Exercise,'projectFiles'>, raw:string):string {
   if (!ex.projectFiles) return raw
   if(typeof raw!=='string'||raw.length>100000)throw Error('工程过大 / Project exceeds size limit')
   let value:unknown

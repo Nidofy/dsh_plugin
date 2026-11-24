@@ -117,6 +117,28 @@ function highlightLine(line: string): ReactNode[] {
   return tokens
 }
 
+export function toggleLineComments(value:string,start:number,end:number) {
+  const first=start===0?0:value.lastIndexOf('\n',start-1)+1
+  const last=end>start && value[end-1]==='\n'?end-1:end
+  const found=value.indexOf('\n',last)
+  const stop=found<0?value.length:found
+  const lines=value.slice(first,stop).split('\n')
+  const content=lines.filter(line=>line.trim())
+  const remove=content.length>0&&content.every(line=>/^\s*#/.test(line))
+  let offset=first,newStart=start,newEnd=end
+  const out=lines.map(line=>{
+    const indent=/^[ \t]*/.exec(line)![0].length
+    const pos=offset+indent
+    offset+=line.length+1
+    if(!line.trim() && lines.length>1)return line
+    const removed=remove?(/^# ?/.exec(line.slice(indent))?.[0].length??0):0
+    const delta=(point:number)=>point<pos?0:remove?-Math.min(removed,point-pos):2
+    newStart+=delta(start);newEnd+=delta(end)
+    return line.slice(0,indent)+(remove?'':'# ')+line.slice(indent+removed)
+  })
+  return {value:value.slice(0,first)+out.join('\n')+value.slice(stop),start:newStart,end:newEnd}
+}
+
 export interface CodeEditorProps {
   readonly projectSources?:readonly string[]
   readonly locale?:'zh'|'en'
@@ -141,10 +163,11 @@ export function CodeEditor({
   const preRef = useRef<HTMLPreElement>(null)
   const gutterRef = useRef<HTMLDivElement>(null)
   const composingRef = useRef(false)
-  const pendingCaret=useRef<{text:string;position:number}>()
+  const [activeLine,setActiveLine]=useState(0)
+  const pendingCaret=useRef<{text:string;position:number;end?:number}>()
   useCaretEffect(()=>{
     const pending=pendingCaret.current
-    if(pending?.text===value)textareaRef.current?.setSelectionRange(pending.position,pending.position)
+    if(pending?.text===value)textareaRef.current?.setSelectionRange(pending.position,pending.end??pending.position)
     pendingCaret.current=undefined
   },[value])
 
@@ -162,6 +185,22 @@ export function CodeEditor({
   }
 
   const lines = useMemo(() => value.split('\n'), [value])
+  const functions=useMemo(()=>{
+    let offset=0
+    return lines.flatMap((line,index)=>{
+      const start=offset
+      offset+=line.length+1
+      const name=/^def\s+([a-zA-Z_]\w*)\s*\(/.exec(line)?.[1]
+      return name?[{name,index,start}]:[]
+    })
+  },[lines])
+  function jump(index:number,start:number) {
+    const area=textareaRef.current
+    if(!area || readOnly || composingRef.current)return
+    area.focus({preventScroll:true});area.setSelectionRange(start,start)
+    area.scrollTo({top:Math.max(0,(index-1)*parseFloat(getComputedStyle(area).lineHeight)),behavior:'smooth'})
+    setActiveLine(index)
+  }
   const highlightedRows = useMemo(
     () => lines.map((line) => highlightLine(line)),
     [lines],
@@ -190,6 +229,13 @@ export function CodeEditor({
     const target = event.currentTarget
     const { selectionStart: start, selectionEnd: end } = target
 
+    if((event.ctrlKey||event.metaKey)&&!event.altKey&&(event.key==='/'||event.code==='Slash')){
+      event.preventDefault();setSuggestion(undefined)
+      const change=toggleLineComments(value,start,end)
+      pendingCaret.current={text:change.value,position:change.start,end:change.end}
+      onChange(change.value)
+      return
+    }
     if((event.ctrlKey||event.metaKey)&&event.code==='Space'){event.preventDefault();suggest(value,start,true);return}
     if(suggestion){
       if(event.key==='Escape'){event.preventDefault();setSuggestion(undefined);return}
@@ -242,10 +288,14 @@ export function CodeEditor({
   }
 
   return (
+    <div className="ail-editor-shell">
+    {!readOnly&&functions.length>0&&<nav className="ail-def-jumps" aria-label={locale==='zh'?'微步骤函数':'Microstep functions'}>
+      {functions.map(f=><button type="button" key={f.start} className="ail-btn ail-btn-xs" onClick={()=>jump(f.index,f.start)}>{f.name}</button>)}
+    </nav>}
     <div className="ail-editor">
       <div ref={gutterRef} className="ail-editor-gutter" aria-hidden="true">
         {lines.map((_line, idx) => (
-          <div key={idx}>{idx + 1}</div>
+          <div className={activeLine===idx?'is-active':undefined} key={idx}>{idx + 1}</div>
         ))}
       </div>
       <div className="ail-editor-stage">
@@ -266,7 +316,7 @@ export function CodeEditor({
           autoCapitalize="off"
           autoCorrect="off"
           wrap="off"
-          aria-keyshortcuts="Control+Space Meta+Space"
+          aria-keyshortcuts="Control+Space Meta+Space Control+/ Meta+/"
           aria-description={{zh:'输入两个字符或按 Ctrl/⌘ + 空格补全，用方向键选择，Tab 或回车插入。',en:'Type two characters or press Ctrl/⌘ + Space for completions. Choose with the arrow keys and insert with Tab or Enter.'}[locale]}
           aria-autocomplete="list"
           aria-controls={suggestion?listId:undefined}
@@ -276,6 +326,7 @@ export function CodeEditor({
           onChange={(e) => {const el=e.currentTarget;onChange(el.value);if(!composingRef.current)suggest(el.value,el.selectionStart)}}
           onSelect={(e) => {
             const el = e.currentTarget
+            setActiveLine(el.value.slice(0,el.selectionStart).split('\n').length-1)
             if (el.selectionStart !== el.selectionEnd) {
               onSelection?.(el.value.slice(el.selectionStart, el.selectionEnd).slice(0, 2000))
             }
@@ -294,6 +345,6 @@ export function CodeEditor({
           {suggestion.options.map((s,i)=><button tabIndex={-1} role="option" aria-selected={choice===i} id={listId+'-'+i} key={s} onMouseDown={e=>e.preventDefault()} onClick={()=>accept(i)}>{s}</button>)}
         </div>}
       </div>
-    </div>
+    </div></div>
   )
 }

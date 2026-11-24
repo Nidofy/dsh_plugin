@@ -394,6 +394,7 @@ export class LocalDockerCpuRunner implements RunnerBackend {
         'create',
         '--label',
         'ai-infra-lab.owner=' + owner,
+        '--label', 'ail.managed=1',
         '--pull=never',
         '--rm',
         '--name',

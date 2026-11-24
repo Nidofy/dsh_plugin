@@ -22,8 +22,16 @@ const domains: {stage:Lesson['stage'];name:BilingualText}[] = [
   {stage:'P',name:{zh:'底层内核与流水编排',en:'Kernel layout and pipelining'}},
   {stage:'Q',name:{zh:'多租户与智能体服务',en:'Multi-tenant and agent serving'}},
   {stage:'R',name:{zh:'集群容错与确定性计算',en:'Reliability and deterministic computation'}},
-  {stage:'H',name:{zh:'线上故障排查',en:'Incident response'}},
+  {stage:'T',name:{zh:'编译后端与寄存器',en:'Compiler backends and registers'}},
+  {stage:'U',name:{zh:'稀疏与旋转量化',en:'Sparsity and rotation quantization'}},
+  {stage:'V',name:{zh:'计算通信重叠',en:'Compute and communication overlap'}},
+  {stage:'W',name:{zh:'向量检索与重排',en:'Vector retrieval and reranking'}},
+  {stage:'Y',name:{zh:'集群能效与成本',en:'Cluster energy and cost'}},
+  {stage:'H',name:{zh:'线上故障排查',en:'Incident debugging'}},
 ]
+export function domainStage(stage: Lesson['stage']) {
+  return ['M','S','Z'].includes(stage) ? 'H' : stage
+}
 export function passLevel(help:HelpLevel):Mastery {
   if(help==='answer'||help==='code') return 'assisted'
   return ['none','concept','steps','formula'].includes(help)?'independent':'incomplete'
@@ -40,7 +48,7 @@ export function domainMastery(catalog:Catalog, evidence:Evidence[]) {
   }
   return domains.map(({stage,name})=>{
     const levels={incomplete:0,assisted:0,independent:0}
-    const lessons=catalog.lessons.filter(l=>l.stage===stage||(stage==='H'&&(l.stage==='M'||l.stage==='S'))).map(l=>{
+    const lessons=catalog.lessons.filter(l=>domainStage(l.stage)===stage).map(l=>{
       // Where implementation exists, a concept quiz alone cannot verify the repair or numerical result.
       const labs=l.exercises.filter(e=>e.kind==='code')
       const states=(labs.length?labs:l.exercises).map(e=>perExercise.get(e.id))
@@ -70,19 +78,26 @@ const twelveQuestions=[legacyQuestions[0]!,incidentQuestion,...legacyQuestions.s
   {lesson:'K01',q:b('两个文档装在同一行，还需添加哪项因果约束？','What extra condition is needed when packing two documents into one causal row?'),choices:[b('文档编号相同','Matching document IDs'),b('长度完全相同','Identical lengths'),b('共用首词','A shared first token')],key:0,why:b('相邻文档的训练样本相互独立。','Neighboring documents remain independent training samples.')},
   {lesson:'L03',q:b('环中相邻 rank 交错分布在机架间，哪条链路最易争用？','Alternating racks between adjacent ring ranks most heavily contends which link?'),choices:[b('处理器寄存器','CPU registers'),b('交换机上行','Switch uplinks'),b('本地页表','Local page tables')],key:1,why:b('每次跨架邻跳均需通过核心交换层。','Each cross-rack hop traverses the spine.')},
 ]
-export const placementQuestions=[...twelveQuestions,
+const sixteenQuestions=[...twelveQuestions,
   {lesson:'N02',q:b("窗口已满，再写一个词时哪个物理量维持固定？","Which quantity stays fixed when a full rolling window receives a token?"),choices:[b("槽位数","Slot count"),b("绝对词位置","Absolute token position"),b("累计写入量","Cumulative writes")],key:0,why:b("取模在同一片空间内选择下一个槽。","Modulo indexing reuses existing slots.")},
   {lesson:'O03',q:b("两个副本分别有 1 和 9 个目标词，合并梯度时分母是多少？","Two replicas have one and nine target tokens. Which denominator belongs in the gradient mean?"),choices:[b("两个副本","Two replicas"),b("十个目标词","Ten targets"),b("九个图块","Nine tiles")],key:1,why:b("每个有效词应获得相同权重。","Every valid target must receive equal weight.")},
   {lesson:'P02',q:b("缓冲槽中的异步读入刚发出，下一次计算应等待什么？","A copy into a slot has just issued. What must the consumer wait for?"),choices:[b("下一个请求","The next request"),b("整个批次结束","The entire batch"),b("本块传输完成","Completion of this tile")],key:2,why:b("依赖在数据就绪时解除。","The dependency clears once this tile is ready.")},
   {lesson:'R03',q:b("清单引用的最后一个分片还在写，应何时公开该步？","One checkpoint shard is still being written. When should this step become visible?"),choices:[b("创建空目录后","When the directory is created"),b("全部分片核验后","After verifying every shard"),b("更新学习率后","After updating the learning rate")],key:1,why:b("读取者依赖最终清单观察一致快照。","Readers rely on the published manifest for a consistent snapshot.")}
 ]
+export const placementQuestions=[...sixteenQuestions,
+  {lesson:'T03',q:b('八个寄存器全部活跃，第九个值也须保留。哪个地址空间会多出读写？','Eight registers are live and a ninth value must survive. Where can the extra traffic appear?'),choices:[b('指令缓存','Instruction cache'),b('线程局部溢出槽','Thread-local spill slot'),b('常量池','Constant pool')],key:1,why:b('溢出的值先写入局部槽，再在使用处读回。','A spilled value is stored to a slot and reloaded before use.')},
+  {lesson:'U01',q:b('一组四个权重保留两个，只存数值还缺哪项信息？','Two of four weights survive pruning. What must travel with their values?'),choices:[b('组内位置','Positions within the group'),b('训练步数','Training step'),b('下一层的偏置','Bias of the next layer')],key:0,why:b('乘法需要匹配这两个位置上的输入分量。','The multiply must select the two matching input components.')},
+  {lesson:'V02',q:b('环中的下一块矩阵刚发起异步接收，何时可读？','The next matrix shard has a pending ring receive. When is it safe to read?'),choices:[b('发送方分配内存后','After sender allocation'),b('本地计数加一后','After incrementing the local counter'),b('接收句柄完成后','After the receive handle completes')],key:2,why:b('完成句柄保证接收缓冲内已有本轮数据。','Completion makes this round’s data available in the receive buffer.')},
+  {lesson:'W02',q:b('倒排索引从探测一个桶改为四个，哪项消耗会随额外候选增加？','An IVF search expands from one bucket to four. Which cost grows with the extra candidates?'),choices:[b('每条向量的维度','Vector dimension'),b('候选距离计算次数','Candidate distance evaluations'),b('原库的文档数','Size of the document collection')],key:1,why:b('新增桶内向量也需接受距离比较，向量维度保持固定。','Candidates in the extra buckets require distance comparisons at the same dimension.')},
+]
 export function placementDraft(saved:number[]){
-  if(saved.length===8)return [saved[0]!,-1,...saved.slice(2),...Array<number>(8).fill(-1)]
-  if(saved.length===12)return [...saved,-1,-1,-1,-1]
-  return saved.length===placementQuestions.length?[...saved]:Array<number>(placementQuestions.length).fill(-1)
+  const known=[8,12,16,placementQuestions.length].includes(saved.length)
+  const prefix=!known ? [] : saved.length===8 ? [saved[0]!,-1,...saved.slice(2)] : saved
+  return [...prefix,...Array<number>(placementQuestions.length-prefix.length).fill(-1)]
 }
 export function assessPlacement(answers: unknown) {
-  const questions=Array.isArray(answers)&&answers.length===8?legacyQuestions:Array.isArray(answers)&&answers.length===12?twelveQuestions:placementQuestions
+  const versions: Record<number, typeof legacyQuestions> = {8:legacyQuestions,12:twelveQuestions,16:sixteenQuestions,20:placementQuestions}
+  const questions=Array.isArray(answers)?versions[answers.length]??placementQuestions:placementQuestions
   if(!Array.isArray(answers)||answers.length!==questions.length||!answers.every((v,i)=>Number.isInteger(v)&&v>=0&&v<questions[i]!.choices.length))
     throw Error('请逐题选择一个答案 / Choose one answer for each question')
   const missed=questions.filter((q,i)=>q.key!==answers[i])

@@ -10,7 +10,7 @@ const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
 
 const steps = [
   ['strict build and unit/behavior tests', full?node:npm, full?['scripts/build.mjs']:['test']],
-  ...(full ? [['82 bilingual units, glossary coverage, diagrams, scaffolds and progressive hints',node,['--experimental-transform-types','--test','tests/curriculum-quality.test.ts']]] : []),
+  ...(full ? [['106 bilingual units, glossary coverage, diagrams, scaffolds and progressive hints',node,['--experimental-transform-types','--test','tests/curriculum-quality.test.ts']]] : []),
   ['candidate package tarball', npm, ['pack', '--ignore-scripts', '--cache', '.build/npm-cache']],
   ['dual-baseline (rc.2 + rc.5) empty-cache offline installation', node, ['tests/install-check.mjs']],
 ]
@@ -70,6 +70,8 @@ try {
   if (full) {
     const remaining = execFileSync('docker', ['ps', '-aq', '--filter', 'name=ai-infra-lab-'], {encoding:'utf8',windowsHide:true}).trim()
     if (remaining) throw Error('Lab containers remain after the gate: '+remaining)
+    const managed=execFileSync('docker',['ps','-aq','--filter','label=ail.managed=1'],{encoding:'utf8',windowsHide:true}).trim()
+    if(managed)throw Error('Managed lab containers remain: '+managed)
     report.remainingContainers = 0
     console.log('PASS no remaining lab containers (including stopped containers)')
   }

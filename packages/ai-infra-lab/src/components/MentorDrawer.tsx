@@ -20,7 +20,7 @@ export interface MentorDrawerProps {
   readonly glossary: readonly GlossaryEntry[]
   readonly onToggle: () => void
   readonly onClearSelection: () => void
-  readonly onAsk: (question: string, mode: HelpLevel, runId?: string, focusStep?: string) => Promise<void>
+  readonly onAsk: (question: string, mode: HelpLevel, runId?: string, focusStep?: string, locale?:Locale) => Promise<void>
   readonly onJumpLesson: (lessonId: string) => void
 }
 
@@ -71,7 +71,7 @@ export function MentorDrawer({
       ? `${baseText}\n\n\`\`\`python\n${selectedCode}\n\`\`\``
       : baseText
     setQuestion('')
-    await onAsk(composed, mode, attachRun ? current?.id : undefined, attachRun && focusStep ? focusStep : undefined)
+    await onAsk(composed, mode, attachRun ? current?.id : undefined, attachRun && focusStep ? focusStep : undefined, locale)
   }
 
   const quickPrompts = [

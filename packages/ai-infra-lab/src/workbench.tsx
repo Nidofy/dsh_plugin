@@ -1,3 +1,4 @@
+import { DrillView } from './components/DrillView.tsx'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {BlueprintCalculator} from './components/BlueprintCalculator.tsx'
 import {trackOptions,trackLessons,type TrackId} from './tracks.ts'
@@ -87,7 +88,7 @@ interface DraftBuffer {
   conflictRemote?: Workspace
 }
 
-type MainTab = 'lesson' | 'activity' | 'records' | 'blueprint'
+type MainTab = 'lesson' | 'activity' | 'records' | 'blueprint' | 'drill'
 
 export function Workbench({ api }: { readonly api: InfraLabApi }) {
   useInfraLabStyles()
@@ -173,12 +174,12 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
     }
   }
 
-  const openSearch=()=>{setPalette(true);void refreshOverview().catch(reportError)}
+  const openSearch=()=>{if(tab==='drill')return;setPalette(true);void refreshOverview().catch(reportError)}
   useEffect(()=>{
     const key=(e:globalThis.KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();openSearch()}}
     window.addEventListener('keydown',key)
     return ()=>window.removeEventListener('keydown',key)
-  },[api])
+  },[api,tab])
 
   // Initial bootstrap
   useEffect(() => {
@@ -506,6 +507,18 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
     I:{zh:'量化与低比特算子',en:'Quantization & Low-Bit Kernels'},J:{zh:'投机与分离推理',en:'Speculative & Split Serving'},
     K:{zh:'后训练与混合并行',en:'Post-Training & Hybrid Parallelism'},L:{zh:'数据与网络拓扑',en:'Data & Interconnect Topology'},
     M:{zh:'跨模块综合排障',en:'Cross-Module Incidents'},
+    N:{zh:'长上下文与分层缓存',en:'Long Context and Tiered Memory'},
+    O:{zh:'多模态流水线',en:'Multimodal Pipelines'},
+    P:{zh:'内核布局与流水编排',en:'Kernel Layout and Pipelining'},
+    Q:{zh:'多租户服务与路由',en:'Multi-Tenant Serving and Routing'},
+    R:{zh:'集群可靠性',en:'Cluster Reliability'},
+    S:{zh:'跨模块故障排查',en:'Cross-Module Diagnosis'},
+    T:{zh:'编译后端与寄存器',en:'Compiler Backends and Registers'},
+    U:{zh:'稀疏与旋转量化',en:'Sparsity and Rotation Quantization'},
+    V:{zh:'计算通信重叠',en:'Compute and Communication Overlap'},
+    W:{zh:'向量检索与重排',en:'Vector Retrieval and Reranking'},
+    Y:{zh:'集群能效与成本',en:'Cluster Energy and Cost'},
+    Z:{zh:'跨层级联故障',en:'Cross-Layer Cascading Failures'},
   }
   const activeStage = currentLesson?.stage ?? overview.catalog.stage
   const activeStageTitle = stageTitles[activeStage]
@@ -525,8 +538,8 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
 
   return (
     <HardwareProvider key={overview.profileId} profileId={overview.profileId}><main className="ai-infra-lab">
-      {palette&&<CommandPalette bookmarks={stars} blueprints={overview.blueprints??[]} catalog={overview.catalog} sweeps={overview.sweeps} locale={locale} onPick={pickTarget} onClose={()=>setPalette(false)}/>}
-      {scratchOpen&&<aside className="ail-card ail-scratch-drawer" role="dialog" aria-label={tr(locale,'算账草稿','Scratchpad')} onKeyDown={e=>{if(e.key==='Escape')setScratchOpen(false)}}><button className="ail-btn" onClick={()=>setScratchOpen(false)}>{tr(locale,'关闭','Close')}</button><FormulaScratchpad locale={locale} history={overview.scratchpadHistory??[]} onSave={async s=>{const h=await api.saveFormula(s);await refreshOverview();return h}}/></aside>}
+      {tab!=='drill'&&palette&&<CommandPalette bookmarks={stars} blueprints={overview.blueprints??[]} catalog={overview.catalog} sweeps={overview.sweeps} locale={locale} onPick={pickTarget} onClose={()=>setPalette(false)}/>}
+      {tab!=='drill'&&scratchOpen&&<aside className="ail-card ail-scratch-drawer" role="dialog" aria-label={tr(locale,'算账草稿','Scratchpad')} onKeyDown={e=>{if(e.key==='Escape')setScratchOpen(false)}}><button className="ail-btn" onClick={()=>setScratchOpen(false)}>{tr(locale,'关闭','Close')}</button><FormulaScratchpad locale={locale} history={overview.scratchpadHistory??[]} onSave={async s=>{const h=await api.saveFormula(s);await refreshOverview();return h}}/></aside>}
       {/* Top Bar */}
       <header className="ail-topbar">
         <div className="ail-brand">
@@ -553,11 +566,11 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
           </div>
         </div>
 
-        <div className="ail-topbar-actions"><button className="ail-btn ail-btn-sm ail-scratch-trigger" aria-expanded={scratchOpen} onClick={()=>setScratchOpen(!scratchOpen)}><CalculatorIcon/>{tr(locale,'算账草稿','Scratchpad')}</button>
+        <div className="ail-topbar-actions"><button className="ail-btn ail-btn-sm ail-scratch-trigger" disabled={tab==='drill'} aria-expanded={tab!=='drill'&&scratchOpen} onClick={()=>setScratchOpen(!scratchOpen)}><CalculatorIcon/>{tr(locale,'算账草稿','Scratchpad')}</button>
           <button
             type="button"
             className="ail-btn ail-btn-sm ail-search-trigger"
-            onClick={openSearch}
+            disabled={tab==='drill'} onClick={openSearch}
           >
             <SearchIcon size={13} />
             <span>{tr(locale, '搜索', 'Search')}</span>
@@ -575,7 +588,7 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
           <button
             type="button"
             className={`ail-btn ail-btn-sm ${glossaryOpen ? 'ail-btn-active' : ''}`}
-            onClick={() => setGlossaryOpen((v) => !v)}
+            disabled={tab==='drill'} onClick={() => setGlossaryOpen((v) => !v)}
           >
             <BookIcon size={13} />
             <span>
@@ -586,7 +599,7 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
           <button
             type="button"
             className={`ail-btn ail-btn-sm ${mentorOpen ? 'ail-btn-active' : ''}`}
-            onClick={() => setMentorOpen((v) => !v)}
+            disabled={tab==='drill'} onClick={() => setMentorOpen((v) => !v)}
           >
             <MentorIcon size={13} />
             <span>{tr(locale, 'AI 导师', 'Mentor')}</span>
@@ -745,7 +758,7 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
                           <span className="ail-lesson-code">{item.id}</span>
                           <span className="ail-lesson-progress">
                             {fast
-                              ? '⚡'
+                              ? <FastTrackIcon size={11}/>
                               : doneCount === item.exercises.length && item.exercises.length > 0
                                 ? '✓'
                                 : read
@@ -837,8 +850,9 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
               )}
             </button>
             <button type="button" role="tab" aria-selected={tab==='blueprint'} className={'ail-main-tab '+(tab==='blueprint'?'is-active':'')} onClick={()=>setTab('blueprint')}><TopologyIcon size={14}/><span>{tr(locale,'架构推演台','System Blueprint')}</span></button>
+            <button type="button" role="tab" aria-selected={tab==='drill'} className={'ail-main-tab '+(tab==='drill'?'is-active':'')} onClick={()=>setTab('drill')}><LabIcon size={14}/><span>{tr(locale,'实战自测','Timed Drill')}</span></button>
           </div>
-
+          {tab==='drill'&&<DrillView api={api} overview={overview} locale={locale} onJump={id=>void selectLesson(id)}/>}
           {tab==='blueprint'&&<BlueprintCalculator key={selectedPlan} initial={overview.blueprints?.find(p=>p.name===selectedPlan)} locale={locale} saved={overview.blueprints??[]} api={api} refresh={refreshOverview}/>}
           {/* TAB 1: LESSON VIEW */}
           {tab === 'lesson' && currentLesson && (
@@ -1109,7 +1123,7 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
 
           {/* TAB 3: RECORDS & DATA VIEW */}
           {tab === 'records' && (
-            <RecordsView onReport={()=>api.learningReport()}
+            <RecordsView benchmarkApi={api} onReport={()=>api.learningReport()}
               overview={overview}
               locale={locale}
               busy={busy}
@@ -1146,7 +1160,7 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
 
         {/* Optional Glossary Drawer */}
         <GlossaryDrawer key={term+String(glossaryOpen)} initialQuery={term}
-          open={glossaryOpen}
+          open={tab!=='drill'&&glossaryOpen}
           glossary={overview.catalog.glossary}
           locale={locale}
           onClose={() => {setGlossaryOpen(false);setTerm('')}}
@@ -1154,7 +1168,7 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
         />
 
         {/* Right Collapsible AI Mentor Drawer */}
-        <MentorDrawer
+        {tab!=='drill'&&<MentorDrawer
           open={mentorOpen}
           locale={locale}
           workspace={workspace}
@@ -1164,12 +1178,12 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
           glossary={overview.catalog.glossary}
           onToggle={() => setMentorOpen((v) => !v)}
           onClearSelection={() => setSelectedCode('')}
-          onAsk={async (questionText, mode, runId, focusStep) => {
+          onAsk={async (questionText, mode, runId, focusStep, contextLocale) => {
             if (!exerciseId) return
             setMentorBusy(true)
             setErrorBanner('')
             try {
-              await api.tutor(exerciseId, questionText, mode, runId, focusStep)
+              await api.tutor(exerciseId, questionText, mode, runId, focusStep, contextLocale??locale)
               const freshWs = await api.workspace(exerciseId)
               if (mountedRef.current) {
                 setWorkspace((prev) =>
@@ -1185,7 +1199,7 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
             }
           }}
           onJumpLesson={(id) => void selectLesson(id)}
-        />
+        />}
       </div>
     </main></HardwareProvider>
   )

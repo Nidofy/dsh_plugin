@@ -6,12 +6,14 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join, relative, resolve } from 'node:path'
 import { build } from 'tsdown'
 import ts from 'typescript'
+import { writeCurriculumContent } from './curriculum-content.mjs'
 import { generateStyleModule } from './style-module.mjs'
 
 const base = resolve(import.meta.dirname, '..')
 const repo = resolve(base, '../..')
 const manifest = JSON.parse(await readFile(join(base, 'package.json'), 'utf8'))
 
+await writeCurriculumContent(base, manifest.version)
 await generateStyleModule(base)
 
 const sourceCandidates = [
@@ -140,6 +142,7 @@ const trackedInputs = [
     'cordis.patch.yml',
     'scripts/build.mjs',
     'scripts/style-module.mjs',
+    'scripts/curriculum-content.mjs',
     'scripts/prepare-image.ps1',
   ].map((f) => join(base, f)),
 ].sort()

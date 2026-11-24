@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { prerequisitePaths } from '../prereq-paths.ts'
+import { trackOptions, trackLessons, validTrack, type TrackId } from '../tracks.ts'
 import { completesActivity } from '../progress.ts'
 import type { Evidence, Lesson, Locale } from '../types.ts'
 import { pickText, tr } from './i18n.ts'
@@ -41,6 +43,17 @@ export function PrereqGraph({
   onSelectLesson,
 }: PrereqGraphProps) {
   const [stage, setStage] = useState('all')
+  const [track,setTrack] = useState<TrackId>('all')
+  const [trace,setTrace] = useState(true)
+  const activeId = currentLessonId
+  function select(id:string) {setTrace(true);onSelectLesson(id)}
+  const paths = useMemo(() => {
+    const passed=new Set(evidence.filter(completesActivity).map(e=>e.exerciseId))
+    const completed=new Set(fastTrackedLessons)
+    for(const lesson of lessons) if(lesson.exercises.length && lesson.exercises.every(e=>passed.has(e.id))) completed.add(lesson.id)
+    return prerequisitePaths(lessons,activeId,completed)
+  },[lessons,evidence,fastTrackedLessons,activeId])
+  const relation=(id:string)=>id===activeId?'current':paths.upstream.has(id)?'upstream':paths.downstream.has(id)?'downstream':'unrelated'
   const stages = [...new Set(lessons.map(l => l.stage))]
   const { nodes, edges, svgWidth, svgHeight } = useMemo(() => {
     const byId = new Map(lessons.map((l) => [l.id, l]))
@@ -59,7 +72,7 @@ export function PrereqGraph({
       let maxPre = -1
       for (const pre of lesson.prerequisites) {
         if (byId.has(pre)) {
-          maxPre = Math.max(maxPre, getDepth(pre, visiting))
+          maxPre = Math.max(maxPre, getDepth(pre, new Set(visiting)))
         }
       }
       const depth = maxPre + 1
@@ -69,7 +82,7 @@ export function PrereqGraph({
 
     const columns = new Map<number, Lesson[]>()
     let maxCol = 0
-    for (const lesson of lessons.filter(l => stage === 'all' || l.stage === stage)) {
+    for (const lesson of trackLessons(lessons,track).filter(l => stage === 'all' || l.stage === stage)) {
       const col = getDepth(lesson.id)
       maxCol = Math.max(maxCol, col)
       const bucket = columns.get(col) ?? []
@@ -94,7 +107,7 @@ export function PrereqGraph({
       NODE_H + PAD_Y * 2,
       maxRows * NODE_H + (maxRows - 1) * ROW_GAP + PAD_Y * 2,
     )
-    const firstCol = Math.min(...columns.keys())
+    const firstCol = columns.size ? Math.min(...columns.keys()) : 0
     const totalWidth = Math.max(
       320,
       (maxCol - firstCol + 1) * NODE_W + (maxCol - firstCol) * COL_GAP + PAD_X * 2,
@@ -147,9 +160,8 @@ export function PrereqGraph({
       svgWidth: totalWidth,
       svgHeight: totalHeight,
     }
-  }, [lessons, readLessons, fastTrackedLessons, evidence, stage])
+  }, [lessons, readLessons, fastTrackedLessons, evidence, stage, track])
 
-  if (nodes.length === 0) return null
 
   return (
     <section
@@ -164,6 +176,11 @@ export function PrereqGraph({
           <option value="all">{tr(locale, '全部', 'All')}</option>
           {stages.map(s => <option key={s} value={s}>{tr(locale, '阶段', 'Stage')} {s}</option>)}
         </select></label>
+        <label>{tr(locale,'岗位路径','Career track')} <select aria-label={tr(locale,'图谱岗位路径','Graph career track')} value={track} onChange={e=>{if(validTrack(e.target.value))setTrack(e.target.value)}}>
+          {trackOptions.map(t=><option key={t.id} value={t.id}>{t.name[locale]}</option>)}
+        </select></label>
+        <label><input type="checkbox" checked={trace} onChange={e=>setTrace(e.target.checked)} />{tr(locale,'聚焦当前单元依赖链','Trace active dependency chain')}</label>
+        {trace && <small>{tr(locale,'实线表示上游先修，虚线表示后续解锁。','Solid outlines mark prerequisites. Dashed outlines mark downstream units.')}</small>}
         <div className="ail-prereq-legend">
           <span>
             <i className="ail-dot ail-dot-done" />
@@ -180,7 +197,8 @@ export function PrereqGraph({
         </div>
       </div>
 
-      <div className="ail-prereq-scroll">
+      {!nodes.length && <p>{tr(locale,'所选阶段与路径没有共同单元。','No units match this stage and track.')}</p>}
+      <div className="ail-prereq-scroll" data-trace={trace}>
         <svg
           className="ail-prereq-svg"
           width={svgWidth}
@@ -213,6 +231,7 @@ export function PrereqGraph({
             return (
               <path
                 key={`${from.lesson.id}->${to.lesson.id}`}
+                data-chain={relation(from.lesson.id) === 'unrelated' || relation(to.lesson.id) === 'unrelated' ? 'unrelated' : 'path'}
                 d={d}
                 className={
                   from.isCompleted
@@ -225,15 +244,15 @@ export function PrereqGraph({
           })}
 
           {nodes.map((node) => {
-            const active = node.lesson.id === currentLessonId
+            const active = node.lesson.id === activeId
             const rawTitle = pickText(node.lesson.title, locale)
             const shortTitle =
               rawTitle.length > 14 ? `${rawTitle.slice(0, 13)}…` : rawTitle
             const statusText = node.isFastTracked
-              ? tr(locale, '⚡ 快速通关', '⚡ Fast-track')
+              ? tr(locale, '快速通关', 'Fast-track')
               : node.isCompleted
                 ? tr(locale, '✓ 已完成', '✓ Completed')
-                : node.isRead
+                : paths.ready.has(node.lesson.id) ? tr(locale,'前置已就绪','Ready next') : node.isRead
                   ? tr(locale, '● 已读', '● Read')
                   : tr(locale, '○ 待学', '○ Pending')
 
@@ -249,15 +268,17 @@ export function PrereqGraph({
               <g
                 key={node.lesson.id}
                 transform={`translate(${node.x}, ${node.y})`}
+                data-chain={relation(node.lesson.id)}
+                data-ready={paths.ready.has(node.lesson.id)}
                 className={cls}
                 role="button"
                 tabIndex={0}
                 aria-label={`${node.lesson.id} ${rawTitle} (${statusText})`}
-                onClick={() => onSelectLesson(node.lesson.id)}
+                onClick={() => select(node.lesson.id)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault()
-                    onSelectLesson(node.lesson.id)
+                    select(node.lesson.id)
                   }
                 }}
               >

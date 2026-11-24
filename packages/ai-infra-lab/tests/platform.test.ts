@@ -1,3 +1,15 @@
+import { registerDefault,registerPressure,completedRegisters } from '../src/sim-stage-t.ts'
+import { rotationDefault,hadamard,completedRotation } from '../src/sim-stage-u.ts'
+import { overlapDefault,dualPipeLedger,completedOverlap } from '../src/sim-stage-v.ts'
+import { vectorDefault,vectorLedger,completedVectorIndex } from '../src/sim-stage-w.ts'
+import { powerDefault,powerEconomics,completedPower } from '../src/sim-stage-y.ts'
+import { cascadeDefault,cascadeTrace,completedCascade } from '../src/sim-stage-z.ts'
+import { prerequisitePaths } from '../src/prereq-paths.ts'
+import { startDrill,drillQuestions,drillResults,finishDrill,validDrillSession } from '../src/drill.ts'
+import { benchmarkRows,benchmarkReport,filterBenchmarks } from '../src/benchmark-wall.ts'
+import { gradeBatches,parallelGrade } from '../src/grading-batches.ts'
+import { askInfraTutor } from '../src/tutor-context.ts'
+import type {RunRecord} from '../src/types.ts'
 import assert from 'node:assert/strict'
 import {it} from 'node:test'
 import {mkdtemp,rm} from 'node:fs/promises'
@@ -91,7 +103,7 @@ it('compares architecture plans, reads only local project imports and exports re
     assert.equal(Date.parse(nextReview({lessonId:'N01',exerciseId:'N01-code',...first,streak},true,'none',now).due)-now,hours*3600000)
   assert.equal(nextReview(undefined,true,'code',now).streak,0)
   assert.ok(weakPrerequisites(catalog,[]).every(r=>r.dependents>0))
-  for(const count of [8,12,16])assert.equal(assessPlacement(placementQuestions.slice(0,count).map(q=>q.key)).total,count)
+  for(const count of [8,12,16,20])assert.equal(assessPlacement(placementQuestions.slice(0,count).map(q=>q.key)).total,count)
   const run={id:'one',exerciseId:'N01-code',check_status:'passed',environment:'cpu',config:{chunk_size:8},seed:7,codeHash:'hash',resolvedImageId:'sha256:known',code:'b\nc',events:[{type:'metric',name:'cost',step:'tile',value:42,unit:'B'}]}
   const card=reproCard([run as never],'a\nc')
   for(const part of ['sha256:known','chunk_size','-a','+b','42 B','Seed','Submitted source'])assert.ok(card.includes(part),part)
@@ -100,9 +112,9 @@ it('compares architecture plans, reads only local project imports and exports re
 it('indexes every bilingual unit, summary, exercise, glossary term, simulator and historical sweep',()=>{
   const sweep={id:'history-test',exerciseId:'B05-code',paramName:'tile_size',hypothesis:'Unique controlled tile trial'}
   const index=buildSearchIndex(catalog,[sweep])
-  for(const [kind,total] of Object.entries({lesson:82,exercise:165,term:154,simulator:21,sweep:1,track:8}))
+  for(const [kind,total] of Object.entries({lesson:106,exercise:213,term:202,simulator:27,sweep:1,track:10}))
     assert.equal(index.filter(t=>t.kind===kind&&(kind!=='track'||t.track!=='all')).length,total)
-  assert.equal(tracks.length,8)
+  assert.equal(tracks.length,10)
   assert.ok(tracks.every(t=>trackLessons(catalog.lessons,t.id).length>0))
   assert.ok(index.some(t=>t.kind==='track'&&t.track==='all'))
   for(const l of catalog.lessons)for(const loc of ['zh','en'] as const)
@@ -120,12 +132,12 @@ it('completes qualified symbols and identifiers across files with exact replacem
   assert.equal(completePython('# torch.ex',10),undefined)
   assert.equal(completePython('"torch.ex',9),undefined)
 })
-it('keeps optional placement separate from graded mastery across all 82 units and seventeen domains',async()=>{
+it('keeps optional placement separate from graded mastery across all 106 units and twenty-two domains',async()=>{
   const dir=await mkdtemp(join(tmpdir(),'ail-placement-'))
   let e=await Engine.open(dir)
   try{
     const answers=placementQuestions.map(q=>q.key)
-    assert.equal(assessPlacement(answers).score,16)
+    assert.equal(assessPlacement(answers).score,20)
     const wrong=[...answers];wrong[0]=(wrong[0]!+1)%3
     assert.equal(assessPlacement(wrong).lesson,'A01')
     e.savePlacement(wrong,0);assert.throws(()=>e.savePlacement(answers,0),/refresh/)
@@ -136,8 +148,8 @@ it('keeps optional placement separate from graded mastery across all 82 units an
     const ev={exerciseId:'H01-code',kind:'implementation',result:'passed',source:'program',help:'code'} as Evidence
     const rows=domainMastery(catalog,[ev,{...ev,help:'formula',exerciseId:'H02-code'},
       {...ev,exerciseId:'H03-code',kind:'diagnosis'}, {...ev,exerciseId:'H04-code',help:'unknown'}])
-    assert.equal(rows.length,17);assert.equal(rows.reduce((s,r)=>s+r.total,0),82)
-    assert.deepEqual(rows.at(-1)!.lessons.map(l=>l.level),['assisted','independent',...Array(10).fill('incomplete')])
+    assert.equal(rows.length,22);assert.equal(rows.reduce((s,r)=>s+r.total,0),106)
+    assert.deepEqual(rows.at(-1)!.lessons.map(l=>l.level),['assisted','independent',...Array(14).fill('incomplete')])
     assert.equal(verifiedLevel({...ev,help:'none',result:'inconclusive'}),'incomplete')
     const data={id:'r',exerciseId:'H01-code',check_status:'passed',run_status:'completed',seed:42,config:{b:2,a:1},help:'code',dataSource:'cpu_measured',codeHash:'c'.repeat(64),resolvedImageId:'sha256:'+'e'.repeat(64),contentVersion:'1.0.0',testVersion:'1'} as const
     const report=learningReport(catalog,[],[data as never],[{id:'<svg>',exerciseId:'B05-code',paramName:'tile_size',values:[4,16],hypothesis:'<script>x</script> | test',runIds:['r']} as Sweep])
@@ -215,4 +227,109 @@ it('bounds custom hardware and computes independent memory, compute and capacity
   assert.ok(slow.computeMs>fast.computeMs && slow.memoryMs>fast.memoryMs)
   assert.equal(slow.checks.memory,false)
   assert.equal(completedCapacity([{...plan,hardware:{}}]),false)
+})
+
+it('checks six controlled contrasts and rejects unrelated or malformed simulator evidence',()=>{
+  const pairs=[
+    [completedRegisters,registerDefault,{...registerDefault,cap:128}],
+    [completedRotation,rotationDefault,{...rotationDefault,rotate:1}],
+    [completedOverlap,overlapDefault,{...overlapDefault,schedule:'DualPipe'}],
+    [completedVectorIndex,vectorDefault,{...vectorDefault,nprobe:8}],
+    [completedPower,powerDefault,{...powerDefault,cap:200}],
+    [completedCascade,cascadeDefault,{...cascadeDefault,policy:'guarded'}],
+  ] as const
+  for(const [accept,a,b] of pairs){
+    assert.ok(accept([a,b]));assert.equal(accept([a,a]),false);assert.equal(accept([a,{}]),false)
+  }
+  const r=registerPressure(registerDefault)
+  assert.equal(r.spillBytes,(r.live-r.allocated)*128*8)
+  assert.deepEqual(hadamard(hadamard([6,2,4,0])),[6,2,4,0])
+  const pipe=dualPipeLedger({...overlapDefault,schedule:'DualPipe'})
+  assert.ok(pipe.peak>0&&pipe.bubbles>=0)
+  for(let rank=0;rank<overlapDefault.stages;rank++){
+    const work=pipe.slots.filter(q=>q.rank===rank)
+    assert.ok(work.every((w,i)=>!i||work[i-1]!.end<=w.start))
+  }
+  assert.equal(vectorLedger({...vectorDefault,kind:'Flat'}).recallPct,100)
+  assert.ok(powerEconomics({...powerDefault,cap:200}).watt<=200.000001)
+  assert.ok(cascadeTrace({...cascadeDefault,policy:'guarded'}).peak<=cascadeDefault.slots)
+})
+
+it('traces both directions outside a filtered view and derives readiness from every direct prerequisite',()=>{
+  const root=prerequisitePaths(catalog.lessons,'W02',new Set(['A05','W01']))
+  assert.ok(root.upstream.has('U03')&&root.downstream.has('Z03')&&root.ready.has('W02'))
+  assert.ok(!root.upstream.has('W02')&&!root.downstream.has('W02'))
+  assert.ok(!prerequisitePaths(catalog.lessons,'W02',new Set(['W01'])).ready.has('W02'))
+})
+
+it('draws reproducible closed-book questions and validates elapsed time, answer scoring and archives',()=>{
+  const setup={seed:9,count:8,track:'all',domain:'all'}
+  const eligible=['A01','B01','B02','D01','W01','Z02','V04','Y02']
+  assert.throws(()=>startDrill(catalog,[],[],setup,'one',100))
+  const a=startDrill(catalog,[],eligible,setup,'one',100)
+  assert.equal(a.ids.length,8)
+  assert.deepEqual(startDrill(catalog,[],eligible,setup,'two',200).ids,a.ids)
+  assert.equal(new Set(a.ids).size,a.ids.length)
+  for(const q of drillQuestions(catalog,a)){
+    assert.ok(eligible.includes(q.lessonId))
+    assert.doesNotMatch(JSON.stringify(q),/correctOptionId|canonicalDisplay|expectedBase|"reference"|"hints"/)
+  }
+  const result=finishDrill(catalog,a,a.deadline+500)
+  assert.equal(result.end,a.deadline);assert.equal(result.score,0)
+  assert.ok(validDrillSession(result,catalog));assert.equal(validDrillSession({...result,score:99},catalog),false)
+  assert.ok(drillResults(catalog,a).every(r=>r.error==='skipped'))
+  const dir=JSON.parse(JSON.stringify(result));dir.ids[1]=dir.ids[0];assert.equal(validDrillSession(dir,catalog),false)
+})
+
+it('extracts matched container metrics, provenance and sweeps and keeps CSV cells inert',()=>{
+  const run={id:'r1',exerciseId:'A04-code',createdAt:'2026-01-01',run_status:'completed',check_status:'passed',seed:42,config:{},
+    resolvedImageId:'local',codeHash:'a'.repeat(64),dataSource:'cpu_measured',events:[
+      {type:'metric',name:'=duration',value:8,unit:'ms'},{type:'roofline_point',name:'roof',gflops:32,arithmeticIntensity:2}]} as unknown as RunRecord
+  const other={...run,id:'r2',createdAt:'2026-01-02',events:[{...run.events[0]!,value:4}]}
+  const rows=benchmarkRows([other,{...run,id:'fail',check_status:'failed'},run],[{id:'s1',runIds:['r1'],paramName:'size',values:[8]} as Sweep])
+  assert.equal(rows.length,3);assert.equal(rows[1]?.bandwidth,16)
+  assert.equal(rows[2]?.speedup,2);assert.equal(rows[2]?.baseline,'r1');assert.equal(rows[0]?.setting,8)
+  assert.equal(filterBenchmarks(rows,'A','cpu_measured','duration','time')[0]?.runId,'r2')
+  assert.ok(benchmarkReport(rows,32,'csv').includes("'=duration"))
+  assert.ok(benchmarkReport(rows,32,'md').includes('SHA-256'))
+})
+
+it('keeps sensitive timing and multi-rank grading exclusive while running three safe scalar jobs',async()=>{
+  let active=0,peak=0
+  const jobs=['T01-code','U01-code','W01-code','A04-code','Z02-code','W04-code','Y03-code'].map(id=>catalog.lessons.flatMap(l=>l.exercises).find(e=>e.id===id)!)
+  await gradeBatches(jobs,parallelGrade,async ex=>{
+    if(!parallelGrade(ex))assert.equal(active,0,ex.id)
+    peak=Math.max(peak,++active);await new Promise(r=>setTimeout(r,5))
+    if(!parallelGrade(ex))assert.equal(active,1,ex.id)
+    active--
+  })
+  assert.equal(peak,3)
+})
+
+it('sends localized summaries, read-only contracts and bounded project edits to the tutor',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'ail-project-tutor-'))
+  const engine=await Engine.open(dir)
+  try{
+    const ex=engine.exercise('Z03-code'),editable=ex.projectFiles!.find(f=>f.editable)!,locked=ex.projectFiles!.find(f=>!f.editable)!
+    engine.answer(ex.id,ex.incident!.rootCauseQuiz.correctOptionId)
+    const draft=JSON.parse(ex.starter);draft[editable.name]+='\n# local observation'
+    engine.saveDraft(ex.id,JSON.stringify(draft),0)
+    for(const locale of ['zh','en'] as const){
+      const response=await askInfraTutor(engine,ex.id,'Inspect this edit','steps',undefined,async text=>({text,status:'ok'}),undefined,locale)
+      const value=JSON.parse(response.text)
+      assert.equal(value.lessonSummary,engine.catalog.lessons.find(l=>l.id==='Z03')!.summary[locale])
+      assert.ok(value.projectContext.some((f:{file:string;contract?:string[]})=>f.file===locked.name&&f.contract?.length))
+      assert.ok(response.text.includes('local observation')&&!response.text.includes(editable.reference))
+      assert.ok(response.text.length<=6000)
+    }
+    const scalar=engine.exercise('T03-code')
+    engine.saveDraft(scalar.id,scalar.reference+'\n# inspect the live intervals',0)
+    const partial=await askInfraTutor(engine,scalar.id,'Explain my edit','concept',undefined,async text=>({text,status:'ok'}))
+    const privateLine='registers, slots, active = {}, {}, {}'
+    assert.ok(scalar.reference.includes(privateLine))
+    assert.ok(!JSON.parse(partial.text).learnerDraft.includes(privateLine))
+    assert.ok(JSON.parse(partial.text).learnerDraft.includes('inspect the live intervals'))
+    const long=await askInfraTutor(engine,ex.id,'\n"'.repeat(1900)+'?', 'concept',undefined,async text=>({text,status:'ok'}))
+    assert.ok(long.text.length<=6000);assert.ok(JSON.parse(long.text).learnerQuestion.length)
+  }finally{await engine.close();await rm(dir,{recursive:true,force:true})}
 })

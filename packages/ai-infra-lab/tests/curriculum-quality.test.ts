@@ -10,7 +10,7 @@ const headings = {
 }
 
 it('checks five ordered sections, a real diagram or table, prediction, takeaways and substantive prose in both languages', () => {
-  assert.equal(catalog.lessons.length, 82)
+  assert.equal(catalog.lessons.length, 106)
   for (const lesson of catalog.lessons) for (const locale of locales) {
     const body = lesson.body[locale]
     const label = lesson.id + '/' + locale
@@ -30,14 +30,19 @@ it('checks five ordered sections, a real diagram or table, prediction, takeaways
 
 
 it('requires independent summaries, takeaways, analogies and locally meaningful fourth-level code hints', () => {
-  const bannedEnglish = /means the following in this lab\.|reproduce the calculation in [^\n.]{1,30} steps\.|\b(?:imagine|crucially|unlocks?|delve|leverage|seamlessly|game-changing)\b/i
-  const bannedChinese = /在练习中分两步复现。|战情室|灵魂拷问|核心铁律|放之四海皆准|杀手锏|完美|彻底|灾难|惨案|革命|欢迎来到|。 /
+  const bannedEnglish = /means the following in this lab\.|reproduce the calculation in [^\n.]{1,30} steps\.|it is worth noting|in conclusion|let[’\x27]s explore|\b(?:imagine|crucially|unlocks?|delve|leverage|seamlessly|game-changing|crucial|seamless|empower|game-changer|moreover|furthermore)\b/i
+  const bannedChinese = /在练习中分两步复现。|战情室|灵魂拷问|核心铁律|放之四海皆准|杀手锏|完美|彻底|灾难|惨案|革命|欢迎来到|深入探讨|至关重要|无缝衔接|赋能|显而易见|总而言之|不仅如此|让我们一起|值得注意的是|扮演着.{0,20}角色|。 /
   for (const locale of locales) {
     const analogies = catalog.glossary.map(entry => entry.analogy[locale].trim())
-    assert.equal(new Set(analogies).size,154,locale+' analogy reuse')
+    assert.equal(new Set(analogies).size,202,locale+' analogy reuse')
     for (const lesson of catalog.lessons) {
       const body = lesson.body[locale]
       assert.doesNotMatch(body, locale==='zh'?bannedChinese:bannedEnglish, lesson.id+'/'+locale)
+      if('TUVWYZ'.includes(lesson.stage)){
+        const text=[lesson.summary,...lesson.objectives,...lesson.exercises.flatMap(ex=>[ex.title,ex.prompt,...ex.hints,...ex.commonErrors,
+          ...(ex.steps??[]).map(step=>step.title),...(ex.incident?[ex.incident.symptoms,...ex.incident.telemetry.map(t=>t.label)]:[])])]
+        for(const entry of text)assert.doesNotMatch(entry[locale],locale==='zh'?bannedChinese:bannedEnglish,lesson.id+'/'+locale)
+      }
       const closing = body.slice(body.lastIndexOf('### '))
       const first = /^[-*] (.+)$/m.exec(closing)?.[1]?.trim()
       assert.equal(new Set([first,lesson.summary[locale].trim(),lesson.objectives[0]![locale].trim()]).size,3,lesson.id+' repeated learning text in '+locale)
@@ -57,7 +62,7 @@ it('requires independent summaries, takeaways, analogies and locally meaningful 
       }
     }
   }
-  assert.equal(catalog.lessons.flatMap(l=>l.exercises).filter(e=>e.kind==='code').length,78)
+  assert.equal(catalog.lessons.flatMap(l=>l.exercises).filter(e=>e.kind==='code').length,102)
 })
 
 // Coverage of the shorter text catches a copied prompt embedded inside a longer hint too.
@@ -72,7 +77,7 @@ function overlap(a: string, b: string): number {
 
 it('rejects repeated levels and more than 70 percent overlap with the question for every exercise', () => {
   const all = catalog.lessons.flatMap(lesson => lesson.exercises)
-  assert.equal(all.length, 165)
+  assert.equal(all.length, 213)
   for (const ex of all) for (const locale of locales) {
     assert.equal(ex.hints.length, 4, ex.id)
     const previous = [ex.prompt[locale]]
@@ -87,7 +92,7 @@ it('rejects repeated levels and more than 70 percent overlap with the question f
 
 it('checks each compiler and earlier microsteps for an unchanged signature and bilingual input, boundary and recurrence scaffolding', () => {
   const labs = catalog.lessons.filter(l => l.stage !== 'A').flatMap(l => l.exercises.filter(e => e.kind === 'code'))
-  assert.equal(labs.length, 70)
+  assert.equal(labs.length, 94)
   let total = 0
   for (const ex of labs) {
     const signatures = (code: string) => [...code.matchAll(/^def (\w+\([^\n]*\)):/gm)].map(m => m[1])
@@ -101,7 +106,7 @@ it('checks each compiler and earlier microsteps for an unchanged signature and b
       }
     }
   }
-  assert.equal(total, 142)
+  assert.equal(total, 194)
 })
 
 it('covers every exercise concept with a unique, bilingual, reachable glossary entry',()=>{
@@ -114,8 +119,15 @@ it('covers every exercise concept with a unique, bilingual, reachable glossary e
       assert.ok(entry[field][language].trim().length>1,entry.term+' '+field+'/'+language)
     assert.ok(catalog.lessons.some(l=>l.id===entry.firstLessonId))
   }
-  assert.equal(keys.size,154)
-  assert.equal(catalog.lessons.flatMap(l=>l.exercises).filter(e=>e.projectFiles).length,12)
+  assert.equal(keys.size,202)
+  const projects=catalog.lessons.flatMap(l=>l.exercises).filter(e=>e.projectFiles)
+  assert.equal(projects.length,16)
+  for(const ex of projects){
+    const z=ex.id.startsWith('Z')
+    assert.equal(ex.projectFiles!.length,z?4:3)
+    assert.equal(ex.projectFiles!.filter(f=>f.editable).length,z?3:2)
+    if(z)assert.equal(ex.projectFiles!.filter(f=>f.readOnly).length,1)
+  }
   for(const lesson of catalog.lessons)for(const ex of lesson.exercises)for(const concept of ex.concepts)
     assert.ok(terms.has(concept.toLowerCase()),ex.id+' missing '+concept)
 })

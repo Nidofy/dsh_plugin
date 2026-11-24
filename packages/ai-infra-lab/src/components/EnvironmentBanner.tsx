@@ -102,8 +102,8 @@ export function EnvironmentBanner({
       <p className="ail-env-reassurance">
         {tr(
           locale,
-          '💡 讲义阅读、小测、容量估算题与交互模拟器无需 Docker 即可正常使用；仅运行真实 CPU 代码实验时需要准备沙箱镜像。',
-          '💡 Lesson reading, quizzes, capacity estimates, and interactive simulators work normally without Docker; the sandbox image is only needed for live CPU code runs.',
+          '讲义阅读、小测、容量估算题与交互模拟器无需 Docker 即可正常使用；仅运行真实 CPU 代码实验时需要准备沙箱镜像。',
+          'Lesson reading, quizzes, capacity estimates, and interactive simulators work normally without Docker; the sandbox image is only needed for live CPU code runs.',
         )}
       </p>
 

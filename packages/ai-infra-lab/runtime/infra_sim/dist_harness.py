@@ -58,7 +58,10 @@ def _worker(rank, size, port, origin, states, hold, pipe, submission, step, case
             states[rank] = OPS.index("compute")
             module = _load_submission(submission)
             fn = getattr(module, step)
-            new_stages = {"weighted_token_dp_step":"o", "probe_and_locate_slow_pair":"r", "sync_vlm_gradient":"s"}
+            new_stages = {"weighted_token_dp_step":"o", "probe_and_locate_slow_pair":"r", "sync_vlm_gradient":"s",
+                          "overlapped_ring_ag_matmul":"v", "zero3_allgather_forward_reducescatter_step":"v",
+                          "elastic_gloo_checkpoint_resume":"y", "exchange_rotated_rows":"z",
+                          "retain_parameter_view":"z", "mean_gradient_shard":"z"}
             if step in new_stages:
                 from importlib import import_module
                 result = import_module("infra_sim.stage_" + new_stages[step]).rank_step(module,step,case,rank,tensor)
@@ -123,7 +126,14 @@ def run(submission, step, case, size=4):
     try:
         for rank in range(size):
             reader, writer = ctx.Pipe(duplex=False)
-            worker = ctx.Process(target=_worker, args=(rank,size,port,origin,states,hold,writer,submission,step,case))
+            local_case = case
+            if step in ("overlapped_ring_ag_matmul", "zero3_allgather_forward_reducescatter_step", "elastic_gloo_checkpoint_resume",
+                        "exchange_rotated_rows", "retain_parameter_view", "mean_gradient_shard"):
+                from importlib import import_module
+                stage = {"elastic_gloo_checkpoint_resume":"y", "exchange_rotated_rows":"z",
+                         "retain_parameter_view":"z", "mean_gradient_shard":"z"}.get(step,"v")
+                local_case = import_module("infra_sim.stage_" + stage).rank_case(step, case, rank, size)
+            worker = ctx.Process(target=_worker, args=(rank,size,port,origin,states,hold,writer,submission,step,local_case))
             worker.start()
             writer.close()
             readers.append(reader)

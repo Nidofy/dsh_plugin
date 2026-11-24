@@ -1,3 +1,5 @@
+import { BenchmarkWall } from './BenchmarkWall.tsx'
+import type { InfraLabApi } from '../types.ts'
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
 import type { HelpLevel, Locale, Overview } from '../types.ts'
 import { MasteryRadar } from './MasteryRadar.tsx'
@@ -19,6 +21,7 @@ export interface RecordsViewProps {
   readonly onOpenReviewExercise: (lessonId: string, exerciseId: string) => void
   readonly onDismissReview: (exerciseId: string) => void
   readonly onSaveProfile: (profile: Record<string, string>, revision: number) => Promise<void>
+  readonly benchmarkApi?:Pick<InfraLabApi,'benchmarks'>
   readonly onReport:()=>Promise<string>
   readonly onExportData: () => Promise<string>
   readonly onImportData: (
@@ -34,7 +37,7 @@ export function RecordsView({
   onDismissReview,
   onSaveProfile,
   onExportData,
-  onReport,
+  onReport, benchmarkApi,
   onImportData,
 }: RecordsViewProps) {
   const [background, setBackground] = useState(overview.profile.background ?? '')
@@ -143,6 +146,7 @@ export function RecordsView({
   return (
     <div className="ail-records-stack">
       <section className="ail-card"><h3>{tr(locale,'优先补强建议','Prerequisites to revisit')}</h3>{weak.map(({lesson,dependents})=><button className="ail-btn" key={lesson.id} onClick={()=>onOpenReviewExercise(lesson.id,lesson.exercises[0]!.id)}>{lesson.id} · {lesson.title[locale]} ({dependents})</button>)}</section>
+      {benchmarkApi&&<BenchmarkWall api={benchmarkApi} revision={overview.evidence.length} locale={locale}/>}
       <MasteryRadar overview={overview} locale={locale}/>
       <section className="ail-card"><button className="ail-btn ail-report-export" onClick={async()=>{
         try{const md=await onReport();setReport(md);const url=URL.createObjectURL(new Blob([md],{type:'text/markdown;charset=utf-8'}))
@@ -178,8 +182,8 @@ export function RecordsView({
           <h3>
             {tr(
               locale,
-              `🔔 站内间隔复习队列 (${overview.reviews.length})`,
-              `🔔 Spaced Review Queue (${overview.reviews.length})`,
+              `站内间隔复习队列 (${overview.reviews.length})`,
+              `Spaced Review Queue (${overview.reviews.length})`,
             )}
           </h3>
           <small>
@@ -236,7 +240,7 @@ export function RecordsView({
       {/* 2. Mastery Evidence Ledger */}
       <section className="ail-card">
         <div className="ail-section-head">
-          <h3>{tr(locale, '🏅 掌握证据总表 (Mastery Evidence)', '🏅 Mastery Evidence Ledger')}</h3>
+          <h3>{tr(locale, '掌握证据总表 (Mastery Evidence)', 'Mastery Evidence Ledger')}</h3>
           <small>
             {tr(
               locale,
@@ -310,7 +314,7 @@ export function RecordsView({
       {/* 3. Learner Profile Notes */}
       <section className="ail-card">
         <div className="ail-section-head">
-          <h3>{tr(locale, '🧭 学习背景与关注方向备注', '🧭 Learner Background & Focus Notes')}</h3>
+          <h3>{tr(locale, '学习背景与关注方向备注', 'Learner Background & Focus Notes')}</h3>
           <small>
             {tr(
               locale,
@@ -378,7 +382,7 @@ export function RecordsView({
       {/* 4. Portable JSON Export & Import */}
       <section className="ail-card">
         <div className="ail-section-head">
-          <h3>{tr(locale, '📦 学习进度导出与导入 (JSON)', '📦 Export & Import Study Data (JSON)')}</h3>
+          <h3>{tr(locale, '学习进度导出与导入 (JSON)', 'Export & Import Study Data (JSON)')}</h3>
           <small>
             {tr(
               locale,
@@ -395,11 +399,11 @@ export function RecordsView({
             disabled={busy}
             onClick={() => void handleExport()}
           >
-            {tr(locale, '⬇ 导出学习数据 JSON', '⬇ Export JSON Backup')}
+            {tr(locale, '导出学习数据 JSON', 'Export JSON Backup')}
           </button>
 
           <label className="ail-file-btn ail-btn">
-            {tr(locale, '📂 选择 JSON 文件读取', '📂 Load JSON File')}
+            {tr(locale, '选择 JSON 文件读取', 'Load JSON File')}
             <input type="file" accept=".json,application/json" onChange={handleFileUpload} />
           </label>
         </div>
@@ -428,7 +432,7 @@ export function RecordsView({
             disabled={busy || !importText.trim()}
             onClick={() => void handleImport()}
           >
-            {tr(locale, '⬆ 执行导入合并', '⬆ Import JSON Data')}
+            {tr(locale, '执行导入合并', 'Import JSON Data')}
           </button>
           {ioMessage && <span className="ail-save-indicator">{ioMessage}</span>}
         </div>

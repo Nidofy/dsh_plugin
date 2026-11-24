@@ -57,6 +57,7 @@ const visualSelector = {
   'serving-scheduler':'svg','capacity-planner':'progress','graph-fusion':'svg','moe-routing':'svg','kv-architecture':'progress',
   'quantization-error':'svg','speculative-radix':'svg','parallelism-4d':'svg','topology-traffic':'svg','rl-pipeline':'svg',
   'hybrid-attention':'.ail-model-plot svg','multimodal-pipeline':'.ail-model-plot svg','swizzle-pipeline':'.ail-bank-grid',
+  'register-pressure':'svg','sparsity-rotation':'svg','dualpipe-overlap':'svg','ann-index':'svg','finops-power':'svg','cascade-timeline':'svg',
   'cluster-router':'.ail-model-plot svg','reliability-goodput':'.ail-model-plot svg','attention-pattern':'.ail-pattern-grid svg',
 }
 
@@ -107,8 +108,15 @@ try {
     return response.json()
   }
   const {catalog} = await rpc('overview')
+  const fullCatalog=JSON.parse(await readFile(join(pkg,'content/catalog.json'),'utf8'))
+  for(const l of fullCatalog.lessons.filter(l=>['A01','B01','B02','D01'].includes(l.id))){
+    for(const ex of l.exercises){
+      const value=ex.quiz?.correctOptionId??ex.estimate?.canonicalDisplay
+      if(value)assert.equal((await rpc('answer',ex.id,value)).status,'passed',ex.id)
+    }
+  }
   const widgets=catalog.lessons.filter(l=>l.simulatorWidget)
-  assert.equal(new Set(widgets.map(l=>l.simulatorWidget)).size,21)
+  assert.equal(new Set(widgets.map(l=>l.simulatorWidget)).size,27)
   browser=await launchBrowser()
   const errors=[], records=[], themes={}, titles=new Map()
   const panelChecks=[]
@@ -129,8 +137,8 @@ try {
       }
       await page.goto(origin)
       await page.locator('.ail-locale-switch').getByRole('button',{name:lang==='zh'?'中文':'EN',exact:true}).click()
-      assert.equal(await page.locator('.ail-lesson-item').count(),82)
-      assert.equal(await page.locator('.ail-main-tabs [role=tab]').count(),4)
+      assert.equal(await page.locator('.ail-lesson-item').count(),106)
+      assert.equal(await page.locator('.ail-main-tabs [role=tab]').count(),5)
       for (const lesson of widgets) {
         await openLesson(page,lesson,lang)
         const panel=page.locator('.ail-lesson-stack section.ail-explorer, .ail-lesson-stack section.ail-sim-card')
@@ -169,7 +177,7 @@ try {
         }
         if (lesson.id[0]!=='A') {
           const presets=panel.locator('.ail-presets button')
-          assert.equal(await presets.count(),3)
+          assert.equal(await presets.count(),lesson.simulatorWidget==='ann-index'?4:3)
           await presets.nth(1).click()
           assert.equal(await presets.nth(1).getAttribute('aria-pressed'),'true')
           if(lesson.id==='X01') {
@@ -196,6 +204,34 @@ try {
         }
         records.push({widget:lesson.simulatorWidget,dpr,theme,lang,width:metrics.width,height:metrics.height,graphic:metrics.graphic,overflow:metrics.pageOverflow})
       }
+      const prereq=page.locator('.ail-prereq-panel')
+      await prereq.locator('g[role=button]').filter({has:page.locator('text.ail-prereq-id',{hasText:'W02'})}).click()
+      await prereq.locator('g[data-chain=current]').filter({hasText:'W02'}).waitFor()
+      assert.ok(await prereq.locator('g[data-chain=upstream]').count()>0)
+      assert.ok(await prereq.locator('g[data-chain=downstream]').count()>0)
+      await prereq.locator('select').last().selectOption('rag-finops-sre')
+      await measure('prerequisite-chain',prereq)
+      await prereq.locator('select').last().selectOption('all')
+      await page.locator('.ail-main-tabs [role=tab]').nth(4).click()
+      const drill=page.locator('.ail-drill')
+      await measure('timed-drill',drill)
+      await drill.locator('input[type=number]').fill('7')
+      await drill.getByRole('button',{name:lang==='zh'?'开始闭卷自测':'Start closed-book drill'}).click()
+      await drill.locator('fieldset').waitFor()
+      const active=(await rpc('drillStatus')).active
+      assert.ok(active.questions.length>=6)
+      for(const [i,q] of active.questions.entries()){
+        const item=fullCatalog.lessons.find(l=>l.id===q.lessonId).exercises.find(e=>e.id===q.id)
+        const quiz=item.incident?.rootCauseQuiz??item.quiz
+        if(quiz)await drill.getByRole('radio').nth(quiz.options.findIndex(o=>o.id===quiz.correctOptionId)).check()
+        else await drill.getByRole('textbox').fill(item.estimate.canonicalDisplay)
+        const label=i+1===active.questions.length?(lang==='zh'?'交卷':'Finish drill'):(lang==='zh'?'保存并继续':'Save and continue')
+        const saved=page.waitForResponse(r=>r.url().endsWith('/rpc')&&r.request().postDataJSON()?.method==='submitDrill')
+        await drill.getByRole('button',{name:label,exact:true}).click();await saved
+      }
+      await drill.locator('.ail-drill-history summary').first().waitFor()
+      assert.equal((await rpc('drillStatus')).history[0].session.score,active.questions.length)
+      await page.locator('.ail-main-tabs [role=tab]').first().click()
       await page.locator('.ail-scratch-trigger').click()
       const scratch=page.locator('.ail-scratch-drawer')
       await measure('scratchpad-drawer',scratch)
@@ -235,6 +271,21 @@ try {
       await room.getByRole('radio').nth(1).check()
       await room.getByRole('button').click()
       await page.waitForFunction(()=>!document.querySelector('.ail-project textarea')?.readOnly)
+      const def=project.locator('.ail-def-jumps button').first()
+      await def.click()
+      assert.equal(await editor.evaluate(e=>e===document.activeElement),true)
+      const originalCode=await editor.inputValue()
+      await editor.press('Control+/')
+      assert.notEqual(await editor.inputValue(),originalCode)
+      await editor.press('Control+/')
+      assert.equal(await editor.inputValue(),originalCode)
+      await measure('editor-active-line',project.locator('.ail-editor-gutter .is-active'))
+      await editor.fill('    left = 1\n    right = 2\nkeep = 3')
+      await editor.evaluate(el=>el.setSelectionRange(0,el.value.indexOf('keep')))
+      await editor.press('Control+/')
+      assert.equal(await editor.inputValue(),'    # left = 1\n    # right = 2\nkeep = 3')
+      await editor.press('Control+/')
+      assert.equal(await editor.inputValue(),'    left = 1\n    right = 2\nkeep = 3')
       await editor.fill('torch.fx.sym')
       const completions=project.locator('.ail-completions')
       await measure('completions',completions)
@@ -328,13 +379,22 @@ try {
       await page.locator('.ail-overview-diagnostics > summary').click()
       await measure('overview-radar',page.locator('.ail-overview-diagnostics .ail-radar svg'))
       const placement=page.locator('.ail-placement');await placement.locator('summary').click()
-      for(const [i,key] of [1,1,2,1,0,2,1,0,0,2,0,1,0,1,2,1].entries())await placement.locator('fieldset').nth(i).getByRole('radio').nth(key).check()
+      for(const [i,key] of [1,1,2,1,0,2,1,0,0,2,0,1,0,1,2,1,1,0,2,1].entries())await placement.locator('fieldset').nth(i).getByRole('radio').nth(key).check()
       await placement.getByRole('button',{name:lang==='zh'?'查看建议起点':'Find my starting unit'}).click()
-      await placement.getByRole('button',{name:/16\/16/}).waitFor()
+      await placement.getByRole('button',{name:/20\/20/}).waitFor()
       await measure('placement',placement)
       await page.locator('.ail-main-tabs [role=tab]').nth(2).click()
+      const wall=page.locator('.ail-benchmark')
+      await measure('benchmark-wall',wall)
+      if(!withoutDocker){
+        await wall.getByRole('textbox').fill('hbm_reads_bytes')
+        await wall.locator('tbody tr').first().waitFor()
+        const csv=page.waitForEvent('download')
+        await wall.getByRole('button',{name:/CSV/}).click()
+        assert.match(await readFile(await (await csv).path(),'utf8'),/B05-code/)
+      }
       await measure('records-radar',page.locator('.ail-records-stack .ail-radar svg'))
-      assert.equal(await page.locator('.ail-radar tbody tr').count(),17)
+      assert.equal(await page.locator('.ail-radar tbody tr').count(),22)
       const download=page.waitForEvent('download')
       await page.locator('.ail-report-export').click()
       const artifact=await download;assert.match(artifact.suggestedFilename(),/\.md$/)
@@ -359,9 +419,9 @@ try {
       await blueprint.getByRole('button',{name:planName+' · r1'}).waitFor()
       const reviewFile=page.waitForEvent('download');await blueprint.getByRole('button',{name:lang==='zh'?'导出双语评审单':'Export bilingual review'}).click()
       assert.match(await readFile(await (await reviewFile).path(),'utf8'),/Roofline MFU ceiling/)
-      const track=page.locator('.ail-track-controls select');assert.equal(await track.locator('option').count(),9);await track.selectOption('incident')
-      await page.waitForFunction(()=>document.querySelectorAll('.ail-lesson-item').length===14)
-      await track.selectOption('all');await page.waitForFunction(()=>document.querySelectorAll('.ail-lesson-item').length===82)
+      const track=page.locator('.ail-track-controls select');assert.equal(await track.locator('option').count(),11);await track.selectOption('incident')
+      await page.waitForFunction(()=>document.querySelectorAll('.ail-lesson-item').length===18)
+      await track.selectOption('all');await page.waitForFunction(()=>document.querySelectorAll('.ail-lesson-item').length===106)
       await openLesson(page,catalog.lessons.find(l=>l.id==='M04'),lang)
       const star=page.locator('.ail-star')
       if(await star.getAttribute('aria-pressed')!=='true'){await star.click();await page.waitForFunction(()=>document.querySelector('.ail-star')?.getAttribute('aria-pressed')==='true')}
@@ -371,6 +431,7 @@ try {
       console.log('PASS browser',dpr+'x',theme,lang,widgets.length+' widgets and a saved neutral explanation')
     } finally { await context.close() }
   }
+  assert.equal(records.length,216)
   assert.notEqual(themes.light.bg,themes.dark.bg)
   const archive=JSON.parse(await rpc('exportData'))
   assert.equal(archive.answers.filter(a=>a.exerciseId==='X01-design' && a.status==='inconclusive').length,submissions)

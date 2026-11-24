@@ -1,4 +1,10 @@
+import { VectorIndexExplorer } from './VectorIndexExplorer.tsx'
+import { PowerEconomicsExplorer } from './PowerEconomicsExplorer.tsx'
+import { CascadeFaultExplorer } from './CascadeFaultExplorer.tsx'
 import { HybridAttentionExplorer } from './HybridAttentionExplorer.tsx'
+import { RegisterAllocationExplorer } from './RegisterAllocationExplorer.tsx'
+import { SparsityRotationExplorer } from './SparsityRotationExplorer.tsx'
+import { DualPipeOverlapExplorer } from './DualPipeOverlapExplorer.tsx'
 import { MultimodalPipelineExplorer } from './MultimodalPipelineExplorer.tsx'
 import { SwizzlePipelineExplorer } from './SwizzlePipelineExplorer.tsx'
 import { ClusterRouterExplorer } from './ClusterRouterExplorer.tsx'
@@ -24,6 +30,12 @@ import { RooflineExplorer } from './RooflineExplorer.tsx'
 export function LessonExplorer({ widget, measuredPoints, ...props }: ExplorerProps &
   { widget: SimulatorWidgetKind; measuredPoints: Overview['measuredRooflinePoints'] }) {
   switch (widget) {
+    case 'cascade-timeline': return <CascadeFaultExplorer {...props}/>
+    case 'finops-power': return <PowerEconomicsExplorer {...props}/>
+    case 'ann-index': return <VectorIndexExplorer {...props}/>
+    case 'register-pressure': return <RegisterAllocationExplorer {...props}/>
+    case 'sparsity-rotation': return <SparsityRotationExplorer {...props}/>
+    case 'dualpipe-overlap': return <DualPipeOverlapExplorer {...props}/>
     case 'hybrid-attention': return <HybridAttentionExplorer {...props}/>
     case 'multimodal-pipeline': return <MultimodalPipelineExplorer {...props}/>
     case 'swizzle-pipeline': return <SwizzlePipelineExplorer {...props}/>

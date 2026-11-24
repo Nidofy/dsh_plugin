@@ -1,4 +1,7 @@
+import { parallelGrade } from './grading-batches.ts'
 import { createHash, randomUUID } from 'node:crypto'
+import { drillLimit, drillQuestions, drillResults, startDrill, finishDrill, type DrillAttempt, type DrillSession, type DrillStatus } from './drill.ts'
+import { simulatorEvidence } from './simulator-core.ts'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import {validBlueprint,validBlueprintName,type SavedBlueprint} from './blueprint.ts'
@@ -59,7 +62,7 @@ function sanitizeExerciseForClient(ex: Exercise): Exercise {
 }
 
 export class Engine {
-  private active = new Map<string, { abort: AbortController; done: Promise<void> }>()
+  private active = new Map<string, { abort: AbortController; done: Promise<void>; parallel:boolean }>()
   readonly experiments = new ExperimentSweeps(this)
   private recovery?: Promise<void>
   private closing = false
@@ -200,7 +203,7 @@ export class Engine {
     })
   }
   savePlacement(answers:unknown,revision:unknown) {
-    if(!Array.isArray(answers)||answers.length!==placementQuestions.length)throw Error('请完成十六题自测 / Complete all sixteen placement questions')
+    if(!Array.isArray(answers)||answers.length!==placementQuestions.length)throw Error('请完成二十题自测 / Complete all twenty placement questions')
     assessPlacement(answers)
     this.store.transaction(()=>{
       const saved=this.store.get('placement',{answers:[] as number[],revision:0})
@@ -213,6 +216,46 @@ export class Engine {
     return learningReport(this.catalog,this.store.evidence(),this.store.runs(),this.store.sweeps())
   }
 
+  private closeDrill(attempt:DrillAttempt,now:number) {
+    const history=this.store.get<DrillSession[]>('drillSessions',[])
+    this.store.set('drillSessions',[finishDrill(this.catalog,attempt,now),...history].slice(0,drillLimit))
+    this.store.set('drillActive',null)
+  }
+  drillStatus():DrillStatus {
+    return this.store.transaction(()=>{
+      let attempt=this.store.get<DrillAttempt|null>('drillActive',null)
+      if(attempt && Date.now()>=attempt.deadline){this.closeDrill(attempt,Date.now());attempt=null}
+      const history=this.store.get<DrillSession[]>('drillSessions',[]).map(session=>({session,results:drillResults(this.catalog,session)}))
+      return {active:attempt?{attempt,questions:drillQuestions(this.catalog,attempt)}:undefined,history}
+    })
+  }
+  beginDrill(setup:unknown) {
+    this.store.transaction(()=>{
+      const latest=this.store.get<DrillAttempt|null>('drillActive',null)
+      if(latest && Date.now()<latest.deadline)throw Error('已有自测进行中 / A drill is already in progress')
+      if(latest)this.closeDrill(latest,Date.now())
+      const attempt=startDrill(this.catalog,this.store.evidence(),this.store.get('fastTrackedLessons',[]),setup,randomUUID(),Date.now())
+      this.store.set('drillActive',attempt)
+    })
+    return this.drillStatus()
+  }
+  submitDrill(id:string,item?:string,answer?:string,finish=false) {
+    this.store.transaction(()=>{
+      const active=this.store.get<DrillAttempt|null>('drillActive',null)
+      if(active?.id!==id){
+        if(this.store.get<DrillSession[]>('drillSessions',[]).some(s=>s.id===id))return
+        throw Error('自测场次已变更 / Drill session changed')
+      }
+      const now=Date.now()
+      if(now<active.deadline && item!==undefined){
+        if(!active.ids.includes(item)||typeof answer!=='string'||answer.length>256)throw Error('作答内容无效 / Invalid drill answer')
+        active.answers[item]=answer
+      }
+      if(finish || now>=active.deadline)this.closeDrill(active,now)
+      else this.store.set('drillActive',active)
+    })
+    return this.drillStatus()
+  }
   overview(): Overview {
     return {
       profileId: this.profileScopeId(),
@@ -392,7 +435,8 @@ export class Engine {
     if (exercise.kind !== 'code' || !exercise.runtimeKey) {
       throw Error('Selected activity does not run in the container runner')
     }
-    if (this.active.size >= 2) {
+    const parallel=parallelGrade(exercise)
+    if (this.active.size >= 3 || (this.active.size>0 && (!parallel || [...this.active.values()].some(r=>!r.parallel)))) {
       throw Error('已有运行中的实验，请等待完成或先取消 / Another run is already active')
     }
     this.assertText(code)
@@ -473,7 +517,7 @@ export class Engine {
         this.active.delete(run.id)
       }
     })
-    this.active.set(run.id, { abort, done })
+    this.active.set(run.id, { abort, done, parallel })
     return run
   }
 
@@ -599,7 +643,11 @@ export class Engine {
     let passed = false
     let diagnostic: BilingualText
     const advanced = {'hybrid-attention':completedHybrid,'multimodal-pipeline':completedVision,'swizzle-pipeline':completedSwizzle,'cluster-router':completedRouter,'reliability-goodput':completedReliability,'attention-pattern':completedPattern,'quantization-error':completedQuant,'speculative-radix':completedSpec,'parallelism-4d':completedMesh,'topology-traffic':completedTopology}
-    if (Object.hasOwn(advanced,exercise.simulator.widget)) {
+    if (Object.hasOwn(simulatorEvidence, exercise.simulator.widget)) {
+      const evidence = simulatorEvidence[exercise.simulator.widget as keyof typeof simulatorEvidence]
+      passed = evidence.verify(payload.observations)
+      diagnostic = passed ? evidence.summary : exercise.simulator.goalDescription
+    } else if (Object.hasOwn(advanced,exercise.simulator.widget)) {
       passed=advanced[exercise.simulator.widget as keyof typeof advanced](payload.observations)
       diagnostic=passed?{zh:'已重新计算两组受控设置并核对观察结果。',en:'Recomputed both controlled settings and verified the observed change.'}:exercise.simulator.goalDescription
     } else if (exercise.simulator.widget === 'moe-routing') {

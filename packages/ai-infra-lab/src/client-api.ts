@@ -48,6 +48,10 @@ export function createApi(): InfraLabApi {
     setActiveTrack:id=>call('setActiveTrack',[id]),
     saveBlueprint:(name,config,revision)=>call('saveBlueprint',[name,config,revision]),
     deleteBlueprint:(name,revision)=>call('deleteBlueprint',[name,revision]),
+    benchmarks:()=>call('benchmarks'),
+    drillStatus:()=>call('drillStatus'),
+    beginDrill:setup=>call('beginDrill',[setup]),
+    submitDrill:(id,item,answer,finish)=>call('submitDrill',[id,item,answer,finish]),
     overview: () => call('overview'),
     workspace: (id, signal) => call('workspace', [id], signal),
     environment: () => call('environment'),
@@ -66,8 +70,8 @@ export function createApi(): InfraLabApi {
     hint: (id, level) => call('hint', [id, level]),
     beginIndependent: (id) => call('beginIndependent', [id]),
     dismissReview: (exerciseId) => call('dismissReview', [exerciseId]),
-    tutor: (id, question, mode, runId, focusStep) =>
-      call('tutor', [id, question, mode, runId, focusStep]),
+    tutor: (id, question, mode, runId, focusStep, locale) =>
+      call('tutor', [id, question, mode, runId, focusStep, locale]),
     sweeps: id=>call('sweeps',[id]),
     startSweep: (id,code,param,values,hypothesis)=>call('startSweep',[id,code,param,values,hypothesis]),
     cancelSweep: id=>call('cancelSweep',[id]),

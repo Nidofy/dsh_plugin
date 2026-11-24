@@ -1,3 +1,5 @@
+import type { BenchmarkRow } from './benchmark-wall.ts'
+import type { DrillSetup, DrillStatus } from './drill.ts'
 import type {BlueprintConfig,SavedBlueprint} from './blueprint.ts'
 import type {TrackId} from './tracks.ts'
 
@@ -61,14 +63,14 @@ export interface StepContract {
   title: BilingualText
 }
 
-export type SimulatorWidgetKind = 'bit-layout' | 'roofline' | 'gpu-coalescing' | 'memory-waterfall' | 'pipeline-schedule' | 'serving-scheduler' | 'capacity-planner' | 'graph-fusion' | 'kv-architecture' | 'moe-routing' | 'quantization-error' | 'speculative-radix' | 'parallelism-4d' | 'topology-traffic' | 'rl-pipeline' | 'hybrid-attention' | 'multimodal-pipeline' | 'swizzle-pipeline' | 'cluster-router' | 'reliability-goodput' | 'attention-pattern'
+export type SimulatorWidgetKind = 'bit-layout' | 'roofline' | 'gpu-coalescing' | 'memory-waterfall' | 'pipeline-schedule' | 'serving-scheduler' | 'capacity-planner' | 'graph-fusion' | 'kv-architecture' | 'moe-routing' | 'quantization-error' | 'speculative-radix' | 'parallelism-4d' | 'topology-traffic' | 'rl-pipeline' | 'hybrid-attention' | 'multimodal-pipeline' | 'swizzle-pipeline' | 'cluster-router' | 'reliability-goodput' | 'attention-pattern' | 'register-pressure' | 'sparsity-rotation' | 'dualpipe-overlap' | 'ann-index' | 'finops-power' | 'cascade-timeline'
 
 export interface SimulatorTargetSpec {
   widget: SimulatorWidgetKind
   goalDescription: BilingualText
 }
 
-export interface ProjectFile {name:string;editable:boolean;starter:string;reference:string}
+export interface ProjectFile {name:string;editable:boolean;readOnly?:boolean;starter:string;reference:string}
 export interface Incident {
   severity:'P0'|'P1'
   symptoms:BilingualText
@@ -102,7 +104,7 @@ export interface Exercise {
 
 export interface Lesson {
   id: string
-  stage: 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I' | 'J' | 'K' | 'L' | 'M' | 'N' | 'O' | 'P' | 'Q' | 'R' | 'S'
+  stage: 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I' | 'J' | 'K' | 'L' | 'M' | 'N' | 'O' | 'P' | 'Q' | 'R' | 'S' | 'T' | 'U' | 'V' | 'W' | 'Y' | 'Z'
   title: BilingualText
   summary: BilingualText
   prerequisites: string[]
@@ -281,6 +283,10 @@ export interface EnvironmentStatus {
 }
 
 export interface InfraLabApi {
+  benchmarks():Promise<BenchmarkRow[]>
+  drillStatus():Promise<DrillStatus>
+  beginDrill(setup:DrillSetup):Promise<DrillStatus>
+  submitDrill(id:string,item?:string,answer?:string,finish?:boolean):Promise<DrillStatus>
   saveFormula(expression:string):Promise<string[]>
   overview(): Promise<Overview>
   toggleBookmark(id:string):Promise<void>
@@ -309,7 +315,7 @@ export interface InfraLabApi {
   hint(id: string, level: HelpLevel): Promise<BilingualText>
   beginIndependent(id: string): Promise<void>
   dismissReview(exerciseId: string): Promise<void>
-  tutor(id: string, question: string, mode: HelpLevel, runId?: string, focusStep?: string): Promise<{ status: string; text: string }>
+  tutor(id: string, question: string, mode: HelpLevel, runId?: string, focusStep?: string, locale?:Locale): Promise<{ status: string; text: string }>
   sweeps(exerciseId: string): Promise<Sweep[]>
   startSweep(exerciseId: string, code: string, paramName: string, values: number[], hypothesis: string): Promise<Sweep>
   cancelSweep(id: string): Promise<void>

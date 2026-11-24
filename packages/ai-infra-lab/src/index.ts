@@ -1,3 +1,4 @@
+import { benchmarkRows } from './benchmark-wall.ts'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-app-boot'
 import type {} from '@deepseek-ai/dsh-client-connection'
@@ -8,7 +9,7 @@ import { Engine } from './engine.ts'
 export { Engine } from './engine.ts'
 import { mentor } from './mentor.ts'
 import { askInfraTutor } from './tutor-context.ts'
-import type { HelpLevel } from './types.ts'
+import type { HelpLevel, Locale } from './types.ts'
 
 export const name = 'ai-infra-lab'
 export const inject = ['connection']
@@ -59,6 +60,10 @@ export async function dispatch(
 ): Promise<unknown> {
   const id = () => expectString(args[0], 'id')
   switch (method) {
+    case 'benchmarks': return benchmarkRows(engine.store.runs(),engine.store.sweeps())
+    case 'drillStatus': return engine.drillStatus()
+    case 'beginDrill': return engine.beginDrill(args[0])
+    case 'submitDrill': return engine.submitDrill(id(),args[1]==null?undefined:expectString(args[1]),args[2]==null?undefined:expectString(args[2]),args[3]===true)
     case 'saveFormula': return engine.saveFormula(args[0])
     case 'toggleBookmark': engine.toggleBookmark(id());return null
     case 'setActiveTrack': engine.setActiveTrack(args[0]);return null
@@ -129,6 +134,7 @@ export async function dispatch(
         args[3] == null ? undefined : expectString(args[3], 'runId'),
         tutor,
         args[4] == null ? undefined : expectString(args[4], 'step'),
+        args[5] == null ? 'zh' : expectString(args[5],'locale') as Locale,
       )
     case 'exportData':
       return engine.exportData()

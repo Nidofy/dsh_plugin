@@ -157,8 +157,8 @@ export function RooflineExplorer({
           <h3 className="ail-sim-title">
             {tr(
               locale,
-              '📈 Roofline 算力天花板与瓶颈分析仪（对数坐标）',
-              '📈 Log-Log Roofline Model & Bottleneck Explorer',
+              'Roofline 算力天花板与瓶颈分析仪（对数坐标）',
+              'Log-Log Roofline Model & Bottleneck Explorer',
             )}
           </h3>
           <p className="ail-sim-sub">
@@ -179,7 +179,7 @@ export function RooflineExplorer({
 
       {simulatorExercise?.goalDescription && (
         <div className="ail-sim-goal">
-          <strong>{tr(locale, '🎯 模拟实验目标：', '🎯 Simulator Goal: ')}</strong>
+          <strong>{tr(locale, '模拟实验目标：', 'Simulator Goal: ')}</strong>
           <span>{pickText(simulatorExercise.goalDescription, locale)}</span>
         </div>
       )}
