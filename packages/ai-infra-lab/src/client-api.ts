@@ -43,6 +43,7 @@ export function createApi(): InfraLabApi {
   }
 
   return {
+    saveFormula:expression=>call('saveFormula',[expression]),
     toggleBookmark:id=>call('toggleBookmark',[id]),
     setActiveTrack:id=>call('setActiveTrack',[id]),
     saveBlueprint:(name,config,revision)=>call('saveBlueprint',[name,config,revision]),

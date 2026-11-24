@@ -5,10 +5,19 @@ import {validBlueprint,validBlueprintName,type SavedBlueprint} from './blueprint
 import {validTrack,type TrackId} from './tracks.ts'
 import { placementQuestions, assessPlacement } from './diagnostics.ts'
 import { learningReport } from './report.ts'
+import { fourRankLabs } from './sweep-axes.ts'
 import { canonicalProject } from './projects.ts'
 import { importArchive } from './archive.ts'
 import { loadCatalog } from './catalog.ts'
 import { evaluateEstimate } from './estimator.ts'
+import { calculateFormula } from './scratchpad.ts'
+import { nextReview } from './spaced-review.ts'
+import { completedHybrid } from './sim-stage-n.ts'
+import { completedVision } from './sim-stage-o.ts'
+import { completedSwizzle } from './sim-stage-p.ts'
+import { completedRouter } from './sim-stage-q.ts'
+import { completedReliability } from './sim-stage-r.ts'
+import { completedPattern } from './sim-stage-s.ts'
 import { completedQuant } from './sim-stage-i.ts'
 import { completedSpec } from './sim-stage-j.ts'
 import { completedMesh } from './sim-stage-k.ts'
@@ -180,8 +189,18 @@ export class Engine {
       this.store.set('blueprints',rows.filter(r=>r.name!==name))
     })
   }
+  saveFormula(input:unknown){
+    if(typeof input!=='string')throw Error('算式须为文本 / Expected an expression')
+    const expression=input.trim()
+    calculateFormula(expression)
+    return this.store.transaction(()=>{
+      const saved=[expression,...this.store.get<string[]>('scratchpadHistory',[]).filter(s=>s!==expression)].slice(0,20)
+      this.store.set('scratchpadHistory',saved)
+      return saved
+    })
+  }
   savePlacement(answers:unknown,revision:unknown) {
-    if(!Array.isArray(answers)||answers.length!==placementQuestions.length)throw Error('请完成十二题自测 / Complete all twelve placement questions')
+    if(!Array.isArray(answers)||answers.length!==placementQuestions.length)throw Error('请完成十六题自测 / Complete all sixteen placement questions')
     assessPlacement(answers)
     this.store.transaction(()=>{
       const saved=this.store.get('placement',{answers:[] as number[],revision:0})
@@ -197,6 +216,7 @@ export class Engine {
   overview(): Overview {
     return {
       profileId: this.profileScopeId(),
+      scratchpadHistory:this.store.get<string[]>('scratchpadHistory',[]),
       bookmarks:this.store.get<string[]>('bookmarks',[]),
       activeTrack:this.store.get<TrackId>('activeTrack','all'),
       blueprints:this.store.get<SavedBlueprint[]>('blueprints',[]),
@@ -315,31 +335,11 @@ export class Engine {
   }
 
   private enqueueReviewIfNeeded(exercise: Exercise, status: CheckStatus, help: HelpLevel, runId?: string): void {
-    const reviews = this.store.get<ReviewItem[]>('reviews', []).filter((r) => r.exerciseId !== exercise.id)
-    if (status === 'failed') {
-      reviews.push({
-        exerciseId: exercise.id,
-        lessonId: exercise.lessonId,
-        runId,
-        due: new Date(Date.now() + 3600_000).toISOString(),
-        reason: {
-          zh: '上次提交未通过全部检查，建议结合诊断复盘后重测。',
-          en: 'Last attempt did not pass all checks; review diagnostics and retry.',
-        },
-      })
-    } else if (status === 'passed' && (help === 'code' || help === 'answer')) {
-      reviews.push({
-        exerciseId: exercise.id,
-        lessonId: exercise.lessonId,
-        runId,
-        due: new Date(Date.now() + 86400_000).toISOString(),
-        reason: {
-          zh: '本次通过借助了代码级提示，建议稍后开启“独立新尝试”巩固掌握。',
-          en: 'Passed with code/answer hints; try a fresh independent attempt later.',
-        },
-      })
-    }
-    this.store.set('reviews', reviews)
+    const reviews = this.store.get<ReviewItem[]>('reviews', [])
+    if(status!=='passed' && status!=='failed')return
+    const prior=reviews.find(r=>r.exerciseId===exercise.id)
+    const next={exerciseId:exercise.id,lessonId:exercise.lessonId,runId,...nextReview(prior,status==='passed',help,Date.now())}
+    this.store.set('reviews',[...reviews.filter(r=>r.exerciseId!==exercise.id),next].sort((a,b)=>a.due.localeCompare(b.due)))
   }
 
   dismissReview(exerciseId: string): void {
@@ -418,7 +418,7 @@ export class Engine {
         ![2, 3, 4].includes(cleanConfig.world_size!))) {
       throw Error('Gloo 实验只接受 2、3 或 4 个进程 / Gloo labs accept 2, 3 or 4 ranks')
     }
-    if (['G02-code','G03-code','H02-code','J03-code','K04-code','M03-code'].includes(id) && cleanConfig.world_size!==undefined && cleanConfig.world_size!==4) {
+    if (fourRankLabs.has(id) && cleanConfig.world_size!==undefined && cleanConfig.world_size!==4) {
       throw Error('本题需要四个进程 / This exercise requires four ranks')
     }
     const help = this.store.help(id)
@@ -598,7 +598,7 @@ export class Engine {
 
     let passed = false
     let diagnostic: BilingualText
-    const advanced = {'quantization-error':completedQuant,'speculative-radix':completedSpec,'parallelism-4d':completedMesh,'topology-traffic':completedTopology}
+    const advanced = {'hybrid-attention':completedHybrid,'multimodal-pipeline':completedVision,'swizzle-pipeline':completedSwizzle,'cluster-router':completedRouter,'reliability-goodput':completedReliability,'attention-pattern':completedPattern,'quantization-error':completedQuant,'speculative-radix':completedSpec,'parallelism-4d':completedMesh,'topology-traffic':completedTopology}
     if (Object.hasOwn(advanced,exercise.simulator.widget)) {
       passed=advanced[exercise.simulator.widget as keyof typeof advanced](payload.observations)
       diagnostic=passed?{zh:'已重新计算两组受控设置并核对观察结果。',en:'Recomputed both controlled settings and verified the observed change.'}:exercise.simulator.goalDescription

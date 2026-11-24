@@ -1,3 +1,5 @@
+import {reproCard} from '../repro-bundle.ts'
+import {downloadText} from './download.ts'
 import {CodeDiffView} from './CodeDiffView.tsx'
 import { useState } from 'react'
 import type { Locale, RunEvent, RunRecord } from '../types.ts'
@@ -27,8 +29,8 @@ function formatChange(a: number | undefined, b: number | undefined, locale: Loca
   return signed(delta)+' · '+percentage+' · '+ratio+reduction
 }
 
-export function RunComparison({ runs, exerciseId, locale,project=false }: {
-  project?:boolean;
+export function RunComparison({ runs, exerciseId, locale,project=false,starter='' }: {
+  project?:boolean; starter?:string
   runs: readonly RunRecord[]; exerciseId: string; locale: Locale
 }) {
   const eligible = runs.filter(r => r.exerciseId === exerciseId && r.run_status === 'completed')
@@ -81,6 +83,7 @@ export function RunComparison({ runs, exerciseId, locale,project=false }: {
         })}
       </tbody>
     </table></div>
+    <button className="ail-btn" onClick={()=>downloadText('repro-comparison.md',reproCard([a,b],starter,project),'text/markdown')}>{{zh:'导出双运行复现卡',en:'Export two-run repro card'}[locale]}</button>
     <CodeDiffView before={a.code} after={b.code} project={project} runs locale={locale}/>
   </section>
 }

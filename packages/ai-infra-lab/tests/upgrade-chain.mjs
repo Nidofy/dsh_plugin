@@ -15,7 +15,7 @@ let original, runId, archivedSweep, oldestEngine
 try {
   for (const [version,revision,contentVersion = version] of [
     ['0.1.0','145f85e'], ['0.2.0','58492c3'], ['0.3.0','3d0f63b'],
-    ['0.4.0','e689c13'], ['0.5.0','f88bad2'], ['0.6.0','31d3a4b'], ['0.6.1','47dd1c6','0.6.0'], ['0.7.0','93ca5df'], ['0.8.0','9fff27f'], ['0.9.0','44df5f4'], ['1.0.0','4671267'], ['1.0.1','4ad4ee5','1.0.0'], ['2.0.0',null],
+    ['0.4.0','e689c13'], ['0.5.0','f88bad2'], ['0.6.0','31d3a4b'], ['0.6.1','47dd1c6','0.6.0'], ['0.7.0','93ca5df'], ['0.8.0','9fff27f'], ['0.9.0','44df5f4'], ['1.0.0','4671267'], ['1.0.1','4ad4ee5','1.0.0'], ['2.0.0','8294e91'], ['2.0.1','315de2d','2.0.0'], ['3.0.0',null],
   ]) {
     let Engine=Candidate
     if (revision) {
@@ -90,6 +90,16 @@ try {
         const {defaults}=await import('../src/blueprint.ts');engine.saveBlueprint('legacy-study',defaults,0)
         original=snapshot(engine)
       }
+      if(version==='2.0.1'){
+        assert.deepEqual(engine.overview().placement,{answers:[1,0,2,1,0,2,1,0],revision:1})
+        engine.savePlacement([1,1,2,1,0,2,1,0,0,2,0,1],1)
+        original=snapshot(engine)
+      }
+      if(version==='3.0.0'){
+        assert.deepEqual(engine.overview().placement,{answers:[1,1,2,1,0,2,1,0,0,2,0,1],revision:2})
+        assert.deepEqual(engine.overview().bookmarks,['M04'])
+        assert.equal(engine.overview().blueprints[0].name,'legacy-study')
+      }
       if (archivedSweep) assert.deepEqual(engine.store.sweep(archivedSweep.id),archivedSweep)
       archives.set(version,{raw:engine.exportData(),contentVersion})
       console.log('PASS '+version+' opened the same v0.1.0 database and preserved every learner row')
@@ -112,10 +122,10 @@ try {
     assert.equal(latest.workspace('H01-code').draft,latest.exercise('H01-code').reference)
     assert.equal(latest.workspace('H01-code').runs[0].check_status,'passed')
     assert.deepEqual(latest.store.sweep(archivedSweep.id),archivedSweep)
-    assert.deepEqual(latest.overview().placement.answers,[1,0,2,1,0,2,1,0]);assert.equal(latest.overview().placement.revision,1)
+    assert.deepEqual(latest.overview().placement.answers,[1,1,2,1,0,2,1,0,0,2,0,1]);assert.equal(latest.overview().placement.revision,2)
     assert.deepEqual(latest.overview().bookmarks,['M04']);assert.equal(latest.overview().blueprints[0].name,'legacy-study');assert.equal(latest.overview().activeTrack,'incident')
   }finally{await latest.close()}
-  console.log('PASS 0.1.0 wrote the final database; 2.0.0 retained the new note revision, projects, placement and sweep')
+  console.log('PASS 0.1.0 wrote the final database; 3.0.0 retained the new note revision, projects, placement and sweep')
   const ordered = items => items.slice().sort((a,b)=>a.id.localeCompare(b.id))
   for (const [version,{raw,contentVersion}] of archives) {
     const restored=await Candidate.open(join(root,'restore-'+version))

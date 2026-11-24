@@ -61,7 +61,7 @@ export interface StepContract {
   title: BilingualText
 }
 
-export type SimulatorWidgetKind = 'bit-layout' | 'roofline' | 'gpu-coalescing' | 'memory-waterfall' | 'pipeline-schedule' | 'serving-scheduler' | 'capacity-planner' | 'graph-fusion' | 'kv-architecture' | 'moe-routing' | 'quantization-error' | 'speculative-radix' | 'parallelism-4d' | 'topology-traffic' | 'rl-pipeline'
+export type SimulatorWidgetKind = 'bit-layout' | 'roofline' | 'gpu-coalescing' | 'memory-waterfall' | 'pipeline-schedule' | 'serving-scheduler' | 'capacity-planner' | 'graph-fusion' | 'kv-architecture' | 'moe-routing' | 'quantization-error' | 'speculative-radix' | 'parallelism-4d' | 'topology-traffic' | 'rl-pipeline' | 'hybrid-attention' | 'multimodal-pipeline' | 'swizzle-pipeline' | 'cluster-router' | 'reliability-goodput' | 'attention-pattern'
 
 export interface SimulatorTargetSpec {
   widget: SimulatorWidgetKind
@@ -102,7 +102,7 @@ export interface Exercise {
 
 export interface Lesson {
   id: string
-  stage: 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I' | 'J' | 'K' | 'L' | 'M'
+  stage: 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I' | 'J' | 'K' | 'L' | 'M' | 'N' | 'O' | 'P' | 'Q' | 'R' | 'S'
   title: BilingualText
   summary: BilingualText
   prerequisites: string[]
@@ -204,6 +204,7 @@ export interface Evidence {
 }
 
 export interface ReviewItem {
+  streak?:number
   exerciseId: string
   lessonId: string
   reason: BilingualText
@@ -244,6 +245,7 @@ export interface Workspace {
 }
 
 export interface Overview {
+  scratchpadHistory:string[]
   bookmarks:string[]
   activeTrack:TrackId
   blueprints:SavedBlueprint[]
@@ -279,6 +281,7 @@ export interface EnvironmentStatus {
 }
 
 export interface InfraLabApi {
+  saveFormula(expression:string):Promise<string[]>
   overview(): Promise<Overview>
   toggleBookmark(id:string):Promise<void>
   setActiveTrack(id:TrackId):Promise<void>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
 import type { HelpLevel, Locale, Overview } from '../types.ts'
 import { MasteryRadar } from './MasteryRadar.tsx'
+import { weakPrerequisites } from '../spaced-review.ts'
 import { verifiedLevel } from '../diagnostics.ts'
 import { DataSourceBadge } from './DataSourceBadge.tsx'
 import { pickText, tr } from './i18n.ts'
@@ -41,6 +42,9 @@ export function RecordsView({
   const [notes, setNotes] = useState(overview.profile.notes ?? '')
   const [profileFeedback, setProfileFeedback] = useState('')
 
+  const [stage,setStage]=useState(''),[source,setSource]=useState('')
+  const evidence=overview.evidence.filter(e=>(!stage||e.exerciseId.startsWith(stage))&&(!source||(e.dataSource??'reading')===source))
+  const weak=weakPrerequisites(overview.catalog,overview.evidence)
   const [report,setReport]=useState('')
   const [exportedJson, setExportedJson] = useState('')
   const [importText, setImportText] = useState('')
@@ -138,6 +142,7 @@ export function RecordsView({
 
   return (
     <div className="ail-records-stack">
+      <section className="ail-card"><h3>{tr(locale,'优先补强建议','Prerequisites to revisit')}</h3>{weak.map(({lesson,dependents})=><button className="ail-btn" key={lesson.id} onClick={()=>onOpenReviewExercise(lesson.id,lesson.exercises[0]!.id)}>{lesson.id} · {lesson.title[locale]} ({dependents})</button>)}</section>
       <MasteryRadar overview={overview} locale={locale}/>
       <section className="ail-card"><button className="ail-btn ail-report-export" onClick={async()=>{
         try{const md=await onReport();setReport(md);const url=URL.createObjectURL(new Blob([md],{type:'text/markdown;charset=utf-8'}))
@@ -200,7 +205,7 @@ export function RecordsView({
                     <code>{item.exerciseId}</code>
                     <small className="ail-muted">
                       {tr(locale, '提醒时间：', 'Due: ')}
-                      {item.due.slice(0, 10)}
+                      {new Date(item.due).toLocaleString(locale)} · {tr(locale,'连续独立通过','Independent streak')} {item.streak??0}
                     </small>
                   </div>
                   <p>{pickText(item.reason, locale)}</p>
@@ -241,7 +246,8 @@ export function RecordsView({
           </small>
         </div>
 
-        {overview.evidence.length === 0 ? (
+        <div className="ail-controls"><label>{tr(locale,'阶段','Stage')}<select value={stage} onChange={e=>setStage(e.target.value)}><option value="">{tr(locale,'全部','All')}</option>{[...new Set(overview.catalog.lessons.map(l=>l.id[0]!))].map(k=><option key={k}>{k}</option>)}</select></label><label>{tr(locale,'证据来源','Evidence source')}<select value={source} onChange={e=>setSource(e.target.value)}><option value="">{tr(locale,'全部','All')}</option>{[['formula','公式','Formula'],['simulated','模拟','Simulation'],['cpu_measured','CPU 实测','CPU measurement'],['reading','阅读或未分类','Reading or unclassified']].map(([v,z,e])=><option value={v} key={v}>{locale==='zh'?z:e}</option>)}</select></label></div>
+        {evidence.length === 0 ? (
           <p className="ail-muted">
             {tr(
               locale,
@@ -264,7 +270,7 @@ export function RecordsView({
                 </tr>
               </thead>
               <tbody>
-                {overview.evidence.slice(0, 80).map((ev) => (
+                {evidence.slice(0, 80).map((ev) => (
                   <tr key={ev.id}>
                     <td>{ev.at.slice(0, 16).replace('T', ' ')}</td>
                     <td>

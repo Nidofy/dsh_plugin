@@ -1903,5 +1903,773 @@
       "en": "Grading only the handwritten answer box while excluding printed instructions and blank trailing lines."
     },
     "firstLessonId": "M04"
+  },
+  {
+    "term": "linear-attention-state",
+    "title": {
+      "zh": "线性注意力状态",
+      "en": "Linear attention state"
+    },
+    "short": {
+      "zh": "把过往键值外积按衰减累积起来的定宽矩阵。",
+      "en": "A fixed-width matrix accumulating decayed key–value outer products."
+    },
+    "analogy": {
+      "zh": "像逐日结转的账户余额，每笔旧交易都影响余额，查询时只取当前账本。",
+      "en": "A running account balance carries the effect of each transaction without reopening every receipt."
+    },
+    "firstLessonId": "N01"
+  },
+  {
+    "term": "chunkwise-parallel-scan",
+    "title": {
+      "zh": "分块并行扫描",
+      "en": "Chunkwise parallel scan"
+    },
+    "short": {
+      "zh": "在块内并行计算前缀贡献，在块边界传递递归状态。",
+      "en": "A decomposition with parallel within-chunk contributions and a recurrent state at each boundary."
+    },
+    "analogy": {
+      "zh": "分段水表各自记录本段流量，接表时加上前段结束的读数。",
+      "en": "Meter readers total separate pipe sections and carry the previous reading across each joint."
+    },
+    "firstLessonId": "N01"
+  },
+  {
+    "term": "sliding-window-ring-buffer",
+    "title": {
+      "zh": "滑窗环形缓冲",
+      "en": "Sliding-window ring buffer"
+    },
+    "short": {
+      "zh": "用绝对位置对固定容量取模存放最近的键值。",
+      "en": "Recent keys and values occupy slots chosen by absolute position modulo capacity."
+    },
+    "analogy": {
+      "zh": "公交车的循环站牌会重复出现，车票上的发车时刻区分同名的两站。",
+      "en": "A circular bus route repeats a stop sign, while the departure time identifies which lap it belongs to."
+    },
+    "firstLessonId": "N02"
+  },
+  {
+    "term": "hybrid-attention-schedule",
+    "title": {
+      "zh": "混合注意力层表",
+      "en": "Hybrid attention schedule"
+    },
+    "short": {
+      "zh": "标明哪些层保留全局历史，哪些层只持有有限状态。",
+      "en": "A layer-by-layer assignment of global-history and bounded-state mechanisms."
+    },
+    "analogy": {
+      "zh": "楼宇安防有些楼层录像全天留档，其余只留最近一小时，硬盘按各层相加。",
+      "en": "Some floors retain a full day of video and others one hour. Storage is the sum of the floor budgets."
+    },
+    "firstLessonId": "N02"
+  },
+  {
+    "term": "attention-sink-block",
+    "title": {
+      "zh": "首块锚点",
+      "en": "Attention sink block"
+    },
+    "short": {
+      "zh": "稀疏选择中始终保留的开头块。",
+      "en": "An initial block retained independently of sparse ranking."
+    },
+    "analogy": {
+      "zh": "会议纪要的议题页始终夹在首页，后续参考页可以替换。",
+      "en": "The agenda stays clipped to the front of the minutes while optional reference pages rotate."
+    },
+    "firstLessonId": "N03"
+  },
+  {
+    "term": "landmark-block-selection",
+    "title": {
+      "zh": "地标选块",
+      "en": "Landmark block selection"
+    },
+    "short": {
+      "zh": "以块级代表向量排序，再读取选中块的原始词元。",
+      "en": "Rank block summaries before fetching individual tokens from selected blocks."
+    },
+    "analogy": {
+      "zh": "先翻每章索引判断相关性，选中章节后才逐行查正文。",
+      "en": "A chapter index guides the choice of chapters; individual passages supply the eventual evidence."
+    },
+    "firstLessonId": "N03"
+  },
+  {
+    "term": "pcie-kv-prefetch",
+    "title": {
+      "zh": "PCIe 键值预取",
+      "en": "PCIe KV prefetch"
+    },
+    "short": {
+      "zh": "在计算尚可继续时将后续层的缓存搬回设备。",
+      "en": "Bring a later layer’s cache over PCIe while earlier layers still have work."
+    },
+    "analogy": {
+      "zh": "上一道菜出锅前就从冷库取下一道的食材，备料只可能遮住一部分等待。",
+      "en": "A kitchen fetches the next tray while the current dish cooks. Only overlapping preparation time disappears."
+    },
+    "firstLessonId": "N04"
+  },
+  {
+    "term": "clean-page-eviction",
+    "title": {
+      "zh": "干净页驱逐",
+      "en": "Clean-page eviction"
+    },
+    "short": {
+      "zh": "释放只读副本时沿用后备副本，省去回写。",
+      "en": "A clean device copy can be dropped because backing storage already has the same data."
+    },
+    "analogy": {
+      "zh": "借来的校样没改过就可还回去，有手写改动的页需要先誊清。",
+      "en": "An unmarked proof can be returned directly, while handwritten corrections must first be transcribed."
+    },
+    "firstLessonId": "N04"
+  },
+  {
+    "term": "dynamic-tile-grid",
+    "title": {
+      "zh": "动态图块网格",
+      "en": "Dynamic tile grid"
+    },
+    "short": {
+      "zh": "在块数预算内选择与原图几何尺寸匹配的画布。",
+      "en": "Choose a tiled canvas for an image subject to a tile-count budget."
+    },
+    "analogy": {
+      "zh": "拼接地图时先看海岸线是横长还是纵长，再决定铺几行几列。",
+      "en": "A map printer checks the coastline’s orientation before arranging sheets on a press."
+    },
+    "firstLessonId": "O01"
+  },
+  {
+    "term": "spatial-token-merging",
+    "title": {
+      "zh": "空间词元折叠",
+      "en": "Spatial token merging"
+    },
+    "short": {
+      "zh": "把邻近图块的位置维收进单个词元的特征维。",
+      "en": "Fold spatial neighbors into the channel axis of a merged token."
+    },
+    "analogy": {
+      "zh": "把相邻四格底片装进一个四窗框，窗的次序仍表示原来的方位。",
+      "en": "A four-window slide mount keeps each negative in its original quadrant."
+    },
+    "firstLessonId": "O01"
+  },
+  {
+    "term": "multimodal-axial-rope",
+    "title": {
+      "zh": "多模态轴向旋转编码",
+      "en": "Multimodal axial RoPE"
+    },
+    "short": {
+      "zh": "由文本、行或列坐标分别控制通道对的旋转角。",
+      "en": "Rotate channel pairs using separate text or spatial coordinates."
+    },
+    "analogy": {
+      "zh": "经纬仪有独立的水平和俯仰刻度，挪动一个旋钮不应改变另一个读数。",
+      "en": "A surveying instrument has separate azimuth and elevation dials, each with its own angle."
+    },
+    "firstLessonId": "O02"
+  },
+  {
+    "term": "modality-load-imbalance",
+    "title": {
+      "zh": "模态负载不均",
+      "en": "Modality load imbalance"
+    },
+    "short": {
+      "zh": "相同样本数因图文组成不同而耗时悬殊。",
+      "en": "Equal sample counts can require different work because their modalities differ."
+    },
+    "analogy": {
+      "zh": "两辆车各送五单，一辆装文件，一辆装钢琴，到达时间不会只由单数决定。",
+      "en": "Two vans have five deliveries each. Envelopes and pianos impose different unloading times."
+    },
+    "firstLessonId": "O03"
+  },
+  {
+    "term": "token-weighted-allreduce",
+    "title": {
+      "zh": "按词元加权归约",
+      "en": "Token-weighted all-reduce"
+    },
+    "short": {
+      "zh": "合并梯度和及有效词元数，再计算全局每词均值。",
+      "en": "Reduce summed gradients and valid-token counts to form a global per-token mean."
+    },
+    "analogy": {
+      "zh": "全校平均分用各班总分除以总人数，小班与大班不能各算一票。",
+      "en": "A school average uses total marks and total pupils, giving every pupil the same vote."
+    },
+    "firstLessonId": "O03"
+  },
+  {
+    "term": "vision-embedding-cache",
+    "title": {
+      "zh": "视觉特征缓存",
+      "en": "Vision embedding cache"
+    },
+    "short": {
+      "zh": "复用已编码图像的张量，按特征实际字节限制驻留。",
+      "en": "Reuse encoded vision tensors under a byte budget."
+    },
+    "analogy": {
+      "zh": "照片冲洗店保留底片，再印一份可以跳过重新曝光。",
+      "en": "A photo shop keeps a negative so a second print needs no new exposure."
+    },
+    "firstLessonId": "O04"
+  },
+  {
+    "term": "content-addressed-digest",
+    "title": {
+      "zh": "内容寻址摘要",
+      "en": "Content-addressed digest"
+    },
+    "short": {
+      "zh": "用输入字节及预处理版本的摘要标识可复用内容。",
+      "en": "Address reusable data by the digest of its input bytes and preprocessing version."
+    },
+    "analogy": {
+      "zh": "配方和原料批次共同印在标签上，改了烘烤工艺就换标签。",
+      "en": "A batch label includes both ingredients and the oven program, so a recipe change produces a new label."
+    },
+    "firstLessonId": "O04"
+  },
+  {
+    "term": "placeholder-span-splicing",
+    "title": {
+      "zh": "占位区间拼接",
+      "en": "Placeholder span splicing"
+    },
+    "short": {
+      "zh": "将文本半开区间替换成相应长度的视觉向量序列。",
+      "en": "Replace text intervals with visual sequences whose lengths may differ."
+    },
+    "analogy": {
+      "zh": "排版时把正文的插图标记换成跨页图，后面的页码要随之平移。",
+      "en": "Replacing a figure marker with a two-page plate shifts every later page number."
+    },
+    "firstLessonId": "O04"
+  },
+  {
+    "term": "xor-bank-swizzling",
+    "title": {
+      "zh": "异或银行混洗",
+      "en": "XOR bank swizzling"
+    },
+    "short": {
+      "zh": "用行相位异或逻辑列号来改变物理银行分布。",
+      "en": "XOR a row-derived phase with the logical column to redistribute memory banks."
+    },
+    "analogy": {
+      "zh": "每排工具柜按行号翻转几位抽屉编号，纵向取同类工具时可并行打开不同锁。",
+      "en": "Each tool rack flips selected drawer-number bits so a vertical pick reaches separate locks."
+    },
+    "firstLessonId": "P01"
+  },
+  {
+    "term": "bijective-tile-mapping",
+    "title": {
+      "zh": "块内双射映射",
+      "en": "Bijective tile mapping"
+    },
+    "short": {
+      "zh": "每个逻辑单元恰好映射到一个独有的物理地址。",
+      "en": "An address permutation covers every physical cell exactly once."
+    },
+    "analogy": {
+      "zh": "剧院重新编号座位，票号可以换顺序，但不能让两张票指向同一把椅子。",
+      "en": "Renumbering seats may change their order, but two tickets cannot claim the same chair."
+    },
+    "firstLessonId": "P01"
+  },
+  {
+    "term": "software-pipeline-prologue",
+    "title": {
+      "zh": "流水预热段",
+      "en": "Software pipeline prologue"
+    },
+    "short": {
+      "zh": "第一次消费前预先填充可用缓冲槽的指令段。",
+      "en": "The initial load sequence that primes slots before the first consumer."
+    },
+    "analogy": {
+      "zh": "传送带开机先放几件工件，后面的工位才会连续有料。",
+      "en": "A conveyor needs a few parts on the belt before downstream stations receive a steady supply."
+    },
+    "firstLessonId": "P02"
+  },
+  {
+    "term": "inflight-commit-group",
+    "title": {
+      "zh": "在途拷贝组",
+      "en": "In-flight copy group"
+    },
+    "short": {
+      "zh": "已经发出而尚未观测完成的一组搬运操作。",
+      "en": "Issued copies whose completion has not yet been observed."
+    },
+    "analogy": {
+      "zh": "快递已揽收不表示已签收，收件台必须等到对应包裹才能拆箱。",
+      "en": "A parcel collection receipt does not put the parcel at its destination desk."
+    },
+    "firstLessonId": "P02"
+  },
+  {
+    "term": "wave-quantization",
+    "title": {
+      "zh": "波次量化",
+      "en": "Wave quantization"
+    },
+    "short": {
+      "zh": "整波调度按设备数向上取整造成末波槽位空置。",
+      "en": "Scheduling whole waves rounds demand up to an integer number of device-wide slots."
+    },
+    "analogy": {
+      "zh": "有八十个座位的渡船载八十四人，第二趟仍要走完整个航程。",
+      "en": "An eighty-seat ferry needs an entire second crossing for the last four of eighty-four passengers."
+    },
+    "firstLessonId": "P03"
+  },
+  {
+    "term": "stream-k-decomposition",
+    "title": {
+      "zh": "沿 K 维连续分工",
+      "en": "Stream-K decomposition"
+    },
+    "short": {
+      "zh": "将输出块与内积步展开为连续工作区间，再合并部分和。",
+      "en": "Distribute a flattened stream of tile and contraction iterations, then combine partial sums."
+    },
+    "analogy": {
+      "zh": "长卷账单按行数分给会计，一笔跨页交易的两段小计最后相加。",
+      "en": "Accountants split a ledger by line count and reunite subtotals where a transaction crosses a page."
+    },
+    "firstLessonId": "P03"
+  },
+  {
+    "term": "epilogue-fusion",
+    "title": {
+      "zh": "尾声融合",
+      "en": "Epilogue fusion"
+    },
+    "short": {
+      "zh": "在结果落到全局内存前就地执行激活、缩放或量化。",
+      "en": "Apply activation, scaling or quantization before the final global store."
+    },
+    "analogy": {
+      "zh": "装瓶线上直接封盖贴签，省去把半成品先搬回仓库的一趟。",
+      "en": "Capping and labeling at the filler avoids warehousing unfinished bottles."
+    },
+    "firstLessonId": "P04"
+  },
+  {
+    "term": "register-accumulator-residency",
+    "title": {
+      "zh": "累加器片上驻留",
+      "en": "Accumulator residency"
+    },
+    "short": {
+      "zh": "部分和留在靠近计算单元的存储中供同一块后续操作使用。",
+      "en": "Partial sums stay near the compute unit for later operations in the same tile."
+    },
+    "analogy": {
+      "zh": "厨师把正在称重的小碗留在秤盘上，配料完成才将总量记到账上。",
+      "en": "A cook keeps the mixing bowl on the scale and records the weight after the last ingredient."
+    },
+    "firstLessonId": "P04"
+  },
+  {
+    "term": "segmented-gather-matmul",
+    "title": {
+      "zh": "分段聚集矩阵乘",
+      "en": "Segmented gather matmul"
+    },
+    "short": {
+      "zh": "将相同适配器的行聚在一起批量执行低秩投影。",
+      "en": "Gather rows sharing an adapter into segments for batched low-rank projections."
+    },
+    "analogy": {
+      "zh": "照相馆按相纸种类集中冲印，再按取件单把照片分回顾客。",
+      "en": "A print shop groups jobs by paper stock and returns the prints using the original claim tickets."
+    },
+    "firstLessonId": "Q01"
+  },
+  {
+    "term": "lora-adapter-bank",
+    "title": {
+      "zh": "LoRA 适配器参数库",
+      "en": "LoRA adapter bank"
+    },
+    "short": {
+      "zh": "按租户编号索引低秩矩阵对及其比例。",
+      "en": "A collection of indexed low-rank matrix pairs and tenant-specific scales."
+    },
+    "analogy": {
+      "zh": "同一台钻床旁摆着不同孔径的夹具，工单指定使用哪一套。",
+      "en": "One drill press serves many jobs, each selecting its own fixture from a rack."
+    },
+    "firstLessonId": "Q01"
+  },
+  {
+    "term": "agent-tool-pause",
+    "title": {
+      "zh": "工具调用挂起",
+      "en": "Agent tool pause"
+    },
+    "short": {
+      "zh": "生成过程在外部结果返回前停止占用计算但可能继续占用缓存。",
+      "en": "Generation stops while awaiting a tool, although its cache can stay resident."
+    },
+    "analogy": {
+      "zh": "餐厅等外卖配料时炉头能让给别桌，但占着的备菜台仍要算面积。",
+      "en": "A kitchen waiting on ingredients can release a burner while its prep counter remains occupied."
+    },
+    "firstLessonId": "Q02"
+  },
+  {
+    "term": "memory-byte-second-footprint",
+    "title": {
+      "zh": "字节秒占用",
+      "en": "Byte-second footprint"
+    },
+    "short": {
+      "zh": "驻留字节数乘等待时长，用来核算内存机会成本。",
+      "en": "Resident bytes multiplied by dwell time measure the opportunity cost of storage."
+    },
+    "analogy": {
+      "zh": "行李寄存同时按柜子大小和时长计费，不能只数箱子个数。",
+      "en": "Locker rental charges depend on both compartment size and how long the door stays reserved."
+    },
+    "firstLessonId": "Q02"
+  },
+  {
+    "term": "prefix-affinity-routing",
+    "title": {
+      "zh": "前缀亲和路由",
+      "en": "Prefix-affinity routing"
+    },
+    "short": {
+      "zh": "优先把请求送往已缓存其连续前缀的实例。",
+      "en": "Prefer a replica that already holds the request’s contiguous prefix."
+    },
+    "analogy": {
+      "zh": "借阅续册时先找手里已有上册的馆员，他们能接着前面的索引查。",
+      "en": "A librarian holding the first volume can continue a lookup without reopening the earlier index."
+    },
+    "firstLessonId": "Q03"
+  },
+  {
+    "term": "bounded-load-cap",
+    "title": {
+      "zh": "有界负载上限",
+      "en": "Bounded load cap"
+    },
+    "short": {
+      "zh": "按当前平均负载给每个候选实例设置准入上限。",
+      "en": "Cap candidate replicas relative to the current average active load."
+    },
+    "analogy": {
+      "zh": "熟客可优先找原窗口，不过该队一旦超过限定人数就须另选。",
+      "en": "A returning client may use the familiar counter only while its queue stays under the posted limit."
+    },
+    "firstLessonId": "Q03"
+  },
+  {
+    "term": "slo-goodput",
+    "title": {
+      "zh": "双目标有效产出",
+      "en": "SLO goodput"
+    },
+    "short": {
+      "zh": "同时满足约定的首词和词间延迟目标的请求占比或速率。",
+      "en": "The fraction or rate of requests meeting both first-token and token-gap targets."
+    },
+    "analogy": {
+      "zh": "班车必须准时发车且途中按点到站，单独记录发车不能评定全程守时。",
+      "en": "A bus earns an on-time trip only when it departs and reaches the intermediate stops on schedule."
+    },
+    "firstLessonId": "Q04"
+  },
+  {
+    "term": "early-load-shedding",
+    "title": {
+      "zh": "提前负载卸除",
+      "en": "Early load shedding"
+    },
+    "short": {
+      "zh": "在消耗算力前拦下预计无法赶上截止时间的请求。",
+      "en": "Decline a predicted deadline miss before it consumes service time."
+    },
+    "analogy": {
+      "zh": "赶不上截邮时刻的慢件先退回，给仍可当天发出的邮件留出分拣时间。",
+      "en": "A sorter returns a parcel that cannot make dispatch, leaving time for mail still able to catch the truck."
+    },
+    "firstLessonId": "Q04"
+  },
+  {
+    "term": "silent-data-corruption",
+    "title": {
+      "zh": "静默数据损坏",
+      "en": "Silent data corruption"
+    },
+    "short": {
+      "zh": "运算完成且无异常报告，但所得数值已改变。",
+      "en": "A computation reports completion while its numeric result has changed."
+    },
+    "analogy": {
+      "zh": "收银机能正常打印，但纸带上一笔金额悄悄错了一位。",
+      "en": "A cash register prints normally even though one amount on the receipt has a wrong digit."
+    },
+    "firstLessonId": "R01"
+  },
+  {
+    "term": "abft-checksum-invariant",
+    "title": {
+      "zh": "ABFT 校验不变量",
+      "en": "ABFT checksum invariant"
+    },
+    "short": {
+      "zh": "利用线性代数恒等式从输入预测输出行列和。",
+      "en": "Use algebraic identities to predict row and column checksums from the inputs."
+    },
+    "analogy": {
+      "zh": "仓库同时按货架和货类记总量，相交的两本差账缩小了查货范围。",
+      "en": "A warehouse reconciles by shelf and by product; discrepancies on both lists narrow the search."
+    },
+    "firstLessonId": "R01"
+  },
+  {
+    "term": "gray-link-degradation",
+    "title": {
+      "zh": "灰度链路退化",
+      "en": "Gray link degradation"
+    },
+    "short": {
+      "zh": "链路仍传送正确数据，但延迟或重试率异常。",
+      "en": "A link still carries correct data with abnormal latency or retries."
+    },
+    "analogy": {
+      "zh": "水管没有断，只是某一段阀门半闭，末端仍有水却来得慢。",
+      "en": "A partly closed valve slows delivery even though every tap still receives water."
+    },
+    "firstLessonId": "R02"
+  },
+  {
+    "term": "round-robin-link-probing",
+    "title": {
+      "zh": "轮转配对探测",
+      "en": "Round-robin link probing"
+    },
+    "short": {
+      "zh": "分轮覆盖所有无向进程对，每轮每个进程只接一个伙伴。",
+      "en": "Cover all undirected pairs in rounds so each participant has one partner per round."
+    },
+    "analogy": {
+      "zh": "循环赛每轮每队只打一场，赛程结束时任意两队都交过手。",
+      "en": "A round-robin tournament gives each team one opponent per round and every opponent once overall."
+    },
+    "firstLessonId": "R02"
+  },
+  {
+    "term": "torn-checkpoint-hazard",
+    "title": {
+      "zh": "快照撕裂风险",
+      "en": "Torn checkpoint hazard"
+    },
+    "short": {
+      "zh": "同一归档的分片混入不同训练步的参数。",
+      "en": "Shards in one checkpoint may reflect different optimizer steps."
+    },
+    "analogy": {
+      "zh": "拍摄合影时前排已换制服、后排还穿旧衣，照片记录了两个时刻。",
+      "en": "A group photo taken during a uniform change records different moments in its front and back rows."
+    },
+    "firstLessonId": "R03"
+  },
+  {
+    "term": "two-phase-snapshot-fence",
+    "title": {
+      "zh": "两阶段快照栅栏",
+      "en": "Two-phase snapshot fence"
+    },
+    "short": {
+      "zh": "先冻结独立数据，再在分片齐备后发布清单。",
+      "en": "Freeze independent buffers first and publish a manifest only after every shard is ready."
+    },
+    "analogy": {
+      "zh": "博物馆先封存一套展件再印目录，游客凭最终目录才能看到完整展出。",
+      "en": "A curator seals the collection before releasing a catalogue that declares the exhibit complete."
+    },
+    "firstLessonId": "R03"
+  },
+  {
+    "term": "floating-point-nonassociativity",
+    "title": {
+      "zh": "浮点非结合性",
+      "en": "Floating-point nonassociativity"
+    },
+    "short": {
+      "zh": "有限精度舍入使改变加法括号位置可能改变结果。",
+      "en": "Finite rounding can make differently parenthesized sums produce different values."
+    },
+    "analogy": {
+      "zh": "逐笔四舍五入报销与先合计再取整，最后几分钱可能不同。",
+      "en": "Rounding each receipt before reimbursement can change the last cents relative to rounding the total."
+    },
+    "firstLessonId": "R04"
+  },
+  {
+    "term": "batch-invariant-reduction",
+    "title": {
+      "zh": "批次无关归约",
+      "en": "Batch-invariant reduction"
+    },
+    "short": {
+      "zh": "同一行的计算树不依赖旁路样本或批次布局。",
+      "en": "Keep a row’s arithmetic tree independent of its neighbors or batch layout."
+    },
+    "analogy": {
+      "zh": "每份试卷按固定顺序计小分，换一摞试卷也不改变这张纸的总分。",
+      "en": "Each paper is marked in a fixed order, so moving it to a different stack leaves its total intact."
+    },
+    "firstLessonId": "R04"
+  },
+  {
+    "term": "ring-wraparound-indexing",
+    "title": {
+      "zh": "环形回绕寻址",
+      "en": "Ring wraparound indexing"
+    },
+    "short": {
+      "zh": "将绝对时标投影到复用槽位，再重建窗口时间顺序。",
+      "en": "Map absolute times to reused slots while reconstructing chronological order."
+    },
+    "analogy": {
+      "zh": "跨午夜排班要按日期再按钟点，不能看到零点就认为是最早的班。",
+      "en": "Overnight shifts are ordered by date before clock time; midnight need not be the earliest shift."
+    },
+    "firstLessonId": "S01"
+  },
+  {
+    "term": "future-block-leakage",
+    "title": {
+      "zh": "未来块泄漏",
+      "en": "Future block leakage"
+    },
+    "short": {
+      "zh": "稀疏选块或当前块裁剪遗漏，使预测读取尚未生成的位置。",
+      "en": "Missing candidate or local-block masking lets a prediction read future positions."
+    },
+    "analogy": {
+      "zh": "开卷测验允许翻阅前面的讲义，却把下一页答案误装进了参考袋。",
+      "en": "A reference packet may include earlier notes, yet a misplaced answer sheet leaks the next question."
+    },
+    "firstLessonId": "S01"
+  },
+  {
+    "term": "row-major-transpose-stride",
+    "title": {
+      "zh": "行主序转置步幅",
+      "en": "Row-major transpose stride"
+    },
+    "short": {
+      "zh": "折叠空间邻域时由原始行宽决定相邻行的内存距离。",
+      "en": "The original grid width determines the stride to a neighbor in the next image row."
+    },
+    "analogy": {
+      "zh": "瓷砖编号沿走廊逐行增加，同列下一块要跨过整排编号。",
+      "en": "Tile labels advance along each corridor row; reaching the tile below skips a full row of labels."
+    },
+    "firstLessonId": "S02"
+  },
+  {
+    "term": "inverse-scatter-permutation",
+    "title": {
+      "zh": "逆置换散射",
+      "en": "Inverse scatter permutation"
+    },
+    "short": {
+      "zh": "将重排后得到的增量按原始行号写回。",
+      "en": "Route updates produced in sorted order back to their original row indices."
+    },
+    "analogy": {
+      "zh": "行李经过安检按尺寸分流，传送带末端要看原行李签归还。",
+      "en": "After bags pass size-specific scanners, the original luggage tag determines the return belt."
+    },
+    "firstLessonId": "S03"
+  },
+  {
+    "term": "double-free-page-aliasing",
+    "title": {
+      "zh": "重复归还页别名",
+      "en": "Double-free page aliasing"
+    },
+    "short": {
+      "zh": "同一页号重复入空闲表，使两个后续请求获得同一页。",
+      "en": "A duplicate free-list entry can give two later requests the same physical page."
+    },
+    "analogy": {
+      "zh": "同一把储物柜钥匙登记归还两次，系统会向两个人发出同一柜号。",
+      "en": "Logging one locker key twice can issue the same compartment to two borrowers."
+    },
+    "firstLessonId": "S03"
+  },
+  {
+    "term": "shallow-dict-aliasing",
+    "title": {
+      "zh": "浅拷贝字典别名",
+      "en": "Shallow dictionary aliasing"
+    },
+    "short": {
+      "zh": "两个映射拥有独立键表却指向同一批可变数组。",
+      "en": "Two mappings have independent keys but share the same mutable array storage."
+    },
+    "analogy": {
+      "zh": "复印书目索引并没有复印书，两份索引都指向会被人批注的原本。",
+      "en": "Copying the card catalogue does not copy the books; both catalogues still refer to the same annotated volumes."
+    },
+    "firstLessonId": "S04"
+  },
+  {
+    "term": "non-square-checksum-axes",
+    "title": {
+      "zh": "非方阵校验轴",
+      "en": "Non-square checksum axes"
+    },
+    "short": {
+      "zh": "行残差长度对应 M，列残差长度对应 N，二者方向不可互换。",
+      "en": "Row syndromes have M entries and column syndromes N entries, with distinct axes."
+    },
+    "analogy": {
+      "zh": "长方形棋盘有不同数量的横排和竖列，两张报错清单不能互换表头。",
+      "en": "A rectangular chessboard has unequal numbers of ranks and files, so its two error lists need different headings."
+    },
+    "firstLessonId": "S04"
+  },
+  {
+    "term": "attention-density-ratio",
+    "title": {
+      "zh": "注意力可见密度",
+      "en": "Attention density ratio"
+    },
+    "short": {
+      "zh": "可见查询键对数除以完整查询键网格面积。",
+      "en": "Divide visible query–key pairs by the area of the full query–key grid."
+    },
+    "analogy": {
+      "zh": "停车场俯视图上的占位比例要除以全场车位，不能只看亮灯那一排。",
+      "en": "Occupancy on a parking map uses every marked bay as its denominator, including unlit rows."
+    },
+    "firstLessonId": "S01"
   }
 ]

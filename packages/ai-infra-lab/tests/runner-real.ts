@@ -23,7 +23,7 @@ try {
   const results = []
   const failures: Error[] = []
   // Run the new exercises first and still report failures across the entire catalog.
-  const current = (exercise: Exercise) => Number(/^[I-M]/.test(exercise.id))
+  const current = (exercise: Exercise) => Number(/^[N-S]/.test(exercise.id))
   const ordered = [...codeExercises].sort((a, b) => current(b) - current(a))
 
   for (const ex of ordered) {

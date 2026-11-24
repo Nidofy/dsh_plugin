@@ -26,6 +26,9 @@ import {
   RefreshIcon,
   UnlockIcon,
 } from './Icons.tsx'
+import {FormulaScratchpad} from './FormulaScratchpad.tsx'
+import {reproCard} from '../repro-bundle.ts'
+import {downloadText as downloadRepro} from './download.ts'
 import {CodeDiffView} from './CodeDiffView.tsx'
 import {TraceInspector} from './TraceInspector.tsx'
 import { CodeEditor } from './CodeEditor.tsx'
@@ -36,12 +39,14 @@ import { TrafficComparisonChart } from './TrafficComparisonChart.tsx'
 import { IncidentWarRoom } from './IncidentWarRoom.tsx'
 import { MultiFileEditor } from './MultiFileEditor.tsx'
 import { SweepPanel } from './SweepPanel.tsx'
-import { sweepAxes } from '../sweep-axes.ts'
+import { fourRankLabs, sweepAxes } from '../sweep-axes.ts'
 import { RunComparison } from './RunComparison.tsx'
 import { MarkdownView } from './MarkdownView.tsx'
 import { pickText, tr } from './i18n.ts'
 
 export interface ActivityViewProps {
+  readonly scratchHistory?:string[]
+  readonly onSaveFormula?:(s:string)=>Promise<string[]>
   readonly selectedSweep?:string
   readonly api: InfraLabApi
   readonly lesson: Lesson
@@ -129,7 +134,7 @@ function profileBadgeLabel(profile: Exercise['resourceProfile'], locale: Locale)
 }
 
 export function ActivityView({
-  api,
+  api, scratchHistory=[],onSaveFormula,
   lesson,
   workspace,
   activeExerciseId,
@@ -279,7 +284,7 @@ export function ActivityView({
     prediction.trim().length === 0
 
   const unlockedHints = new Set(workspace?.hints ?? [])
-  const fixedWorldSize=['G02-code','G03-code','H02-code','J03-code','K04-code','M03-code'].includes(exercise.id)
+  const fixedWorldSize=fourRankLabs.has(exercise.id)
   const effectiveRanks=fixedWorldSize?4:worldSize
   const startCurrentRun = () => onStartRun(exercise.resourceProfile === 'distributed-gloo' ? {world_size:effectiveRanks} : {})
 
@@ -687,6 +692,7 @@ export function ActivityView({
       {/* ==================== 3. ESTIMATE EXERCISE ==================== */}
       {exercise.kind === 'estimate' && (
         <section className="ail-card">
+          <details className="ail-estimate-scratch"><summary>{tr(locale,'算账草稿','Scratchpad')}</summary><FormulaScratchpad locale={locale} history={scratchHistory} onSave={onSaveFormula??api.saveFormula} onFill={setEstimateInput}/></details>
           <div className="ail-estimate-box">
             <label className="ail-estimate-label">
               <strong>
@@ -791,12 +797,13 @@ export function ActivityView({
       )}
 
       {exercise.id === 'E01-code' && activeRun?.exerciseId === exercise.id && <DecodeTimingChart events={activeRun.events} locale={locale} />}
+      {activeRun?.exerciseId===exercise.id&&activeRun.run_status==='completed'&&<button className="ail-btn" onClick={()=>downloadRepro('repro-'+activeRun.id+'.md',reproCard([activeRun],exercise.starter,!!exercise.projectFiles),'text/markdown')}>{tr(locale,'导出复现卡','Export repro card')}</button>}
       {activeRun?.exerciseId===exercise.id&&<TraceInspector run={activeRun} locale={locale}/>}
       {activeRun?.exerciseId === exercise.id && <RankTimelineChart events={activeRun.events} locale={locale}/>}
       {exercise.id === 'B05-code' && activeRun?.exerciseId === exercise.id &&
         <TrafficComparisonChart events={activeRun.events} locale={locale}/>}
       {exercise.kind === 'code' && workspace?.exercise.id === exercise.id &&
-        <RunComparison project={!!exercise.projectFiles} key={exercise.id} runs={workspace.runs} exerciseId={exercise.id} locale={locale}/>}
+        <RunComparison starter={exercise.starter} project={!!exercise.projectFiles} key={exercise.id} runs={workspace.runs} exerciseId={exercise.id} locale={locale}/>}
 
 
       {/* ==================== 4. SIMULATOR EXERCISE ==================== */}

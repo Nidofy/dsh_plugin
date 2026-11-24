@@ -2806,6 +2806,30 @@ body:not([data-ds-dark-theme])[style*='--dsw'] .ai-infra-lab {
 .ail-trace-idle { fill:var(--ail-surface-2); }
 .ail-blueprint td { text-align:end; font-variant-numeric:tabular-nums; }
 .ail-blueprint .ail-presets { flex-wrap:wrap; }
+/* Workbench calculations and trace figures */
+.ail-scratch-drawer { position:absolute; inset-block-start:3.25rem; inset-inline-end:.75rem; z-index:12; width:min(25rem,calc(100% - 1.5rem)); max-height:75vh; overflow:auto; box-sizing:border-box; color:var(--ail-fg); background:var(--ail-surface); box-shadow:var(--ail-shadow); }
+.ail-scratchpad { display:grid; gap:.55rem; min-width:0; margin-block:.6rem; }
+.ail-scratchpad label { display:grid; gap:.3rem; color:var(--ail-fg-secondary); }
+.ail-scratchpad input { min-width:0; width:100%; box-sizing:border-box; padding:.5rem; font:inherit; color:var(--ail-fg); background:var(--ail-surface); border:.5px solid var(--ail-border); border-radius:6px; corner-shape:round; }
+.ail-scratchpad output,.ail-inline-calc { display:block; padding:.5rem; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; color:var(--ail-formula-fg); }
+.ail-scratchpad ul { margin:0; padding-inline-start:1rem; max-height:10rem; overflow:auto; }
+.ail-scratchpad button { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+.ail-estimate-scratch { margin-block:.6rem; }
+.ail-estimate-scratch summary { cursor:pointer; color:var(--ail-fg-secondary); }
+.ail-plans,.ail-pattern-grid { display:grid; gap:.75rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); }
+.ail-plans>section,.ail-plan-deltas,.ail-pattern-grid figure { min-width:0; margin:0; padding:.65rem; border:.5px solid var(--ail-border); border-radius:8px; corner-shape:round; }
+.ail-plans .ail-presets { display:flex; flex-wrap:wrap; }
+.ail-pattern-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr)); }
+.ail-pattern-grid svg { width:100%; height:auto; display:block; color:var(--ail-accent); }
+.ail-pattern-grid figcaption { margin-block-start:.35rem; font-size:12px; overflow-wrap:anywhere; }
+.ail-bank-grid,.ail-copy-chart,.ail-project-graph { display:block; width:100%; max-width:36rem; height:auto; margin:.6rem auto; color:var(--ail-fg-secondary); }
+.ail-bank-grid text,.ail-project-graph text { fill:var(--ail-fg); }
+.ail-project-graph [role=button] { cursor:pointer; }
+.ail-project-graph [aria-pressed=true] rect { fill:var(--ail-surface-2); stroke:var(--ail-accent); }
+.ail-project-graph [role=button]:focus-visible { outline:2px solid var(--ail-accent); }
+.ail-plan-deltas { margin-block:.75rem; overflow-wrap:anywhere; }
+@media (max-width:680px) { .ail-plans { grid-template-columns:minmax(0,1fr); } .ail-scratch-trigger { max-width:100%; } }
+
 @keyframes ail-spin {
   to {
     transform: rotate(360deg);

@@ -17,7 +17,12 @@ const domains: {stage:Lesson['stage'];name:BilingualText}[] = [
   {stage:'E',name:{zh:'推理服务调度',en:'Inference and scheduling'}},
   {stage:'J',name:{zh:'投机与分离式推理',en:'Speculative and disaggregated serving'}},
   {stage:'L',name:{zh:'数据与网络拓扑',en:'Data and interconnect topology'}},
-  {stage:'H',name:{zh:'线上故障排障',en:'Incident response'}},
+  {stage:'N',name:{zh:'长上下文与混合注意力',en:'Long context and hybrid attention'}},
+  {stage:'O',name:{zh:'多模态视觉语言系统',en:'Vision-language systems'}},
+  {stage:'P',name:{zh:'底层内核与流水编排',en:'Kernel layout and pipelining'}},
+  {stage:'Q',name:{zh:'多租户与智能体服务',en:'Multi-tenant and agent serving'}},
+  {stage:'R',name:{zh:'集群容错与确定性计算',en:'Reliability and deterministic computation'}},
+  {stage:'H',name:{zh:'线上故障排查',en:'Incident response'}},
 ]
 export function passLevel(help:HelpLevel):Mastery {
   if(help==='answer'||help==='code') return 'assisted'
@@ -35,7 +40,7 @@ export function domainMastery(catalog:Catalog, evidence:Evidence[]) {
   }
   return domains.map(({stage,name})=>{
     const levels={incomplete:0,assisted:0,independent:0}
-    const lessons=catalog.lessons.filter(l=>l.stage===stage||(stage==='H'&&l.stage==='M')).map(l=>{
+    const lessons=catalog.lessons.filter(l=>l.stage===stage||(stage==='H'&&(l.stage==='M'||l.stage==='S'))).map(l=>{
       // Where implementation exists, a concept quiz alone cannot verify the repair or numerical result.
       const labs=l.exercises.filter(e=>e.kind==='code')
       const states=(labs.length?labs:l.exercises).map(e=>perExercise.get(e.id))
@@ -59,18 +64,25 @@ const legacyQuestions=[
   {lesson:'G02',q:b('专家容量固定时，极端热点路由首先导致什么？','With fixed expert capacity, what happens under severely skewed routing?'),choices:[b('热点专家溢出','Hot experts overflow'),b('每卡流量必相等','Every device gets equal traffic'),b('缓存精度变高','Cache precision increases')],key:0,why:b('热点超过槽位时会丢弃分派，其他专家仍可能空闲。','Dispatches exceeding hot slots drop even when other experts are idle.')},
 ]
 const incidentQuestion={lesson:'H01',q:b('出现非有限梯度时，哪一个操作保护主权重？','Which action protects master weights after a nonfinite gradient?'),choices:[b('写入本次梯度','Apply this gradient'),b('跳过更新并降低比例','Skip the update and lower the scale'),b('清空全部权重','Erase all weights')],key:1,why:b('非有限值一旦写入优化器，就会影响后续有限的步骤。','A nonfinite optimizer update contaminates later finite steps.')}
-export const placementQuestions=[legacyQuestions[0]!,incidentQuestion,...legacyQuestions.slice(2),
+const twelveQuestions=[legacyQuestions[0]!,incidentQuestion,...legacyQuestions.slice(2),
   {lesson:'I03',q:b('每组一个比例，缩小组宽会如何影响每个权重的元数据？','With one scale per group, what does a smaller group do to metadata per weight?'),choices:[b('增加','Increase it'),b('消失','Remove it'),b('保持不变','Leave it fixed')],key:0,why:b('同一比例的成本由更少的权重分摊。','Fewer weights share the same scale overhead.')},
   {lesson:'J01',q:b('拒绝草稿时应从哪个分布重采样？','Which distribution supplies a replacement after draft rejection?'),choices:[b('原草稿','The draft'),b('均匀分布','Uniform'),b('归一化正残差','Normalized positive residual')],key:2,why:b('拒绝质量补给目标相对草稿欠采的部分。','Rejected mass supplies outcomes underrepresented by the draft.')},
   {lesson:'K01',q:b('两个文档装在同一行，还需添加哪项因果约束？','What extra condition is needed when packing two documents into one causal row?'),choices:[b('文档编号相同','Matching document IDs'),b('长度完全相同','Identical lengths'),b('共用首词','A shared first token')],key:0,why:b('相邻文档的训练样本相互独立。','Neighboring documents remain independent training samples.')},
   {lesson:'L03',q:b('环中相邻 rank 交错分布在机架间，哪条链路最易争用？','Alternating racks between adjacent ring ranks most heavily contends which link?'),choices:[b('处理器寄存器','CPU registers'),b('交换机上行','Switch uplinks'),b('本地页表','Local page tables')],key:1,why:b('每次跨架邻跳均需通过核心交换层。','Each cross-rack hop traverses the spine.')},
 ]
+export const placementQuestions=[...twelveQuestions,
+  {lesson:'N02',q:b("窗口已满，再写一个词时哪个物理量维持固定？","Which quantity stays fixed when a full rolling window receives a token?"),choices:[b("槽位数","Slot count"),b("绝对词位置","Absolute token position"),b("累计写入量","Cumulative writes")],key:0,why:b("取模在同一片空间内选择下一个槽。","Modulo indexing reuses existing slots.")},
+  {lesson:'O03',q:b("两个副本分别有 1 和 9 个目标词，合并梯度时分母是多少？","Two replicas have one and nine target tokens. Which denominator belongs in the gradient mean?"),choices:[b("两个副本","Two replicas"),b("十个目标词","Ten targets"),b("九个图块","Nine tiles")],key:1,why:b("每个有效词应获得相同权重。","Every valid target must receive equal weight.")},
+  {lesson:'P02',q:b("缓冲槽中的异步读入刚发出，下一次计算应等待什么？","A copy into a slot has just issued. What must the consumer wait for?"),choices:[b("下一个请求","The next request"),b("整个批次结束","The entire batch"),b("本块传输完成","Completion of this tile")],key:2,why:b("依赖在数据就绪时解除。","The dependency clears once this tile is ready.")},
+  {lesson:'R03',q:b("清单引用的最后一个分片还在写，应何时公开该步？","One checkpoint shard is still being written. When should this step become visible?"),choices:[b("创建空目录后","When the directory is created"),b("全部分片核验后","After verifying every shard"),b("更新学习率后","After updating the learning rate")],key:1,why:b("读取者依赖最终清单观察一致快照。","Readers rely on the published manifest for a consistent snapshot.")}
+]
 export function placementDraft(saved:number[]){
-  if(saved.length===8)return [saved[0]!,-1,...saved.slice(2),-1,-1,-1,-1]
+  if(saved.length===8)return [saved[0]!,-1,...saved.slice(2),...Array<number>(8).fill(-1)]
+  if(saved.length===12)return [...saved,-1,-1,-1,-1]
   return saved.length===placementQuestions.length?[...saved]:Array<number>(placementQuestions.length).fill(-1)
 }
 export function assessPlacement(answers: unknown) {
-  const questions=Array.isArray(answers)&&answers.length===8?legacyQuestions:placementQuestions
+  const questions=Array.isArray(answers)&&answers.length===8?legacyQuestions:Array.isArray(answers)&&answers.length===12?twelveQuestions:placementQuestions
   if(!Array.isArray(answers)||answers.length!==questions.length||!answers.every((v,i)=>Number.isInteger(v)&&v>=0&&v<questions[i]!.choices.length))
     throw Error('请逐题选择一个答案 / Choose one answer for each question')
   const missed=questions.filter((q,i)=>q.key!==answers[i])

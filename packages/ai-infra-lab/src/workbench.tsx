@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {BlueprintCalculator} from './components/BlueprintCalculator.tsx'
-import {tracks,trackLessons,type TrackId} from './tracks.ts'
-import {BookmarkIcon} from './components/Icons.tsx'
+import {trackOptions,trackLessons,type TrackId} from './tracks.ts'
+import {FormulaScratchpad} from './components/FormulaScratchpad.tsx'
+import {BookmarkIcon,CalculatorIcon} from './components/Icons.tsx'
 import { css } from './client-style.ts'
 import { completesActivity } from './progress.ts'
 import { CommandPalette, type SearchTarget } from './components/CommandPalette.tsx'
@@ -102,6 +103,7 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
   const [filter,setFilter]=useState(''),[onlyStars,setOnlyStars]=useState(false),[selectedPlan,setSelectedPlan]=useState('')
   const [showTopology, setShowTopology] = useState(true)
   const [palette,setPalette]=useState(false),[term,setTerm]=useState(''),[selectedSweep,setSelectedSweep]=useState<string>()
+  const [scratchOpen,setScratchOpen]=useState(false)
   const [glossaryOpen, setGlossaryOpen] = useState(false)
   const [mentorOpen, setMentorOpen] = useState(true)
 
@@ -524,6 +526,7 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
   return (
     <HardwareProvider key={overview.profileId} profileId={overview.profileId}><main className="ai-infra-lab">
       {palette&&<CommandPalette bookmarks={stars} blueprints={overview.blueprints??[]} catalog={overview.catalog} sweeps={overview.sweeps} locale={locale} onPick={pickTarget} onClose={()=>setPalette(false)}/>}
+      {scratchOpen&&<aside className="ail-card ail-scratch-drawer" role="dialog" aria-label={tr(locale,'算账草稿','Scratchpad')} onKeyDown={e=>{if(e.key==='Escape')setScratchOpen(false)}}><button className="ail-btn" onClick={()=>setScratchOpen(false)}>{tr(locale,'关闭','Close')}</button><FormulaScratchpad locale={locale} history={overview.scratchpadHistory??[]} onSave={async s=>{const h=await api.saveFormula(s);await refreshOverview();return h}}/></aside>}
       {/* Top Bar */}
       <header className="ail-topbar">
         <div className="ail-brand">
@@ -550,7 +553,7 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
           </div>
         </div>
 
-        <div className="ail-topbar-actions">
+        <div className="ail-topbar-actions"><button className="ail-btn ail-btn-sm ail-scratch-trigger" aria-expanded={scratchOpen} onClick={()=>setScratchOpen(!scratchOpen)}><CalculatorIcon/>{tr(locale,'算账草稿','Scratchpad')}</button>
           <button
             type="button"
             className="ail-btn ail-btn-sm ail-search-trigger"
@@ -701,7 +704,7 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
             {tr(locale, '课程单元', 'Curriculum')}
           </div>
 
-          <div className="ail-track-controls"><label>{tr(locale,'学习路径','Learning track')}<select value={overview.activeTrack??'all'} disabled={busy} onChange={e=>{const id=e.target.value as TrackId;void runGuardedAction(async()=>{await api.setActiveTrack(id);await refreshOverview()})}}>{tracks.map(t=><option key={t.id} value={t.id}>{t.name[locale]}</option>)}</select></label>
+          <div className="ail-track-controls"><label>{tr(locale,'学习路径','Learning track')}<select value={overview.activeTrack??'all'} disabled={busy} onChange={e=>{const id=e.target.value as TrackId;void runGuardedAction(async()=>{await api.setActiveTrack(id);await refreshOverview()})}}>{trackOptions.map(t=><option key={t.id} value={t.id}>{t.name[locale]}</option>)}</select></label>
             <input type="search" aria-label={tr(locale,'筛选单元','Filter lessons')} placeholder={tr(locale,'筛选编号或标题','Filter ID or title')} value={filter} onChange={e=>setFilter(e.target.value)}/>
             <label><input type="checkbox" checked={onlyStars} onChange={e=>setOnlyStars(e.target.checked)}/>{tr(locale,'仅看收藏','Bookmarked only')}</label>
             {overview.activeTrack&&overview.activeTrack!=='all'&&<label>{tr(locale,'路径完成','Track completion')} {doneUnits}/{pathUnits.length}<progress max={pathUnits.length} value={doneUnits}/></label>}
@@ -961,7 +964,7 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
 
           {/* TAB 2: ACTIVITY VIEW */}
           {tab === 'activity' && currentLesson && (
-            <ActivityView api={api} selectedSweep={selectedSweep}
+            <ActivityView scratchHistory={overview.scratchpadHistory??[]} onSaveFormula={async s=>{const h=await api.saveFormula(s);await refreshOverview();return h}} api={api} selectedSweep={selectedSweep}
               lesson={currentLesson}
               workspace={workspace}
               activeExerciseId={exerciseId}

@@ -1,3 +1,9 @@
+import { HybridAttentionExplorer } from './HybridAttentionExplorer.tsx'
+import { MultimodalPipelineExplorer } from './MultimodalPipelineExplorer.tsx'
+import { SwizzlePipelineExplorer } from './SwizzlePipelineExplorer.tsx'
+import { ClusterRouterExplorer } from './ClusterRouterExplorer.tsx'
+import { ReliabilityGoodputExplorer } from './ReliabilityGoodputExplorer.tsx'
+import { AttentionPatternExplorer } from './AttentionPatternExplorer.tsx'
 import { QuantizationExplorer } from './QuantizationExplorer.tsx'
 import { SpeculativeRadixExplorer } from './SpeculativeRadixExplorer.tsx'
 import { Parallelism4DExplorer } from './Parallelism4DExplorer.tsx'
@@ -18,6 +24,12 @@ import { RooflineExplorer } from './RooflineExplorer.tsx'
 export function LessonExplorer({ widget, measuredPoints, ...props }: ExplorerProps &
   { widget: SimulatorWidgetKind; measuredPoints: Overview['measuredRooflinePoints'] }) {
   switch (widget) {
+    case 'hybrid-attention': return <HybridAttentionExplorer {...props}/>
+    case 'multimodal-pipeline': return <MultimodalPipelineExplorer {...props}/>
+    case 'swizzle-pipeline': return <SwizzlePipelineExplorer {...props}/>
+    case 'cluster-router': return <ClusterRouterExplorer {...props}/>
+    case 'reliability-goodput': return <ReliabilityGoodputExplorer {...props}/>
+    case 'attention-pattern': return <AttentionPatternExplorer {...props}/>
     case 'quantization-error': return <QuantizationExplorer {...props}/>
     case 'speculative-radix': return <SpeculativeRadixExplorer {...props}/>
     case 'parallelism-4d': return <Parallelism4DExplorer {...props}/>

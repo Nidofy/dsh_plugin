@@ -58,7 +58,11 @@ def _worker(rank, size, port, origin, states, hold, pipe, submission, step, case
             states[rank] = OPS.index("compute")
             module = _load_submission(submission)
             fn = getattr(module, step)
-            if step in ("pd_disagg_step","hybrid_tp_dp_mlp_step","mesh_groups","column_input_grad"):
+            new_stages = {"weighted_token_dp_step":"o", "probe_and_locate_slow_pair":"r", "sync_vlm_gradient":"s"}
+            if step in new_stages:
+                from importlib import import_module
+                result = import_module("infra_sim.stage_" + new_stages[step]).rank_step(module,step,case,rank,tensor)
+            elif step in ("pd_disagg_step","hybrid_tp_dp_mlp_step","mesh_groups","column_input_grad"):
                 from importlib import import_module
                 stage = {"pd_disagg_step":"j", "hybrid_tp_dp_mlp_step":"k"}.get(step,"m")
                 result = import_module("infra_sim.stage_"+stage).rank_step(module,step,case,rank,tensor)

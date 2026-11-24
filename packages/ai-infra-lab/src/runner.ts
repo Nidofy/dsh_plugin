@@ -109,7 +109,7 @@ export async function runDockerCommand(
     let out = ''
     const timer = setTimeout(() => {
       p.kill()
-      rej(new Error('Docker command timed out'))
+      rej(new Error(`Docker ${args[0]} 超时 / Docker ${args[0]} timed out after ${timeout} ms`))
     }, timeout)
     p.stdout.on('data', (d: Buffer) => {
       out = (out + d.toString()).slice(-MAX_COMMAND_OUTPUT)
@@ -439,7 +439,26 @@ export class LocalDockerCpuRunner implements RunnerBackend {
         String(this.limits.outputBytes),
       ]
 
-      const creation = await this.dockerCommand(exe, createArgs)
+      // Docker Desktop may take longer to establish cold Windows bind mounts than to
+      // execute the actual exercise. The learner's separate runtime timer starts below.
+      let creation: {code:number;out:string}
+      try {
+        creation = await this.dockerCommand(exe, createArgs, 60000)
+      } catch (error) {
+        // The daemon may have created the named container before the CLI timed out.
+        // Reconcile this run by both owner label and exact name before returning.
+        r.cleanupPending = containerName
+        try {
+          await this.recover(r)
+          delete r.cleanupPending
+        } catch (cleanupError) {
+          r.log += '\n'+String(cleanupError)
+        }
+        r.reason = String(error)
+        r.run_status = signal.aborted ? 'cancelled' : 'failed'
+        r.check_status = 'inconclusive'
+        return finish()
+      }
       if (creation.code !== 0) throw Error(creation.out || 'Failed to create container')
       containerId = creation.out.trim()
       if (!/^[a-f0-9]{64}$/.test(containerId)) throw Error('Missing container ID from docker create')

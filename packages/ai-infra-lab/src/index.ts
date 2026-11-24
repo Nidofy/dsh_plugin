@@ -59,6 +59,7 @@ export async function dispatch(
 ): Promise<unknown> {
   const id = () => expectString(args[0], 'id')
   switch (method) {
+    case 'saveFormula': return engine.saveFormula(args[0])
     case 'toggleBookmark': engine.toggleBookmark(id());return null
     case 'setActiveTrack': engine.setActiveTrack(args[0]);return null
     case 'saveBlueprint': return engine.saveBlueprint(args[0],args[1],args[2])

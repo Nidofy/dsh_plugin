@@ -144,7 +144,7 @@ async function checkDesktop() {
       await page.waitForFunction(t=>{const s=document.querySelector('.ail-lesson-header h2')?.textContent??'';return s.includes(t.zh)||s.includes(t.en)},lesson.title)
       assert.ok(await title.isVisible());opened.push(lesson.id)
     }
-    assert.equal(new Set(opened).size,58)
+    assert.equal(new Set(opened).size,82)
     const rpc = (method, ...args) => page.evaluate(async ({ method, args }) => {
       const response = await fetch('/api/ai-infra-lab/rpc', {
         method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ method, args }),
@@ -196,14 +196,14 @@ async function checkDesktop() {
       graded.push({lesson:lesson.id,exercise:ex.id,kind:ex.kind,status:run.check_status,hash:run.codeHash})
       if (graded.length % 10 === 0) console.log('Desktop graded ' + graded.length + ' lessons through ' + lesson.id)
     }
-    assert.equal(graded.length,58)
-    assert.equal(graded.filter(row=>row.kind==='code').length,54)
+    assert.equal(graded.length,82)
+    assert.equal(graded.filter(row=>row.kind==='code').length,78)
     assert.deepEqual(pageErrors, [])
     await close()
     const report = { ...runtime, plugin: { name, version, sha256: sha256(await readFile(archive)) }, contentVersion: catalog.version,
       lessons: catalog.lessons.length, opened, graded, exercise: 'A00-code', checkStatus: graded[0].status, installerPeerWarning, transientStatusReads, pageErrors }
     await writeFile(join(build, 'desktop-' + target + '-v' + version + '.json'), JSON.stringify(report, null, 2))
-    console.log('PASS native Desktop panel, ' + report.lessons + ' lessons opened and graded, including 54 Docker references over authenticated RPC')
+    console.log('PASS native Desktop panel, ' + report.lessons + ' lessons opened and graded, including 78 Docker references over authenticated RPC')
   } finally {
     try { await close() } finally {
       assert.equal(dirname(stage), build)

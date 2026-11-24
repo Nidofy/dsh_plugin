@@ -5,6 +5,7 @@ import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { launchBrowser, pkg } from './browser-runtime.mjs'
 
+const withoutDocker=process.argv.includes('--no-docker')
 const local = createRequire(import.meta.url)
 const react = dirname(local.resolve('react/package.json'))
 const dom = dirname(local.resolve('react-dom/package.json'))
@@ -55,6 +56,8 @@ const visualSelector = {
   'memory-waterfall':'.ail-memory-stack','pipeline-schedule':'svg',
   'serving-scheduler':'svg','capacity-planner':'progress','graph-fusion':'svg','moe-routing':'svg','kv-architecture':'progress',
   'quantization-error':'svg','speculative-radix':'svg','parallelism-4d':'svg','topology-traffic':'svg','rl-pipeline':'svg',
+  'hybrid-attention':'.ail-model-plot svg','multimodal-pipeline':'.ail-model-plot svg','swizzle-pipeline':'.ail-bank-grid',
+  'cluster-router':'.ail-model-plot svg','reliability-goodput':'.ail-model-plot svg','attention-pattern':'.ail-pattern-grid svg',
 }
 
 async function openLesson(page, lesson, lang) {
@@ -67,7 +70,7 @@ async function activity(page, lesson, exercise, lang) {
   await openLesson(page,lesson,lang)
   await page.locator('.ail-main-tabs [role=tab]').nth(1).click()
   const title = lesson.exercises.find(ex=>ex.id===exercise).title[lang]
-  await page.locator('.ail-ex-tabs [role=tab]').filter({hasText:title}).click()
+  await page.locator('.ail-ex-tabs [role=tab]').filter({has:page.getByText(title,{exact:true})}).click()
   await page.locator('.ail-ex-title').filter({hasText:title}).waitFor()
 }
 function luminance(color) {
@@ -77,6 +80,7 @@ function luminance(color) {
 }
 let browser, historySweep
 try {
+  if(!withoutDocker){
   const engine = await host.Engine.open(dataRoot, 'dsh-ai-infra-lab-cpu:0.1')
   try {
     for (const [id, config] of [['B05-code',{}],['D05-code',{world_size:2}],['D05-code',{world_size:4}]]) {
@@ -92,6 +96,7 @@ try {
     historySweep=engine.store.sweep(seeded.id)
     assert.equal(historySweep.status,'completed')
   } finally { await engine.close() }
+  }
   await ctx.plugin(Connection)
   await ctx.plugin(host,host.Config({dataRoot}))
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
@@ -103,7 +108,7 @@ try {
   }
   const {catalog} = await rpc('overview')
   const widgets=catalog.lessons.filter(l=>l.simulatorWidget)
-  assert.equal(new Set(widgets.map(l=>l.simulatorWidget)).size,15)
+  assert.equal(new Set(widgets.map(l=>l.simulatorWidget)).size,21)
   browser=await launchBrowser()
   const errors=[], records=[], themes={}, titles=new Map()
   const panelChecks=[]
@@ -124,7 +129,7 @@ try {
       }
       await page.goto(origin)
       await page.locator('.ail-locale-switch').getByRole('button',{name:lang==='zh'?'中文':'EN',exact:true}).click()
-      assert.equal(await page.locator('.ail-lesson-item').count(),58)
+      assert.equal(await page.locator('.ail-lesson-item').count(),82)
       assert.equal(await page.locator('.ail-main-tabs [role=tab]').count(),4)
       for (const lesson of widgets) {
         await openLesson(page,lesson,lang)
@@ -191,6 +196,20 @@ try {
         }
         records.push({widget:lesson.simulatorWidget,dpr,theme,lang,width:metrics.width,height:metrics.height,graphic:metrics.graphic,overflow:metrics.pageOverflow})
       }
+      await page.locator('.ail-scratch-trigger').click()
+      const scratch=page.locator('.ail-scratch-drawer')
+      await measure('scratchpad-drawer',scratch)
+      await scratch.getByRole('textbox').fill('128 * 1 B + 4 * 2 B in B')
+      assert.equal(await scratch.locator('output').innerText(),'136 B')
+      await scratch.getByRole('button',{name:lang==='zh'?'保存算式':'Save expression'}).click()
+      await scratch.getByRole('button',{name:'128 * 1 B + 4 * 2 B in B',exact:true}).waitFor()
+      await scratch.getByRole('button',{name:lang==='zh'?'关闭':'Close',exact:true}).click()
+      await activity(page,catalog.lessons.find(l=>l.id==='N01'),'N01-estimate',lang)
+      const inline=page.locator('.ail-estimate-scratch')
+      await inline.locator('summary').click();await measure('inline-scratchpad',inline)
+      await inline.getByRole('textbox').fill('64 KiB in B')
+      await inline.getByRole('button',{name:lang==='zh'?'填入估算答案':'Use as estimate'}).click()
+      assert.equal(await page.locator('.ail-estimate-input-row input').inputValue(),'65536 B')
       await activity(page,catalog.lessons.find(l=>l.id==='B05'),'B05-code',lang)
       const diff=page.locator('.ail-diff').first();await diff.locator('summary').click();await measure('source-diff',diff)
       assert.equal(await diff.locator('summary').innerText(),lang==='zh'?'对比起始代码':'Compare with starter')
@@ -206,6 +225,11 @@ try {
       await room.waitFor()
       await measure('war-room',room)
       await measure('module-editor',project)
+      const graph=project.locator('.ail-project-graph')
+      await measure('project-graph',graph)
+      await graph.getByRole('button',{name:'model_harness.py'}).click()
+      assert.equal(await project.getByRole('tab',{name:/model_harness/}).getAttribute('aria-selected'),'true')
+      await graph.getByRole('button').first().click()
       const editor=project.locator('textarea')
       assert.equal(await editor.getAttribute('readonly'),'')
       await room.getByRole('radio').nth(1).check()
@@ -241,7 +265,7 @@ try {
       assert.match(await neutral.innerText(),lang==='zh'?/已保存分析记录/:/Analysis saved/)
       assert.equal(await page.locator('.ail-feedback-fail').count(),0)
       submissions++
-      if(dpr===1 && theme==='light') {
+      if(!withoutDocker && dpr===1 && theme==='light') {
         await activity(page,catalog.lessons.find(l=>l.id==='B05'),'B05-code',lang)
         await page.locator('.ail-traffic').waitFor()
         assert.equal(await page.locator('.ail-traffic-row').count(),4)
@@ -274,16 +298,28 @@ try {
         const sizes=await page.locator('.ail-comparison tr').filter({has:page.getByRole('rowheader',{name:'world_size',exact:true})}).innerText()
         assert.match(sizes,/4\s+2/)
         assert.match(await page.locator('.ail-comparison').innerText(),/×/)
+        for(const [name,two] of [[lang==='zh'?'导出复现卡':'Export repro card',false],[lang==='zh'?'导出双运行复现卡':'Export two-run repro card',true]]){
+          const file=page.waitForEvent('download')
+          await page.getByRole('button',{name,exact:true}).click()
+          const md=await readFile(await (await file).path(),'utf8')
+          assert.match(md,/sha256:/);assert.match(md,/Submitted source/)
+          if(two)assert.match(md,/## B · D05-code/)
+        }
       }
       await page.keyboard.press('Control+k')
       const dialog=page.getByRole('dialog'),query=dialog.getByRole('combobox')
       await measure('search',dialog)
+      await query.fill('=1 GiB / 1 MiB')
+      assert.match(await dialog.locator('.ail-inline-calc').innerText(),/1024/)
+      if(!withoutDocker){
       await query.fill('Historical batch trial')
       await query.press('Enter')
       const historical=page.locator('.ail-sweep')
       await historical.getByText(/Historical batch trial/).waitFor()
       assert.equal(await historical.getByRole('combobox',{name:lang==='zh'?'实验历史':'Experiment history',exact:true}).inputValue(),historySweep.id)
-      await page.keyboard.press('Control+k');await query.fill('matrix-absorption');await query.press('Enter')
+      await page.keyboard.press('Control+k')
+      }
+      await query.fill('matrix-absorption');await query.press('Enter')
       await page.locator('.ail-glossary-card code').getByText('matrix-absorption',{exact:true}).waitFor()
       await page.locator('.ail-glossary-drawer .ail-drawer-header button').click()
       await page.keyboard.press('Control+k');await query.fill('H04-code');await query.press('Enter')
@@ -292,18 +328,19 @@ try {
       await page.locator('.ail-overview-diagnostics > summary').click()
       await measure('overview-radar',page.locator('.ail-overview-diagnostics .ail-radar svg'))
       const placement=page.locator('.ail-placement');await placement.locator('summary').click()
-      for(const [i,key] of [1,1,2,1,0,2,1,0,0,2,0,1].entries())await placement.locator('fieldset').nth(i).getByRole('radio').nth(key).check()
+      for(const [i,key] of [1,1,2,1,0,2,1,0,0,2,0,1,0,1,2,1].entries())await placement.locator('fieldset').nth(i).getByRole('radio').nth(key).check()
       await placement.getByRole('button',{name:lang==='zh'?'查看建议起点':'Find my starting unit'}).click()
-      await placement.getByRole('button',{name:/12\/12/}).waitFor()
+      await placement.getByRole('button',{name:/16\/16/}).waitFor()
       await measure('placement',placement)
       await page.locator('.ail-main-tabs [role=tab]').nth(2).click()
       await measure('records-radar',page.locator('.ail-records-stack .ail-radar svg'))
-      assert.equal(await page.locator('.ail-radar tbody tr').count(),12)
+      assert.equal(await page.locator('.ail-radar tbody tr').count(),17)
       const download=page.waitForEvent('download')
       await page.locator('.ail-report-export').click()
       const artifact=await download;assert.match(artifact.suggestedFilename(),/\.md$/)
       const exported=await readFile(await artifact.path(),'utf8')
-      assert.match(exported,/B05-code/);assert.match(exported,/SHA-256/);assert.match(exported,/Historical batch trial/)
+      assert.match(exported,/SHA-256/)
+      if(!withoutDocker){assert.match(exported,/B05-code/);assert.match(exported,/Historical batch trial/)}
       for(const width of [960,1440]){
         await page.setViewportSize({width,height:800})
         await measure('records-radar-'+width,page.locator('.ail-records-stack .ail-radar'))
@@ -311,15 +348,20 @@ try {
       await page.locator('.ail-main-tabs [role=tab]').nth(3).click()
       const blueprint=page.locator('.ail-blueprint');await measure('blueprint',blueprint)
       if(lang==='en')assert.doesNotMatch(await blueprint.innerText(),/\p{Script=Han}/u)
+      const compare=blueprint.getByRole('checkbox',{name:lang==='zh'?'开启方案 B 对照':'Compare Plan B'})
+      await compare.check();await measure('blueprint-ab',blueprint.locator('.ail-plans'))
+      const dual=page.waitForEvent('download');await blueprint.getByRole('button',{name:lang==='zh'?'导出双栏评审单':'Export comparison review'}).click()
+      assert.match(await readFile(await (await dual).path(),'utf8'),/Architecture comparison/)
+      await compare.uncheck()
       const planName='plan-'+dpr+'-'+theme+'-'+lang
       await blueprint.getByRole('textbox').fill(planName)
       await blueprint.getByRole('button',{name:lang==='zh'?'保存方案':'Save plan',exact:true}).click()
       await blueprint.getByRole('button',{name:planName+' · r1'}).waitFor()
       const reviewFile=page.waitForEvent('download');await blueprint.getByRole('button',{name:lang==='zh'?'导出双语评审单':'Export bilingual review'}).click()
       assert.match(await readFile(await (await reviewFile).path(),'utf8'),/Roofline MFU ceiling/)
-      const track=page.locator('.ail-track-controls select');await track.selectOption('incident')
-      await page.waitForFunction(()=>document.querySelectorAll('.ail-lesson-item').length===10)
-      await track.selectOption('all');await page.waitForFunction(()=>document.querySelectorAll('.ail-lesson-item').length===58)
+      const track=page.locator('.ail-track-controls select');assert.equal(await track.locator('option').count(),9);await track.selectOption('incident')
+      await page.waitForFunction(()=>document.querySelectorAll('.ail-lesson-item').length===14)
+      await track.selectOption('all');await page.waitForFunction(()=>document.querySelectorAll('.ail-lesson-item').length===82)
       await openLesson(page,catalog.lessons.find(l=>l.id==='M04'),lang)
       const star=page.locator('.ail-star')
       if(await star.getAttribute('aria-pressed')!=='true'){await star.click();await page.waitForFunction(()=>document.querySelector('.ail-star')?.getAttribute('aria-pressed')==='true')}
@@ -333,7 +375,7 @@ try {
   const archive=JSON.parse(await rpc('exportData'))
   assert.equal(archive.answers.filter(a=>a.exerciseId==='X01-design' && a.status==='inconclusive').length,submissions)
   const {version}=JSON.parse(await readFile(join(pkg,'package.json'),'utf8'))
-  await writeFile(join(build,'browser-v'+version+'.json'),JSON.stringify({version,contentVersion:catalog.version,browser:browser.version(),viewport:[1280,800],themes,submissions,trafficBytes,ranks,errors,records,panelChecks},null,2))
+  await writeFile(join(build,'browser-v'+version+(withoutDocker?'-offline':'')+'.json'),JSON.stringify({version,withoutDocker,contentVersion:catalog.version,browser:browser.version(),viewport:[1280,800],themes,submissions,trafficBytes,ranks,errors,records,panelChecks},null,2))
 } finally {
   await browser?.close()
   if(server.listening) { server.closeAllConnections(); await new Promise(resolve=>server.close(resolve)) }

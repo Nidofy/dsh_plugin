@@ -22,8 +22,8 @@ const oneOf = (v: unknown, values: readonly string[]) => typeof v === 'string' &
 const helpLevels = ['unknown','none','concept','steps','formula','code','answer']
 const bilingual = (v: unknown) => object(v) && string(v.zh,4000) && !!v.zh && string(v.en,4000) && !!v.en
 const beforeAnswerIndex = ['0.1.0','0.2.0','0.3.0','0.4.0']
-const versions = [...beforeAnswerIndex,'0.5.0','0.6.0','0.7.0','0.8.0','0.9.0','1.0.0','1.1.0','1.2.0','1.3.0','1.4.0','2.0.0']
-const firstRelease: Record<string,string> = {A:'0.1.0',B:'0.2.0',C:'0.3.0',D:'0.4.0',E:'0.5.0',X:'0.5.0',F:'0.7.0',G:'0.8.0',H:'0.9.0',I:'1.1.0',J:'1.2.0',K:'1.3.0',L:'1.4.0',M:'2.0.0'}
+const versions = [...beforeAnswerIndex,'0.5.0','0.6.0','0.7.0','0.8.0','0.9.0','1.0.0','1.1.0','1.2.0','1.3.0','1.4.0','2.0.0','2.1.0','2.2.0','2.3.0','2.4.0','2.5.0','3.0.0']
+const firstRelease: Record<string,string> = {A:'0.1.0',B:'0.2.0',C:'0.3.0',D:'0.4.0',E:'0.5.0',X:'0.5.0',F:'0.7.0',G:'0.8.0',H:'0.9.0',I:'1.1.0',J:'1.2.0',K:'1.3.0',L:'1.4.0',M:'2.0.0',N:'2.1.0',O:'2.2.0',P:'2.3.0',Q:'2.4.0',R:'2.5.0',S:'3.0.0'}
 function released(v: unknown, lesson: string, ceiling: string) {
   const first = firstRelease[lesson[0]!]
   return first !== undefined && typeof v === 'string' && versions.includes(v) && versions.indexOf(v) <= versions.indexOf(ceiling) &&
@@ -96,7 +96,7 @@ export function importArchive(raw: string, catalog: Catalog, store: Store) {
   requireField(new Set(bookmarks).size===bookmarks.length,'duplicate bookmark')
   const plans=rows(archive.blueprints??[],48,'blueprints').map(row=>{requireField(validSavedBlueprint(row),'blueprint');return row})
   requireField(new Set(plans.map(p=>p.name)).size===plans.length,'duplicate blueprint')
-  requireField((!plans.length&&!bookmarks.length)||version==='2.0.0','workbench version')
+  requireField((!plans.length&&!bookmarks.length)||versions.indexOf(version)>=versions.indexOf('2.0.0'),'workbench version')
   const fast = readIds(archive.fastTrackedLessons ?? [])
   requireField(new Set(read).size===read.length && new Set(fast).size===fast.length,'duplicate lesson id')
   requireField(fast.every(id=>catalog.lessons.find(l=>l.id===id)?.exercises.some(e=>e.fastTrackSkipLesson)),'fast-track')

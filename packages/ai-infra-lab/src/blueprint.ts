@@ -1,4 +1,8 @@
 import {label,type Ledger} from './model-explorer.ts'
+export const bottlenecks={
+  compute:label('计算单元','Compute'),hbm:label('显存带宽','HBM bandwidth'),
+  nvlink:label('机内互连','Node interconnect'),rdma:label('机间网络','Network fabric'),
+}
 export const architectures=['dense','gqa','mla','moe'] as const
 export const precisions=['bf16','fp8','w4a16'] as const
 export const workloads=['pretrain','grpo','pd'] as const
@@ -61,7 +65,22 @@ export function blueprint(c:BlueprintConfig){
   if(c.tp>c.local)warnings.push(label('张量组跨机，层内归约占用 RDMA 链路。','The tensor group crosses nodes. Layer reductions use RDMA.'))
   if(peak>c.capacity*GiB)warnings.push(label('每卡分项合计超过容量，请减少序列、批量或增加分片。','Per-device allocations exceed capacity. Reduce length or batch, or increase sharding.'))
   if(kv>0&&kv>c.capacity*GiB-weights-activations-reference)warnings.push(label('KV 超出实例可用余量。','KV exceeds the instance headroom.'))
-  return {dp,active,ledger,warnings,peak:peak/GiB,stepMs,tpotMs}
+  const costs = {compute:computeMs,hbm:hbmMs,nvlink:nvMs,rdma:rdmaMs}
+  const bottleneck = (Object.keys(costs) as (keyof typeof costs)[]).reduce((a,b)=>costs[a]>=costs[b]?a:b)
+  return {dp,active,ledger,warnings,peak:peak/GiB,stepMs,tpotMs,networkBytes,bottleneck}
+}
+export function compareBlueprints(a:BlueprintConfig,b:BlueprintConfig){
+  const left=blueprint(a),right=blueprint(b)
+  return {left,right,deltaGiB:right.peak-left.peak,trafficRatio:left.networkBytes?right.networkBytes/left.networkBytes:null,
+    timeRatio:(a.workload==='pd')===(b.workload==='pd')?left.stepMs/right.stepMs:null}
+}
+export function comparisonReview(a:BlueprintConfig,b:BlueprintConfig){
+  const r=compareBlueprints(a,b), right=new Map(r.right.ledger.map(row=>[row[0].en,row]))
+  const left=new Map(r.left.ledger.map(row=>[row[0].en,row]))
+  return ['# 双方案架构评审 / Architecture comparison','| 指标 / Metric | A | B |','| --- | ---: | ---: |',
+    ...[...new Set([...left.keys(),...right.keys()])].map(k=>{const x=left.get(k),y=right.get(k),n=(x??y)![0];return '| '+n.zh+' / '+n.en+' | '+(x?x[1].toFixed(3)+' '+x[2]:'—')+' | '+(y?y[1].toFixed(3)+' '+y[2]:'—')+' |'}),
+    '', '每卡差值 / Per-device change (B − A) · '+r.deltaGiB.toFixed(3)+' GiB','机间流量 / Inter-node traffic B/A · '+(r.trafficRatio?.toFixed(3)??'—'),'同类延迟 / Comparable latency A/B · '+(r.timeRatio?.toFixed(3)??'—'),
+    '主导资源 / Limiting resource · '+bottlenecks[r.left.bottleneck].zh+' / '+bottlenecks[r.left.bottleneck].en+' → '+bottlenecks[r.right.bottleneck].zh+' / '+bottlenecks[r.right.bottleneck].en,'','A · '+JSON.stringify(a),'','B · '+JSON.stringify(b)].join('\n')
 }
 export function blueprintReview(name:string,c:BlueprintConfig){
   const r=blueprint(c), safe=name.replace(/[\\`*_<>#[\]|]/g,'\\$&').replace(/[\r\n]+/g,' ')

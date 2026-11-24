@@ -10,7 +10,7 @@ const headings = {
 }
 
 it('checks five ordered sections, a real diagram or table, prediction, takeaways and substantive prose in both languages', () => {
-  assert.equal(catalog.lessons.length, 58)
+  assert.equal(catalog.lessons.length, 82)
   for (const lesson of catalog.lessons) for (const locale of locales) {
     const body = lesson.body[locale]
     const label = lesson.id + '/' + locale
@@ -28,6 +28,38 @@ it('checks five ordered sections, a real diagram or table, prediction, takeaways
   }
 })
 
+
+it('requires independent summaries, takeaways, analogies and locally meaningful fourth-level code hints', () => {
+  const bannedEnglish = /means the following in this lab\.|reproduce the calculation in [^\n.]{1,30} steps\.|\b(?:imagine|crucially|unlocks?|delve|leverage|seamlessly|game-changing)\b/i
+  const bannedChinese = /在练习中分两步复现。|战情室|灵魂拷问|核心铁律|放之四海皆准|杀手锏|完美|彻底|灾难|惨案|革命|欢迎来到|。 /
+  for (const locale of locales) {
+    const analogies = catalog.glossary.map(entry => entry.analogy[locale].trim())
+    assert.equal(new Set(analogies).size,154,locale+' analogy reuse')
+    for (const lesson of catalog.lessons) {
+      const body = lesson.body[locale]
+      assert.doesNotMatch(body, locale==='zh'?bannedChinese:bannedEnglish, lesson.id+'/'+locale)
+      const closing = body.slice(body.lastIndexOf('### '))
+      const first = /^[-*] (.+)$/m.exec(closing)?.[1]?.trim()
+      assert.equal(new Set([first,lesson.summary[locale].trim(),lesson.objectives[0]![locale].trim()]).size,3,lesson.id+' repeated learning text in '+locale)
+      const opening = new Set<string>()
+      const prediction = body.split('### ')[4]!
+      for(const ex of lesson.exercises){
+        const firstHint=ex.hints[0]![locale].trim()
+        assert.ok(!opening.has(firstHint),ex.id+' repeated opening clue in '+locale)
+        opening.add(firstHint)
+        for(const hint of ex.hints)assert.ok(!prediction.includes(hint[locale].trim()),ex.id+' predicts by copying a hint')
+        if(ex.kind!=='code')continue
+        const lines=ex.hints[3]![locale].trim().split('\n')
+        assert.ok(lines.length>=3&&lines.length<=7,ex.id+' pseudocode lines in '+locale)
+        assert.ok(lines.some(l=>/[=([{]|^\s*(?:for|if|while|return)\b/.test(l)),ex.id+' missing operational detail')
+        for(let j=0;j<lines.length-1;j++)if(/^\s*(?:if |else:|for |while |with ).*:$/.test(lines[j]!))
+          assert.ok(lines[j+1]!.search(/\S/)>lines[j]!.search(/\S/),ex.id+' lost pseudocode indentation')
+      }
+    }
+  }
+  assert.equal(catalog.lessons.flatMap(l=>l.exercises).filter(e=>e.kind==='code').length,78)
+})
+
 // Coverage of the shorter text catches a copied prompt embedded inside a longer hint too.
 function overlap(a: string, b: string): number {
   const grams = (s: string) => {
@@ -40,7 +72,7 @@ function overlap(a: string, b: string): number {
 
 it('rejects repeated levels and more than 70 percent overlap with the question for every exercise', () => {
   const all = catalog.lessons.flatMap(lesson => lesson.exercises)
-  assert.equal(all.length, 117)
+  assert.equal(all.length, 165)
   for (const ex of all) for (const locale of locales) {
     assert.equal(ex.hints.length, 4, ex.id)
     const previous = [ex.prompt[locale]]
@@ -55,7 +87,7 @@ it('rejects repeated levels and more than 70 percent overlap with the question f
 
 it('checks each compiler and earlier microsteps for an unchanged signature and bilingual input, boundary and recurrence scaffolding', () => {
   const labs = catalog.lessons.filter(l => l.stage !== 'A').flatMap(l => l.exercises.filter(e => e.kind === 'code'))
-  assert.equal(labs.length, 46)
+  assert.equal(labs.length, 70)
   let total = 0
   for (const ex of labs) {
     const signatures = (code: string) => [...code.matchAll(/^def (\w+\([^\n]*\)):/gm)].map(m => m[1])
@@ -69,7 +101,7 @@ it('checks each compiler and earlier microsteps for an unchanged signature and b
       }
     }
   }
-  assert.equal(total, 94)
+  assert.equal(total, 142)
 })
 
 it('covers every exercise concept with a unique, bilingual, reachable glossary entry',()=>{
@@ -82,8 +114,8 @@ it('covers every exercise concept with a unique, bilingual, reachable glossary e
       assert.ok(entry[field][language].trim().length>1,entry.term+' '+field+'/'+language)
     assert.ok(catalog.lessons.some(l=>l.id===entry.firstLessonId))
   }
-  assert.equal(keys.size,106)
-  assert.equal(catalog.lessons.flatMap(l=>l.exercises).filter(e=>e.projectFiles).length,8)
+  assert.equal(keys.size,154)
+  assert.equal(catalog.lessons.flatMap(l=>l.exercises).filter(e=>e.projectFiles).length,12)
   for(const lesson of catalog.lessons)for(const ex of lesson.exercises)for(const concept of ex.concepts)
     assert.ok(terms.has(concept.toLowerCase()),ex.id+' missing '+concept)
 })

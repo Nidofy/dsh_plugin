@@ -1,4 +1,4 @@
-import {tracks,type TrackId} from './tracks.ts'
+import {trackOptions,type TrackId} from './tracks.ts'
 import type {SavedBlueprint} from './blueprint.ts'
 import type {BilingualText,Catalog,Sweep} from './types.ts'
 export interface SearchTarget {key:string;kind:'lesson'|'exercise'|'term'|'simulator'|'sweep'|'track'|'bookmark'|'blueprint';track?:TrackId;blueprint?:string;lesson:string;exercise?:string;term?:string;sweep?:string;label:BilingualText;search:string}
@@ -13,7 +13,7 @@ export function buildSearchIndex(c:Catalog,sweeps:Pick<Sweep,'id'|'exerciseId'|'
   }
   for(const g of c.glossary)add({key:g.term,kind:'term',lesson:g.firstLessonId,term:g.term,label:g.title},g.short.zh,g.short.en,...(g.aliases??[]))
   for(const s of sweeps)add({key:s.id,kind:'sweep',lesson:s.exerciseId.split('-')[0]!,exercise:s.exerciseId,sweep:s.id,label:{zh:s.hypothesis,en:s.hypothesis}},s.paramName,s.exerciseId)
-  for(const t of tracks)add({key:t.id,kind:'track',track:t.id,lesson:'',label:t.name},t.units)
+  for(const t of trackOptions)add({key:t.id,kind:'track',track:t.id,lesson:'',label:t.name},t.units)
   for(const l of c.lessons.filter(l=>bookmarks.includes(l.id)))add({key:l.id,kind:'bookmark',lesson:l.id,label:l.title})
   for(const p of blueprints)add({key:p.name,kind:'blueprint',blueprint:p.name,lesson:'',label:{zh:p.name,en:p.name}},p.config.architecture,p.config.precision,p.config.workload)
   return items

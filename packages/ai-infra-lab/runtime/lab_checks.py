@@ -8,7 +8,9 @@ import oracle_g
 import oracle_h
 import oracle_i, oracle_j, oracle_k, oracle_l, oracle_m
 
-ADVANCED = (oracle_i, oracle_j, oracle_k, oracle_l, oracle_m)
+import oracle_n, oracle_o, oracle_p, oracle_q, oracle_r, oracle_s
+
+ADVANCED = (oracle_i, oracle_j, oracle_k, oracle_l, oracle_m, oracle_n, oracle_o, oracle_p, oracle_q, oracle_r, oracle_s)
 
 STEPS = {
     **oracle_c.STEPS,
