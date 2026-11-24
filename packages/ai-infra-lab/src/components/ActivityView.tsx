@@ -511,8 +511,8 @@ export function ActivityView({
               onClick={startCurrentRun}
             >
               {isRunning
-                ? tr(locale, '⏳ 容器执行中…', '⏳ Running in Sandbox…')
-                : tr(locale, '▶ 运行验证 (Ctrl+Enter)', '▶ Run & Verify (Ctrl+Enter)')}
+                ? tr(locale, '容器执行中…', 'Running in Sandbox…')
+                : tr(locale, '运行验证 (Ctrl+Enter)', 'Run & Verify (Ctrl+Enter)')}
             </button>
 
             {isRunning && activeRun && (
@@ -521,7 +521,7 @@ export function ActivityView({
                 className="ail-btn ail-btn-danger"
                 onClick={() => onCancelRun(activeRun.id)}
               >
-                {tr(locale, '⏹ 取消运行', '⏹ Cancel Run')}
+                {tr(locale, '取消运行', 'Cancel Run')}
               </button>
             )}
           </div>
@@ -584,7 +584,7 @@ export function ActivityView({
               {activeRun.check_status === 'failed' && exercise.commonErrors.length > 0 && (
                 <details className="ail-common-errors" open>
                   <summary>
-                    {tr(locale, '🔍 常见错误排查线索', '🔍 Common Pitfalls & Troubleshooting')}
+                    {tr(locale, '常见错误排查线索', 'Common Pitfalls & Troubleshooting')}
                   </summary>
                   <ul>
                     {exercise.commonErrors.map((err, idx) => (
@@ -661,8 +661,8 @@ export function ActivityView({
                 <strong>
                   {tr(
                     locale,
-                    '🎉 已完成快速通关检定！你已掌握本单元前置概念。',
-                    '🎉 Fast-Track Passed! Mastery verified for this lesson.',
+                    '已通过快速通关检定，本单元前置概念已核验。',
+                    'Fast-Track check passed for this unit.',
                   )}
                 </strong>
               </div>
@@ -782,7 +782,7 @@ export function ActivityView({
               <strong>
                 {effectiveStatus === 'passed'
                   ? tr(locale, '✓ 估算通过：', '✓ Estimate Passed: ')
-                  : tr(locale, '📐 误差与量纲诊断：', '📐 Diagnostic: ')}
+                  : tr(locale, '误差与量纲诊断：', 'Diagnostic: ')}
               </strong>
               <span>{pickText(effectiveDiagnostic, locale)}</span>
             </div>

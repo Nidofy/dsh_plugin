@@ -2795,7 +2795,7 @@ body:not([data-ds-dark-theme])[style*='--dsw'] .ai-infra-lab {
 .ail-star[aria-pressed=true] svg { fill:var(--ail-accent-soft); color:var(--ail-accent); }
 .ail-main-tabs { flex-wrap:wrap; }
 .ail-diff pre,.ail-trace-scroll { overflow:auto; max-width:100%; max-height:28rem; }
-.ail-diff pre { tab-size:4; }
+.ail-diff pre { tab-size:4; font-family:var(--ail-font-mono); font-size:12px; line-height:1.55; padding:8px 10px; border-radius:8px; background:var(--ail-code-bg); border:0.5px solid var(--ail-border-subtle); }
 .ail-diff pre span { display:block; white-space:pre; min-width:max-content; }
 .ail-diff pre small { display:inline-block; min-width:5em; padding-inline:.3rem; }
 .ail-diff-remove { background:var(--ail-danger-soft); }

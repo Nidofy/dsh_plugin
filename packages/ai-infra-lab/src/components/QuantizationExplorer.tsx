@@ -17,7 +17,13 @@ export function QuantizationExplorer(props:ExplorerProps) {
   const {input,select,observations}=useObservations<QuantSettings>(quantDefault)
   const r=quantization(input)
 
-  return <ModelExplorer {...props} axes={axesI} names={names} input={input} select={select} observations={observations}
+  return <ModelExplorer {...props} axes={axesI} names={names} options={{
+      per_tensor_int8:label('整张量 INT8','Per-tensor INT8'),
+      per_channel_int8:label('逐词元激活 + 逐列权重','Per-token act + per-col weight'),
+      smoothquant_w8a8:label('SmoothQuant W8A8','SmoothQuant W8A8'),
+      w4a16_group:label('分组 W4A16','Grouped W4A16'),
+      fp8_blockwise:label('分块 FP8','Blockwise FP8'),
+    }} input={input} select={select} observations={observations}
     title={label("量化误差与缩放","Quantization error and scaling")} complete={completedQuant(observations)}
     presets={[
       {label:label("原始异常通道","Raw outliers"),value:{...quantDefault}},

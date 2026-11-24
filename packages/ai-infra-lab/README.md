@@ -12,6 +12,10 @@ After two runs of the same exercise, select any pair to compare predictions, set
 
 ## 课程与工作台
 
+- **I01–M04 · 低比特量化、下一代推理、后训练与综合排障** — 分组 INT8 / SmoothQuant / W4A16 位打包 / 块缩放 FP8；无损投机采样、Radix 前缀树、四进程 `2P2D` 分离传输与 DFA 词表掩码；FFD 变长装箱、GRPO 无偏 KL、分块抢占与 `2×2 TP×DP` 正交进程组；BPE、`np.memmap` 稀疏切片、胖树分层通信与算子剪枝调优，配合四套多文件综合故障排查工程。
+
+- **F01–H04 · 编译优化、现代架构与多文件排障** — `torch.fx` 图捕获与算子融合、静态内存池区间规划、重叠时间线归因；MLA 低秩缓存与矩阵吸收、四进程 MoE 变长交换、分块因果 Ring Attention、检查点有效产出比；含 FP16 溢出、Gloo 死锁、KV 页泄漏与隐式拷贝四套多文件排查工程。
+
 - **E01–E03 / X01 · 推理与容量规划** — KV 增量解码、分页共享、连续批处理、分组 INT4 和 8 卡预算审计。Compare serving policies and qualify plans for 70B inference and 13B training.
 
 - **D01–D05 · 分布式训练** — 实际四进程 Gloo 环形通信、ZeRO-1 和张量并行，配合梯度分桶与流水线调度模型。Run four local ranks and compare their communication traces with the pipeline model.
@@ -20,7 +24,7 @@ After two runs of the same exercise, select any pair to compare predictions, set
 
 - **B01–B05 · GPU** — Warp 访存与 Bank 地址矩阵、边界线程与可计数分块矩阵乘法。Trace memory segments and bank conflicts, launch a guarded grid, then measure tile reuse in bytes.
 
-- **自底向上零基础路线（A00–A07）**：从工作台自检、Python 最小集（支持 2 分钟小测快速跳过）、二维 NumPy 与向量化、IEEE 754 `fp32/fp16/bf16` 位翻转、CPU 指令与 SIMD 点积、内存层次与 Cache Line `stride` 局部性、多核并行与 Amdahl 定律，一路衔接到 Roofline 性能模型。
+- **A00–A07 · 数值与硬件基础**：覆盖工作台自检、Python 计算子集（支持小测快速跳过）、二维 NumPy 向量化、IEEE 754 `fp32/fp16/bf16` 位级表示、CPU 指令与 SIMD 点积、缓存行 `stride` 局部性、多核并行与 Amdahl 定律，以及 Roofline 性能模型。
 - **三源区分徽章**：每项实验明确标识 `公式估算`、`CPU 实测`、`架构模拟`，避免将容器 CPU 耗时直接误认为 GPU 结论。
 - **单源交互可视化 & 离线降级可用**：内置 IEEE 754 位翻转探索器与对数坐标 Roofline 交互模拟器；未启动 Docker 时仍可阅读讲义、查阅悬停术语表、完成小测、估算题与模拟器探索。
 - **硬化隔离容器执行**：代码实验在 `--network none`、`--read-only`、`--cap-drop ALL`、`no-new-privileges` 与 `65534:65534` 降权子进程中执行，服务端按活动白名单控制 `scalar-cpu` / `multicore-cpu` / `distributed-gloo` 三档资源配额。

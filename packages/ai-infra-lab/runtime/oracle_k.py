@@ -41,7 +41,7 @@ GUIDANCE = {
         "Sum each worker’s assigned lengths. The slowest worker determines the barrier."
     ],
     "dynamic_queue_rollout_scheduler": [
-        "完成事件先归还未完成序列，再把队首任务交给空闲工人。",
+        "完成事件先归还未完成序列，再把队首任务交给空闲工作进程。",
         "Requeue unfinished requests only at completion events, then dispatch to idle workers."
     ],
     "build_2d_mesh_coords": [

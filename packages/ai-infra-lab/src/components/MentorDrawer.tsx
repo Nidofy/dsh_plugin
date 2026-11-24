@@ -105,7 +105,7 @@ export function MentorDrawer({
           </strong>
           <small>
             {workspace
-              ? `${workspace.exercise.id} · ${tr(locale, '苏格拉底式启发引导', 'Socratic Guidance')}`
+              ? `${workspace.exercise.id} · ${tr(locale, '分步提问引导', 'Stepwise Guidance')}`
               : tr(locale, '选择任意练习后可针对性提问', 'Select an exercise to ask context-aware questions')}
           </small>
         </div>

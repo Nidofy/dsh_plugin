@@ -1307,8 +1307,8 @@
       "en": "A uniform grid maps both signs around zero."
     },
     "analogy": {
-      "zh": "异常尖峰像一位身高远超队友的球员，决定合照所需的整把尺。",
-      "en": "An unusually tall teammate sets the full scale of a group photograph."
+      "zh": "正负刻度对称的弹簧秤，量程由最重的一侧决定，零点固定在正中。",
+      "en": "A zero-centered scale whose range is set by the heaviest load on either side."
     },
     "firstLessonId": "I01"
   },
@@ -1323,8 +1323,8 @@
       "en": "Ten times the base-ten log of signal energy divided by squared reconstruction error."
     },
     "analogy": {
-      "zh": "异常尖峰像一位身高远超队友的球员，决定合照所需的整把尺。",
-      "en": "An unusually tall teammate sets the full scale of a group photograph."
+      "zh": "录音回放时原声能量与底噪能量的分贝比值，底噪越小读数越高。",
+      "en": "Audio signal power compared against quantization hiss on a decibel meter."
     },
     "firstLessonId": "I01"
   },
@@ -1339,8 +1339,8 @@
       "en": "Diagonal scaling redistributes per-channel range between activations and weights."
     },
     "analogy": {
-      "zh": "两人抬桌时调整两端高度，桌面中点仍可保持原位。",
-      "en": "Two people can rebalance their ends of a table while preserving the load at its center."
+      "zh": "把超高货箱拆矮、加宽底座，总体积不变但能顺利通过限高门洞。",
+      "en": "Lowering a tall crate while widening its base so total volume stays fixed under a height limit."
     },
     "firstLessonId": "I02"
   },
@@ -1355,8 +1355,8 @@
       "en": "Incorporating a fixed scale into affine parameters before inference."
     },
     "analogy": {
-      "zh": "两人抬桌时调整两端高度，桌面中点仍可保持原位。",
-      "en": "Two people can rebalance their ends of a table while preserving the load at its center."
+      "zh": "出厂前直接按汇率改印价签，结账时不必每单再按计算器换算。",
+      "en": "Printing converted prices on the shelf tag ahead of time instead of converting at checkout."
     },
     "firstLessonId": "I02"
   },
@@ -1371,8 +1371,8 @@
       "en": "Storing one four-bit code in each half of a byte."
     },
     "analogy": {
-      "zh": "两位数共享一个储物格，分组标签另占架子空间。",
-      "en": "Two small objects share a compartment while each shelf still needs its own label."
+      "zh": "把两枚四位拨码开关并排装进同一个八位插座，节省一半面板槽位。",
+      "en": "Mounting two four-pin switches side by side inside one eight-pin socket."
     },
     "firstLessonId": "I03"
   },
@@ -1387,8 +1387,8 @@
       "en": "Total stored bits including metadata and padding divided by the number of real weights."
     },
     "analogy": {
-      "zh": "两位数共享一个储物格，分组标签另占架子空间。",
-      "en": "Two small objects share a compartment while each shelf still needs its own label."
+      "zh": "集装箱货物净重加上木托盘自重后，平摊到每件商品上的实际货运重量。",
+      "en": "Shipping weight per item after dividing both merchandise and pallet tare across the batch."
     },
     "firstLessonId": "I03"
   },
@@ -1403,8 +1403,8 @@
       "en": "Assigning a floating scale to a local tile of values."
     },
     "analogy": {
-      "zh": "两段地图可以用不同图例，拼接时必须先统一距离单位。",
-      "en": "Two map sections can have different legends but distances need a common unit before addition."
+      "zh": "分段地形图按每小格海拔单独定比例尺，避免珠峰高度把平原细节压平。",
+      "en": "Setting contour intervals per map tile so one mountain peak does not flatten valley detail."
     },
     "firstLessonId": "I04"
   },
@@ -1419,8 +1419,8 @@
       "en": "An eight-bit format with four exponent bits, three fraction bits and maximum finite magnitude 448."
     },
     "analogy": {
-      "zh": "两段地图可以用不同图例，拼接时必须先统一距离单位。",
-      "en": "Two map sections can have different legends but distances need a common unit before addition."
+      "zh": "取消无穷大档位的精密短尺，把省下的编码格留给最大 448 的有效读数。",
+      "en": "A compact gauge that trades dedicated infinity marks for extra finite ticks up to 448."
     },
     "firstLessonId": "I04"
   },
@@ -1435,8 +1435,8 @@
       "en": "Redistributing rejected probability using the positive target-minus-draft mass."
     },
     "analogy": {
-      "zh": "草稿像试印页，审阅通过多少页和审阅整摞耗时是两笔账。",
-      "en": "A proofreader’s accepted page count and the time spent checking the stack are separate quantities."
+      "zh": "初筛少抽了某类样本时，补抽阶段只按差额比例从漏抽类别中补齐。",
+      "en": "Drawing replacement tickets only from categories under-sampled in the first pass."
     },
     "firstLessonId": "J01"
   },
@@ -1451,8 +1451,8 @@
       "en": "The number of draft tokens proposed before one target verification."
     },
     "analogy": {
-      "zh": "草稿像试印页，审阅通过多少页和审阅整摞耗时是两笔账。",
-      "en": "A proofreader’s accepted page count and the time spent checking the stack are separate quantities."
+      "zh": "速记员每次先连写几句草稿再集中交由主编审校的批处理句数。",
+      "en": "How many words a stenographer drafts ahead before the editor checks the margin."
     },
     "firstLessonId": "J01"
   },
@@ -1467,8 +1467,8 @@
       "en": "A shared-cache index whose edges can each represent multiple consecutive tokens."
     },
     "analogy": {
-      "zh": "几份借书证可以指向同一本书，最后一位归还前书架不能腾空。",
-      "en": "Several borrowers can share one volume that cannot be shelved for reuse until the last return."
+      "zh": "把整段相同街道名压成一条路牌分支的地址索引树，分叉处才拆新节点。",
+      "en": "A street directory that stores shared road segments once and branches only where routes diverge."
     },
     "firstLessonId": "J02"
   },
@@ -1483,8 +1483,8 @@
       "en": "A cache edge with no remaining child or live pin."
     },
     "analogy": {
-      "zh": "几份借书证可以指向同一本书，最后一位归还前书架不能腾空。",
-      "en": "Several borrowers can share one volume that cannot be shelved for reuse until the last return."
+      "zh": "既无下级分册引用、当前也无人借阅的末梢书架格，可安全腾出装新书。",
+      "en": "An unborrowed end-branch volume with no dependent supplements attached to it."
     },
     "firstLessonId": "J02"
   },
@@ -1499,8 +1499,8 @@
       "en": "Serving prompt processing and incremental decoding on separate instances."
     },
     "analogy": {
-      "zh": "搬家先送箱单再送箱子，旁人家的箱子即使一样大也不能代收。",
-      "en": "Send an inventory before its boxes. Identical box dimensions do not establish ownership."
+      "zh": "把大批量备料厨房与按单出餐吧台拆到两个独立工区，避免长单堵死出餐口。",
+      "en": "Separating bulk prep kitchens from per-plate service counters so large banquets never block quick orders."
     },
     "firstLessonId": "J03"
   },
@@ -1515,8 +1515,8 @@
       "en": "Transferring request identity, shape and layered keys and values to resume decoding."
     },
     "analogy": {
-      "zh": "搬家先送箱单再送箱子，旁人家的箱子即使一样大也不能代收。",
-      "en": "Send an inventory before its boxes. Identical box dimensions do not establish ownership."
+      "zh": "接力赛交棒时连同已完成圈数记分卡一并递给下一棒选手继续跑。",
+      "en": "Passing both the baton and the lap sheet so the anchor runner continues from the exact mark."
     },
     "firstLessonId": "J03"
   },
@@ -1531,8 +1531,8 @@
       "en": "A finite-state machine that tracks a constrained output language character by character."
     },
     "analogy": {
-      "zh": "进门证要覆盖整段行程，中途有一道关卡过不了就不能盖章。",
-      "en": "An itinerary needs clearance at every checkpoint before the whole journey is approved."
+      "zh": "按轨道道岔逐格锁定的铁路联锁图，列车在每个节点只能驶入合规岔道。",
+      "en": "Track interlocking switches that physically permit only valid next rails from the current junction."
     },
     "firstLessonId": "J04"
   },
@@ -1547,8 +1547,8 @@
       "en": "A Boolean row or bitmap representing the legal tokens at a position."
     },
     "analogy": {
-      "zh": "进门证要覆盖整段行程，中途有一道关卡过不了就不能盖章。",
-      "en": "An itinerary needs clearance at every checkpoint before the whole journey is approved."
+      "zh": "答题卡镂空模板盖在选项上，不合语法的孔位直接遮住不参与涂卡。",
+      "en": "A stencil laid over a ballot so disallowed choices are covered before scoring."
     },
     "firstLessonId": "J04"
   },
@@ -1563,8 +1563,8 @@
       "en": "A packing rule that visits samples by decreasing length and uses the first row with space."
     },
     "analogy": {
-      "zh": "多个旅客共享一排座位，各自的票号仍从自己的行程起点计算。",
-      "en": "Several travelers share a bench but their itineraries keep separate origins."
+      "zh": "装车时先摆长木料，再把短木块依次塞进最早留有余量的车厢空隙。",
+      "en": "Loading the longest planks first, then slotting short pieces into the earliest crate with room."
     },
     "firstLessonId": "K01"
   },
@@ -1579,8 +1579,8 @@
       "en": "A prefix-sum array describing half-open document intervals in a packed row."
     },
     "analogy": {
-      "zh": "多个旅客共享一排座位，各自的票号仍从自己的行程起点计算。",
-      "en": "Several travelers share a bench but their itineraries keep separate origins."
+      "zh": "合订本目录页记录每篇短文的起始总页码，相邻两项相减即单篇页数。",
+      "en": "A bound anthology index listing cumulative start pages so each chapter span is a pair of offsets."
     },
     "firstLessonId": "K01"
   },
@@ -1595,8 +1595,8 @@
       "en": "A reward centered and standardized among responses to the same prompt."
     },
     "analogy": {
-      "zh": "同一套题互评才有共同基准，全部同分时没有人高于平均。",
-      "en": "Answers to the same question share a baseline. A tie puts nobody above the mean."
+      "zh": "同组泳道选手按本场平均成绩算快慢差值，抵消顺水或逆水赛道差异。",
+      "en": "Scoring swimmers against the mean of their own heat so pool conditions cancel out."
     },
     "firstLessonId": "K02"
   },
@@ -1611,8 +1611,8 @@
       "en": "A per-token nonnegative divergence estimate based on exp(d) minus d minus one."
     },
     "analogy": {
-      "zh": "同一套题互评才有共同基准，全部同分时没有人高于平均。",
-      "en": "Answers to the same question share a baseline. A tie puts nobody above the mean."
+      "zh": "底部切平在零点的U形弹簧测力计，无论偏向哪一侧读数都不会变成负数。",
+      "en": "A U-shaped tension curve tangent to zero at equilibrium so drift in either direction stays nonnegative."
     },
     "firstLessonId": "K02"
   },
@@ -1627,8 +1627,8 @@
       "en": "A slow generation task that delays a whole rollout barrier."
     },
     "analogy": {
-      "zh": "结伴出发要等最慢的人，先到者等待的时间也占用工位。",
-      "en": "A group departure waits for its slowest traveler and early finishers still occupy capacity."
+      "zh": "团队大巴发车前迟迟未交卷的最后一名乘客，拖住整车空转等待。",
+      "en": "One late passenger holding an entire charter bus idle at the departure gate."
     },
     "firstLessonId": "K03"
   },
@@ -1643,8 +1643,8 @@
       "en": "Returning a generation job to the queue when its token budget expires."
     },
     "analogy": {
-      "zh": "结伴出发要等最慢的人，先到者等待的时间也占用工位。",
-      "en": "A group departure waits for its slowest traveler and early finishers still occupy capacity."
+      "zh": "自助打印店规定单次最多印十页，长文档印满配额先排回队尾让短单穿插。",
+      "en": "A copy shop quota that pauses long jobs after ten pages so single-sheet jobs can interleave."
     },
     "firstLessonId": "K03"
   },
@@ -1659,8 +1659,8 @@
       "en": "Communication domains dividing tensors and samples along distinct mesh axes."
     },
     "analogy": {
-      "zh": "座位同行共享一份题，同列拿相同页码，两个方向的交换不能互换。",
-      "en": "Neighbors in a row share an example, while neighbors in a column own matching pages of weights."
+      "zh": "经纬交叉的棋盘网格，横行传递同一题的分片，纵列汇总不同题的账目。",
+      "en": "Row and column committees on a grid where rows split one task and columns average across tasks."
     },
     "firstLessonId": "K04"
   },
@@ -1675,8 +1675,8 @@
       "en": "The fraction of pipeline capacity left idle with a finite microbatch count."
     },
     "analogy": {
-      "zh": "座位同行共享一份题，同列拿相同页码，两个方向的交换不能互换。",
-      "en": "Neighbors in a row share an example, while neighbors in a column own matching pages of weights."
+      "zh": "装配线首班上料与末班收尾时部分工位空转的时间占全班工时的比例。",
+      "en": "Startup and drain idle slots on an assembly line divided by total shift station-hours."
     },
     "firstLessonId": "K04"
   },
@@ -1691,8 +1691,8 @@
       "en": "A fixed-width token file accessed through demand-paged memory mapping."
     },
     "analogy": {
-      "zh": "书签只标出起始页，阅读一小段无须先把整座图书馆搬进房间。",
-      "en": "A bookmark locates one passage without moving the entire library into the room."
+      "zh": "按页调阅档案馆缩微胶卷，翻到哪一页才把哪一格装进阅览机。",
+      "en": "Viewing microfilm reels frame by frame on demand without photocopying the archive into local trays."
     },
     "firstLessonId": "L01"
   },
@@ -1707,8 +1707,8 @@
       "en": "An index that reconstructs corpus windows from training step and replica coordinates."
     },
     "analogy": {
-      "zh": "书签只标出起始页，阅读一小段无须先把整座图书馆搬进房间。",
-      "en": "A bookmark locates one passage without moving the entire library into the room."
+      "zh": "按“第几周、第几组、第几号工位”直接算出货架格子编号，断电重启也不乱序。",
+      "en": "Computing a locker number directly from shift, crew, and seat index so restarts resume at the exact slot."
     },
     "firstLessonId": "L01"
   },
@@ -1723,8 +1723,8 @@
       "en": "Preparing at most a fixed number of future batches in host memory."
     },
     "analogy": {
-      "zh": "餐厅备菜台只有固定盘位，空桌不能凭空变出下一道菜。",
-      "en": "A kitchen has limited holding slots and an empty table cannot make a dish arrive earlier."
+      "zh": "出餐口最多摆四盘待取菜品，摆满后后厨暂停装盘以免占满操作台。",
+      "en": "A pass-through counter that holds at most four plated dishes before pausing the kitchen."
     },
     "firstLessonId": "L02"
   },
@@ -1739,8 +1739,8 @@
       "en": "A compute stall caused by the next batch being unavailable."
     },
     "analogy": {
-      "zh": "餐厅备菜台只有固定盘位，空桌不能凭空变出下一道菜。",
-      "en": "A kitchen has limited holding slots and an empty table cannot make a dish arrive earlier."
+      "zh": "冲压机床已完成上一件加工，却因传送带空载而停机等料的时间。",
+      "en": "Press downtime spent waiting on an empty feeder belt after finishing the previous part."
     },
     "firstLessonId": "L02"
   },
@@ -1755,8 +1755,8 @@
       "en": "Aggregate downlink capacity divided by available uplink capacity."
     },
     "analogy": {
-      "zh": "两条逻辑路线可能同时挤在同一座桥上，图上数线条看不出带宽。",
-      "en": "Two logical routes can share one physical bridge even when drawn as separate edges."
+      "zh": "八条支路车流汇入两条主干匝道，满载时匝道通行能力只有支路总和的四分之一。",
+      "en": "Eight local lanes merging onto two highway ramps, creating a four-to-one bottleneck under full load."
     },
     "firstLessonId": "L03"
   },
@@ -1771,8 +1771,8 @@
       "en": "Exchanging cross-node shards over corresponding network rails."
     },
     "analogy": {
-      "zh": "两条逻辑路线可能同时挤在同一座桥上，图上数线条看不出带宽。",
-      "en": "Two logical routes can share one physical bridge even when drawn as separate edges."
+      "zh": "每栋楼同楼层之间架设直通连廊，二楼住户跨楼交换不必全部挤向一楼大厅。",
+      "en": "Skybridges connecting matching floors across buildings so traffic avoids the ground-floor lobby."
     },
     "firstLessonId": "L03"
   },
@@ -1787,8 +1787,8 @@
       "en": "Rejecting kernels that violate on-chip memory or register budgets before timing."
     },
     "analogy": {
-      "zh": "挑餐桌先量房门宽度，通过的候选再比较入座舒适度。",
-      "en": "Measure the doorway before comparing the comfort of tables that actually fit through it."
+      "zh": "试驾前先按车库限宽和承重筛掉超标车型，只对停得进去的车做路测。",
+      "en": "Checking garage width and axle load on paper before scheduling road tests."
     },
     "firstLessonId": "L04"
   },
@@ -1803,8 +1803,8 @@
       "en": "Selecting admissible kernel parameters by warmup and repeated execution."
     },
     "analogy": {
-      "zh": "挑餐桌先量房门宽度，通过的候选再比较入座舒适度。",
-      "en": "Measure the doorway before comparing the comfort of tables that actually fit through it."
+      "zh": "固定同一条赛道先跑几圈热胎，再对合规齿比逐组计中位圈速择优。",
+      "en": "Running warm-up laps first, then timing candidate gear ratios on the target track by median lap."
     },
     "firstLessonId": "L04"
   },
@@ -1819,8 +1819,8 @@
       "en": "A lower bound applied to calibration peaks before computing a scale."
     },
     "analogy": {
-      "zh": "一串珠子每两粒装一个袋子，分组末尾的空位不能算进下一袋。",
-      "en": "Two beads share each packet. Padding at the end of a group cannot start the next one."
+      "zh": "除法计算器为分母设最小正挡位，防止空载零读数触发无穷大报警。",
+      "en": "A minimum positive stop on a gain dial that prevents a silent input channel from dividing by zero."
     },
     "firstLessonId": "M01"
   },
@@ -1835,8 +1835,8 @@
       "en": "The unused half-byte at the end of an odd-sized group."
     },
     "analogy": {
-      "zh": "一串珠子每两粒装一个袋子，分组末尾的空位不能算进下一袋。",
-      "en": "Two beads share each packet. Padding at the end of a group cannot start the next one."
+      "zh": "双人座末排只坐一人时留出的空半座，清点人数时必须按名单截断。",
+      "en": "The empty half of the last two-seat bench when an odd-sized group boards."
     },
     "firstLessonId": "M01"
   },
@@ -1851,8 +1851,8 @@
       "en": "Removing speculative cache positions beyond the accepted prefix."
     },
     "analogy": {
-      "zh": "确认票根与预留座位要分别计数，撕票时也要把多占的座位交还。",
-      "en": "Confirmed tickets and reserved seats need separate counts when speculative reservations are released."
+      "zh": "铅笔试填草稿格发现算错后，擦回最后确认格并从该格重新落笔。",
+      "en": "Erasing penciled tentative entries back to the last verified inked line."
     },
     "firstLessonId": "M02"
   },
@@ -1867,8 +1867,8 @@
       "en": "Preserving active requests’ pins on both fragments after splitting an edge."
     },
     "analogy": {
-      "zh": "确认票根与预留座位要分别计数，撕票时也要把多占的座位交还。",
-      "en": "Confirmed tickets and reserved seats need separate counts when speculative reservations are released."
+      "zh": "把长租仓库隔成前后两间时，原有租约自动同时登记在前后两间的门禁上。",
+      "en": "Partitioning a leased hall into two rooms while keeping active tenant badges valid on both doors."
     },
     "firstLessonId": "M02"
   },
@@ -1883,8 +1883,8 @@
       "en": "The sum, over a tensor group, of input derivatives contributed by output-column shards."
     },
     "analogy": {
-      "zh": "筹建线路时全站要听同一时刻表，真正开车时只有本线乘客上车。",
-      "en": "All stations consult one construction timetable even though only line members use a train later."
+      "zh": "总装件发往两条分装线各自检验后，需要把两边的返修意见合起来才算完整反馈。",
+      "en": "Combining inspection adjustments from every split sub-assembly before revising the shared upstream part."
     },
     "firstLessonId": "M03"
   },
@@ -1899,8 +1899,8 @@
       "en": "Boolean weights that select generated responses while excluding prompt and padding positions."
     },
     "analogy": {
-      "zh": "给同一份答案多装几个空信封，实际阅卷分数不应被稀释。",
-      "en": "Adding empty envelopes to a response should not dilute the score assigned to its written tokens."
+      "zh": "批改试卷只统计考生手写作答区字数与得分，印好的题干与末尾空白页不计入分母。",
+      "en": "Grading only the handwritten answer box while excluding printed instructions and blank trailing lines."
     },
     "firstLessonId": "M04"
   }

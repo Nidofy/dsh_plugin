@@ -25,8 +25,9 @@ export function quantization(v:QuantSettings){
     count++;if(q===0&&n!==0)zero++;if(Math.abs(scaled)>lim+1e-8)clip++
     return q*m/lim
   }
-  const qa=a.map((n,i)=>{const k=i%K,start=i-k+Math.floor(k/128)*128
-    return w4?n:round(n,fp?peak(a.slice(start,start+128)):v.scheme==='per_channel_int8'?channels[k]!:xMax,fp?fpLim:127)})
+  const rowPeaks=Array.from({length:T},(_,t)=>peak(a.slice(t*K,(t+1)*K)))
+  const qa=a.map((n,i)=>{const t=Math.floor(i/K),k=i%K,start=i-k+Math.floor(k/128)*128
+    return w4?n:round(n,fp?peak(a.slice(start,start+128)):v.scheme==='per_channel_int8'?rowPeaks[t]!:xMax,fp?fpLim:127)})
   const qb=b.slice()
   for(let col=0;col<N;col++) for(let k=0;k<K;){
     const width=fp?128:w4?v.groupSize:K,end=Math.min(K,k+width)
@@ -45,7 +46,7 @@ export function quantization(v:QuantSettings){
     signal+=exact**2;noise+=(exact-approx)**2;maxError=Math.max(maxError,Math.abs(exact-approx))
   }
   const weightBytes=w4?K*N/2+Math.ceil(K/v.groupSize)*N*(2+v.zeroPoint):K*N+(fp?Math.ceil(K/128)*Math.ceil(N/128)*4:v.scheme==='per_channel_int8'?N*4:4)
-  const inputBytes=T*K*(w4?2:1)+(fp?T*Math.ceil(K/128)*4:w4?0:v.scheme==='per_channel_int8'?K*4:4)
+  const inputBytes=T*K*(w4?2:1)+(fp?T*Math.ceil(K/128)*4:w4?0:v.scheme==='per_channel_int8'?T*4:4)
   const intensity=2*T*K*N/(inputBytes+weightBytes+2*T*N)
   return {sqnr:10*Math.log10(signal/Math.max(noise,1e-25)),maxError,clipping:100*clip/count,underflow:100*zero/count,
     bits:weightBytes*8/(K*N),weightBytes,inputBytes,intensity,baselineIntensity:2*T*K*N/(2*(T*K+K*N+T*N)),roofline:Math.min(8,intensity),grid:Array.from({length:32},(_,k)=>({actual:Math.abs(a[k]!),represented:Math.abs(qa[k]!)})),weightPeaks:channels.map((_,k)=>peak(b.slice(k*N,k*N+N))),channels,moved:channels.map((c,k)=>c/migrated[k]!)}

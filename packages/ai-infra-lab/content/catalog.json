@@ -141,7 +141,7 @@
           ],
           "prompt": {
             "zh": "欢迎第一次动手运行沙箱代码！你可以先直接点击一次“运行”，观察未完成状态下清晰的断言提示（`passed: false`），然后完成两个微步骤：\n1. `greet_machine(device_name, cores)`：返回精确字符串 `\"Hello <device_name>, ready with <cores> cores!\"`（注意大小写、逗号、空格与感叹号）。\n2. `add_shapes(count_a, count_b)`：返回两个一维缓冲区元素个数之和 `count_a + count_b`。",
-            "en": "Welcome to your first sandboxed run! Try clicking Run once before editing to see how unfinished steps report clear `passed: false` diagnostics, then complete both steps:\n1. `greet_machine(device_name, cores)`: Return exact string `\"Hello <device_name>, ready with <cores> cores!\"` (mind spaces, comma, and `!`).\n2. `add_shapes(count_a, count_b)`: Return `count_a + count_b`."
+            "en": "In this first sandboxed check, try clicking Run once before editing to see how unfinished steps report clear `passed: false` diagnostics, then complete both steps:\n1. `greet_machine(device_name, cores)`: Return exact string `\"Hello <device_name>, ready with <cores> cores!\"` (mind spaces, comma, and `!`).\n2. `add_shapes(count_a, count_b)`: Return `count_a + count_b`."
           },
           "starter": "# A00: 上手工作台与第一次断言自检 / Workbench Onboarding & First Assertion Check\n# 请依次完成下方两个函数中的 TODO，然后点击运行观察检查结果。\n# Complete the two TODOs below, then run to inspect each step's check output.\n\n\ndef greet_machine(device_name: str, cores: int) -> str:\n    \"\"\"\n    返回格式严格一致的自检问候字符串 / Return the exact greeting string:\n    \"Hello <device_name>, ready with <cores> cores!\"\n    例如 / Example: greet_machine(\"CPU-0\", 4) -> \"Hello CPU-0, ready with 4 cores!\"\n    \"\"\"\n    # TODO: 使用 f-string 拼接并返回问候语 / Use an f-string to return the greeting\n    return None\n\n\ndef add_shapes(count_a: int, count_b: int) -> int:\n    \"\"\"\n    返回两个一维缓冲区元素个数的总和 / Return total element count of two 1D buffers.\n    例如 / Example: add_shapes(128, 256) -> 384\n    \"\"\"\n    # TODO: 返回 count_a 与 count_b 相加的结果 / Return count_a + count_b\n    return None\n",
           "reference": "def greet_machine(device_name: str, cores: int) -> str:\n    return f\"Hello {device_name}, ready with {cores} cores!\"\n\n\ndef add_shapes(count_a: int, count_b: int) -> int:\n    return int(count_a + count_b)\n",
@@ -1127,7 +1127,7 @@
             "relativeTolerance": 0.03
           },
           "prompt": {
-            "zh": "某训练前处理程序中，有 **`20%` 的时间必须单线程串行执行**，其余 **`80%` 的时间可以完美均分并行**且忽略通信开销。请问在 **`4` 核**处理器上，该程序的**理论最大加速比**是多少？（可输入如 `2.5x` 或 `2.5`）",
+            "zh": "某训练前处理程序中，有 **`20%` 的时间必须单线程串行执行**，其余 **`80%` 的时间可以均匀切分并行**且忽略通信开销。请问在 **`4` 核**处理器上，该程序的**理论最大加速比**是多少？（可输入如 `2.5x` 或 `2.5`）",
             "en": "In a data-preprocessing pipeline, **`20%` of execution time is strictly serial**, and the remaining **`80%` can be perfectly parallelized** with zero overhead. On a **`4`-core** machine, what is the **theoretical maximum speedup**? (Enter e.g. `2.5x` or `2.5`.)"
           },
           "starter": "",
@@ -6359,15 +6359,15 @@
             }
           ],
           "prompt": {
-            "zh": "完成以下两个微步骤并比对同一输入的结果。symmetric_per_tensor_int8：浮点矩阵 [T,K]，返回 int8 编码及标量步距。\nper_token_group_int8：每行独立，返回原形状 int8 码和 [T,ceil(K/g)] 比例。",
-            "en": "Implement the following two steps and compare results on the same input. symmetric_per_tensor_int8 — Float [T,K] matrix. Return int8 codes and scalar step.\nper_token_group_int8 — Return codes of the original shape and scales [T,ceil(K/g)]."
+            "zh": "实现整张量与按行分组两种对称 INT8 量化函数：\nsymmetric_per_tensor_int8：浮点矩阵 [T,K]，返回 int8 编码及标量步距。\nper_token_group_int8：每行独立，返回原形状 int8 码和 [T,ceil(K/g)] 比例。",
+            "en": "Implement per-tensor and row-grouped symmetric INT8 quantizers:\nsymmetric_per_tensor_int8 — Float [T,K] matrix. Return int8 codes and scalar step.\nper_token_group_int8 — Return codes of the original shape and scales [T,ceil(K/g)]."
           },
           "starter": "import numpy as np\n\ndef symmetric_per_tensor_int8(x):\n    # 输入 · 浮点矩阵 [T,K]，返回 int8 编码及标量步距。\n    # Input · Float [T,K] matrix. Return int8 codes and scalar step.\n    # 边界 · 全零张量的步距取一，禁止除零。\n    # Edge · Use a unit scale for an all-zero tensor.\n    # 思路 · 绝对峰值分成 127 格，舍入后截断。\n    # Guide · Divide the absolute peak into 127 steps and round to the nearest code.\n    return None\n\n\ndef per_token_group_int8(x, group_size):\n    # 输入 · 每行独立，返回原形状 int8 码和 [T,ceil(K/g)] 比例。\n    # Input · Return codes of the original shape and scales [T,ceil(K/g)].\n    # 边界 · 最后一组可能不足指定宽度。\n    # Edge · The last group can end before reaching its nominal width.\n    # 思路 · 分别用各行各组的幅度最大值求步距。\n    # Guide · Find the absolute maximum separately within each group of each row.\n    return None\n",
           "reference": "import numpy as np\n\ndef symmetric_per_tensor_int8(x):\n    scale = float(np.max(np.abs(x))) / 127 or 1.0\n    return np.clip(np.rint(x / scale), -127, 127).astype(np.int8), scale\n\n\ndef per_token_group_int8(x, group_size):\n    q = np.empty_like(x, dtype=np.int8)\n    scales = []\n    for start in range(0, x.shape[1], group_size):\n        block = x[:, start:start+group_size]\n        peak = np.abs(block).max(axis=1, keepdims=True)\n        s = np.where(peak > 0, peak/127, 1)\n        q[:, start:start+group_size] = np.rint(block/s).clip(-127,127)\n        scales.append(s[:,0])\n    return q, np.stack(scales,axis=1)\n",
           "hints": [
             {
-              "zh": "异常尖峰像一位身高远超队友的球员，决定合照所需的整把尺。",
-              "en": "An unusually tall teammate sets the full scale of a group photograph."
+              "zh": "全张量共用一把标尺时，单列峰值会放大整张表的量化步距；按行切片分组能把大步距限制在局部组内。",
+              "en": "A single tensor-wide scale lets one spike coarsen every column, whereas row-wise grouping confines the wide step to its own slice."
             },
             {
               "zh": "全零张量的步距取一，禁止除零。",
@@ -6378,8 +6378,8 @@
               "en": "Find the absolute maximum separately within each group of each row."
             },
             {
-              "zh": "核对这一步的局部实现，然后沿同一索引追到输出。\nscale = float(np.max(np.abs(x))) / 127 or 1.0\nreturn np.clip(np.rint(x / scale), -127, 127).astype(np.int8), scale",
-              "en": "Inspect this local implementation and trace one index through to its output.\nscale = float(np.max(np.abs(x))) / 127 or 1.0\nreturn np.clip(np.rint(x / scale), -127, 127).astype(np.int8), scale"
+              "zh": "按组切片求每行峰值并避免零除：\nfor start in range(0, x.shape[1], group_size):\n    block = x[:, start:start+group_size]\n    peak = np.abs(block).max(axis=1, keepdims=True)\n    s = np.where(peak > 0, peak / 127.0, 1.0)",
+              "en": "Slice along columns per group and guard zero rows:\nfor start in range(0, x.shape[1], group_size):\n    block = x[:, start:start+group_size]\n    peak = np.abs(block).max(axis=1, keepdims=True)\n    s = np.where(peak > 0, peak / 127.0, 1.0)"
             }
           ]
         }
@@ -6508,15 +6508,15 @@
             }
           ],
           "prompt": {
-            "zh": "完成以下两个微步骤并比对同一输入的结果。compute_migration_scale：同一输入通道上的两个峰值向量。\nsmooth_w8a8_linear：x 为已标准化 [T,K]，仿射参数 [K]，W 为 [K,N]。返回输出及折叠后的三个参数。",
-            "en": "Implement the following two steps and compare results on the same input. compute_migration_scale — Two peak vectors indexed by the same input channels.\nsmooth_w8a8_linear — x contains normalized [T,K] rows, affine vectors have length K and W has shape [K,N]. Return output and three folded parameters."
+            "zh": "实现通道迁移比例计算与融合 LayerNorm 的平滑 W8A8 线性层：\ncompute_migration_scale：同一输入通道上的两个峰值向量。\nsmooth_w8a8_linear：x 为已标准化 [T,K]，仿射参数 [K]，W 为 [K,N]。返回输出及折叠后的三个参数。",
+            "en": "Implement channel migration scales and SmoothQuant W8A8 linear projection with LayerNorm folding:\ncompute_migration_scale — Two peak vectors indexed by the same input channels.\nsmooth_w8a8_linear — x contains normalized [T,K] rows, affine vectors have length K and W has shape [K,N]. Return output and three folded parameters."
           },
           "starter": "import numpy as np\n\ndef compute_migration_scale(x_absmax, w_absmax, alpha):\n    # 输入 · 同一输入通道上的两个峰值向量。\n    # Input · Two peak vectors indexed by the same input channels.\n    # 边界 · 先钳制零通道，α 两端也须有效。\n    # Edge · Clamp silent channels before raising to either endpoint exponent.\n    # 思路 · s = max(x,ε)^α / max(w,ε)^(1−α)。\n    # Guide · Balance activation and weight peaks with complementary exponents.\n    return None\n\n\ndef smooth_w8a8_linear(x, ln_weight, ln_bias, w_linear, alpha):\n    # 输入 · x 为已标准化 [T,K]，仿射参数 [K]，W 为 [K,N]。返回输出及折叠后的三个参数。\n    # Input · x contains normalized [T,K] rows, affine vectors have length K and W has shape [K,N]. Return output and three folded parameters.\n    # 边界 · 量化真实矩阵乘前将两端转换为 int32，避免乘加溢出。\n    # Edge · Widen both integer operands to int32 before multiplication.\n    # 思路 · 先以仿射激活的峰值校准，将倒数折进增益与偏置，再对变换后的操作数量化。\n    # Guide · Calibrate on the affine activation, fold reciprocal scales into gain and bias, then quantize the transformed operands.\n    return None\n",
           "reference": "import numpy as np\n\ndef compute_migration_scale(x_absmax, w_absmax, alpha):\n    return np.maximum(x_absmax,1e-5)**alpha / np.maximum(w_absmax,1e-5)**(1-alpha)\n\n\ndef smooth_w8a8_linear(x, ln_weight, ln_bias, w_linear, alpha):\n    act = x*ln_weight + ln_bias\n    s = compute_migration_scale(np.abs(act).max(0),np.abs(w_linear).max(1),alpha)\n    gain, bias, weight = ln_weight/s, ln_bias/s, w_linear*s[:,None]\n    a = x*gain+bias\n    sa, sw = np.max(np.abs(a))/127 or 1, np.max(np.abs(weight))/127 or 1\n    qa = np.rint(a/sa).clip(-127,127).astype(np.int32)\n    qw = np.rint(weight/sw).clip(-127,127).astype(np.int32)\n    return (qa@qw)*(sa*sw), gain, bias, weight\n",
           "hints": [
             {
-              "zh": "两人抬桌时调整两端高度，桌面中点仍可保持原位。",
-              "en": "Two people can rebalance their ends of a table while preserving the load at its center."
+              "zh": "激活与权重沿同一内积维相乘，先除后乘同一组正数因子不会改变浮点乘积，但能拉平激活各列峰值。",
+              "en": "Dividing activation columns and multiplying weight rows by the same positive vector preserves the exact product while flattening activation spikes."
             },
             {
               "zh": "先钳制零通道，α 两端也须有效。",
@@ -6527,8 +6527,8 @@
               "en": "Calibrate on the affine activation, fold reciprocal scales into gain and bias, then quantize the transformed operands."
             },
             {
-              "zh": "核对这一步的局部实现，然后沿同一索引追到输出。\nreturn np.maximum(x_absmax,1e-5)**alpha / np.maximum(w_absmax,1e-5)**(1-alpha)",
-              "en": "Inspect this local implementation and trace one index through to its output.\nreturn np.maximum(x_absmax,1e-5)**alpha / np.maximum(w_absmax,1e-5)**(1-alpha)"
+              "zh": "先基于仿射输出求迁移因子，再折入参数并做 int32 累加：\nact = x * ln_weight + ln_bias\ns = compute_migration_scale(np.abs(act).max(0), np.abs(w_linear).max(1), alpha)\ngain, bias, weight = ln_weight / s, ln_bias / s, w_linear * s[:, None]",
+              "en": "Calibrate on the affine output, fold s into parameters, then quantize:\nact = x * ln_weight + ln_bias\ns = compute_migration_scale(np.abs(act).max(0), np.abs(w_linear).max(1), alpha)\ngain, bias, weight = ln_weight / s, ln_bias / s, w_linear * s[:, None]"
             }
           ]
         }
@@ -6655,15 +6655,15 @@
             }
           ],
           "prompt": {
-            "zh": "完成以下两个微步骤并比对同一输入的结果。pack_uint4_pairs：整数 [K,N] 沿 K 成对打包，偶数行在低半字节。\nw4a16_grouped_matmul：半精度 [T,K]，压缩权重 [ceil(K/2),N]，组元数据 [ceil(K/g),N]。",
-            "en": "Implement the following two steps and compare results on the same input. pack_uint4_pairs — Pack integer [K,N] pairs along K, with the even row in the low nibble.\nw4a16_grouped_matmul — FP16 [T,K], packed weights [ceil(K/2),N] and metadata [ceil(K/g),N]."
+            "zh": "实现无符号 4 位权重双元素字节打包与按组反量化矩阵乘：\npack_uint4_pairs：整数 [K,N] 沿 K 成对打包，偶数行在低半字节。\nw4a16_grouped_matmul：半精度 [T,K]，压缩权重 [ceil(K/2),N]，组元数据 [ceil(K/g),N]。",
+            "en": "Implement uint4 pair-to-byte packing and grouped W4A16 dequantizing matmul:\npack_uint4_pairs — Pack integer [K,N] pairs along K, with the even row in the low nibble.\nw4a16_grouped_matmul — FP16 [T,K], packed weights [ceil(K/2),N] and metadata [ceil(K/g),N]."
           },
           "starter": "import numpy as np\n\ndef pack_uint4_pairs(q_weights):\n    # 输入 · 整数 [K,N] 沿 K 成对打包，偶数行在低半字节。\n    # Input · Pack integer [K,N] pairs along K, with the even row in the low nibble.\n    # 边界 · 奇数末行的高半字节补零。\n    # Edge · Pad the high nibble of an odd final row with zero.\n    # 思路 · 两个四位数用位或合到一个 uint8 元素。\n    # Guide · Join two unsigned four-bit values in a single uint8 with bitwise OR.\n    return None\n\n\ndef w4a16_grouped_matmul(x_fp16, packed_w, scales, zeros, group_size):\n    # 输入 · 半精度 [T,K]，压缩权重 [ceil(K/2),N]，组元数据 [ceil(K/g),N]。\n    # Input · FP16 [T,K], packed weights [ceil(K/2),N] and metadata [ceil(K/g),N].\n    # 边界 · 权重长度取自输入，避免把补齐的半字节参加乘法。\n    # Edge · Infer the true length from x so the padding nibble contributes nothing.\n    # 思路 · 以 k//g 定位比例，按 (q−z)×s 反量化并用 FP32 累加。\n    # Guide · Select scales by k//g and accumulate (q−z) times scale in FP32.\n    return None\n",
           "reference": "import numpy as np\n\ndef pack_uint4_pairs(q_weights):\n    q = np.asarray(q_weights,dtype=np.uint8)\n    out = (q[::2] & 15).copy()\n    out[:len(q)//2] |= (q[1::2] & 15) << 4\n    return out\n\n\ndef w4a16_grouped_matmul(x_fp16, packed_w, scales, zeros, group_size):\n    k = x_fp16.shape[1]\n    idx = np.arange(k)\n    q = ((packed_w[idx//2] >> (4*(idx%2))[:,None]) & 15).astype(np.float32)\n    return x_fp16.astype(np.float32) @ ((q-zeros[idx//group_size])*scales[idx//group_size])\n",
           "hints": [
             {
-              "zh": "两位数共享一个储物格，分组标签另占架子空间。",
-              "en": "Two small objects share a compartment while each shelf still needs its own label."
+              "zh": "偶数行放在字节低四位，奇数行左移 4 位写入高四位；反量化时按 `k // group_size` 查对应组的零点与比例。",
+              "en": "Store even-row codes in bits 0..3 and odd-row codes shifted into bits 4..7; look up group zero-point and scale via k // group_size."
             },
             {
               "zh": "奇数末行的高半字节补零。",
@@ -6674,8 +6674,8 @@
               "en": "Select scales by k//g and accumulate (q−z) times scale in FP32."
             },
             {
-              "zh": "核对这一步的局部实现，然后沿同一索引追到输出。\nout[:len(q)//2] |= (q[1::2] & 15) << 4\nreturn out",
-              "en": "Inspect this local implementation and trace one index through to its output.\nout[:len(q)//2] |= (q[1::2] & 15) << 4\nreturn out"
+              "zh": "按下标奇偶位移解包并按组还原浮点权重：\nidx = np.arange(k)\nq = ((packed_w[idx // 2] >> (4 * (idx % 2))[:, None]) & 15).astype(np.float32)\nw = (q - zeros[idx // group_size]) * scales[idx // group_size]",
+              "en": "Unpack low/high nibbles by row parity and apply group affine factors:\nidx = np.arange(k)\nq = ((packed_w[idx // 2] >> (4 * (idx % 2))[:, None]) & 15).astype(np.float32)\nw = (q - zeros[idx // group_size]) * scales[idx // group_size]"
             }
           ]
         }
@@ -6822,15 +6822,15 @@
             }
           ],
           "prompt": {
-            "zh": "完成以下两个微步骤并比对同一输入的结果。quantize_fp8_e4m3_tile：二维 FP32 张量，每行每 128 列返回浮点表示的 FP8 码和 FP32 缩放。\nblockwise_fp8_gemm：x 为 [T,K]，w 为 [K,N]，输出 FP32 [T,N]。",
-            "en": "Implement the following two steps and compare results on the same input. quantize_fp8_e4m3_tile — For each row tile, return FP8 codes represented in float and FP32 scales.\nblockwise_fp8_gemm — x is [T,K], w is [K,N]. Return FP32 [T,N]."
+            "zh": "实现 1×128 行分块 E4M3FN 量化与 128×128 块缩放矩阵乘累加：\nquantize_fp8_e4m3_tile：二维 FP32 张量，每行每 128 列返回浮点表示的 FP8 码和 FP32 缩放。\nblockwise_fp8_gemm：x 为 [T,K]，w 为 [K,N]，输出 FP32 [T,N]。",
+            "en": "Implement 1x128 tile E4M3FN quantization and block-scaled FP8 GEMM accumulation:\nquantize_fp8_e4m3_tile — For each row tile, return FP8 codes represented in float and FP32 scales.\nblockwise_fp8_gemm — x is [T,K], w is [K,N]. Return FP32 [T,N]."
           },
           "starter": "import torch\n\ndef quantize_fp8_e4m3_tile(x, tile_k=128):\n    # 输入 · 二维 FP32 张量，每行每 128 列返回浮点表示的 FP8 码和 FP32 缩放。\n    # Input · For each row tile, return FP8 codes represented in float and FP32 scales.\n    # 边界 · 全零块用单位比例；尾块可不足 128 列。\n    # Edge · Give a silent block unit scale and keep a partial last tile.\n    # 思路 · 动态步距来自指数和三位尾数，E4M3FN 封顶 448。\n    # Guide · Use the exponent and three mantissa bits of E4M3FN, capped at 448.\n    return None\n\n\ndef blockwise_fp8_gemm(x, w, tile_k=128):\n    # 输入 · x 为 [T,K]，w 为 [K,N]，输出 FP32 [T,N]。\n    # Input · x is [T,K], w is [K,N]. Return FP32 [T,N].\n    # 边界 · 权重块在 K 和 N 两个方向独立处理尾部。\n    # Edge · Handle partial weight tiles along both K and N.\n    # 思路 · 在每个 K 块内恢复对应行比例和权重块比例后再跨块求和。\n    # Guide · Restore the row and weight scales for each K tile before summing across tiles.\n    return None\n",
           "reference": "import torch\n\ndef quantize_fp8_e4m3_tile(x, tile_k=128):\n    chunks, scales = [], []\n    for block in x.split(tile_k,dim=1):\n        peak = block.abs().amax(1,keepdim=True)\n        scale = torch.where(peak>0,peak/448,torch.ones_like(peak))\n        chunks.append((block/scale).clamp(-448,448).to(torch.float8_e4m3fn).float())\n        scales.append(scale)\n    return torch.cat(chunks,1), torch.cat(scales,1)\n\n\ndef blockwise_fp8_gemm(x, w, tile_k=128):\n    q, sx = quantize_fp8_e4m3_tile(x,tile_k)\n    out = torch.zeros(x.shape[0], w.shape[1],dtype=torch.float32)\n    for j in range(0,w.shape[1],tile_k):\n        for i in range(0,w.shape[0],tile_k):\n            tile = w[i:i+tile_k,j:j+tile_k]\n            sw = float(tile.abs().max())/448 or 1\n            qw = (tile/sw).clamp(-448,448).to(torch.float8_e4m3fn).float()\n            out[:,j:j+tile_k] += (q[:,i:i+tile_k]@qw)*(sx[:,i//tile_k:i//tile_k+1]*sw)\n    return out\n",
           "hints": [
             {
-              "zh": "两段地图可以用不同图例，拼接时必须先统一距离单位。",
-              "en": "Two map sections can have different legends but distances need a common unit before addition."
+              "zh": "每个 K 维切片各自映射到 `[-448, 448]`，分块内乘积须先乘回激活行比例与权重块比例，再累加到 FP32 结果中。",
+              "en": "Map each K-tile independently into [-448, 448], then rescale each tile product by its row and block scales before summing in FP32."
             },
             {
               "zh": "全零块用单位比例；尾块可不足 128 列。",
@@ -6841,8 +6841,8 @@
               "en": "Restore the row and weight scales for each K tile before summing across tiles."
             },
             {
-              "zh": "核对这一步的局部实现，然后沿同一索引追到输出。\n    scales.append(scale)\nreturn torch.cat(chunks,1), torch.cat(scales,1)",
-              "en": "Inspect this local implementation and trace one index through to its output.\n    scales.append(scale)\nreturn torch.cat(chunks,1), torch.cat(scales,1)"
+              "zh": "遍历输出列块与收缩维块，局部反缩放后累加：\nfor j in range(0, w.shape[1], tile_k):\n    for i in range(0, w.shape[0], tile_k):\n        tile = w[i:i+tile_k, j:j+tile_k]\n        sw = float(tile.abs().max()) / 448.0 or 1.0\n        qw = (tile / sw).clamp(-448, 448).to(torch.float8_e4m3fn).float()\n        out[:, j:j+tile_k] += (q[:, i:i+tile_k] @ qw) * (sx[:, i//tile_k:i//tile_k+1] * sw)",
+              "en": "Loop over N and K tiles, rescaling each FP8 tile matmul into FP32:\nfor j in range(0, w.shape[1], tile_k):\n    for i in range(0, w.shape[0], tile_k):\n        tile = w[i:i+tile_k, j:j+tile_k]\n        sw = float(tile.abs().max()) / 448.0 or 1.0\n        qw = (tile / sw).clamp(-448, 448).to(torch.float8_e4m3fn).float()\n        out[:, j:j+tile_k] += (q[:, i:i+tile_k] @ qw) * (sx[:, i//tile_k:i//tile_k+1] * sw)"
             }
           ]
         }
@@ -6971,15 +6971,15 @@
             }
           ],
           "prompt": {
-            "zh": "完成以下两个微步骤并比对同一输入的结果。verify_draft_chain：每步一行概率，返回接受前缀长度。\nsample_residual_bonus：返回一个整数词元；q_row=None 表示全通过后抽奖励词。",
-            "en": "Implement the following two steps and compare results on the same input. verify_draft_chain — One probability row per step. Return the accepted prefix length.\nsample_residual_bonus — Return one token ID. A missing draft row requests the bonus target draw."
+            "zh": "实现投机草稿链式核验与正残差分布重采样两个核心函数：\nverify_draft_chain：每步一行概率，返回接受前缀长度。\nsample_residual_bonus：返回一个整数词元；q_row=None 表示全通过后抽奖励词。",
+            "en": "Implement speculative draft-chain verification and positive-residual token sampling:\nverify_draft_chain — One probability row per step. Return the accepted prefix length.\nsample_residual_bonus — Return one token ID. A missing draft row requests the bonus target draw."
           },
           "starter": "import numpy as np\n\ndef verify_draft_chain(target_probs, draft_probs, draft_ids, uniforms):\n    # 输入 · 每步一行概率，返回接受前缀长度。\n    # Input · One probability row per step. Return the accepted prefix length.\n    # 边界 · 首个失败就停止，零提议质量的词不可接受。\n    # Edge · Stop at the first rejection. A proposal with zero mass is invalid.\n    # 思路 · 比较 u 和 min(1,p[token]/q[token])。\n    # Guide · Compare a uniform draw with the clipped target-to-draft ratio.\n    return None\n\n\ndef sample_residual_bonus(p_row, q_row, u):\n    # 输入 · 返回一个整数词元；q_row=None 表示全通过后抽奖励词。\n    # Input · Return one token ID. A missing draft row requests the bonus target draw.\n    # 边界 · 总残差为零时退回目标分布。\n    # Edge · Fall back to the target if there is no residual mass.\n    # 思路 · 对正残差归一化，沿累积概率找首个超过 u 的词。\n    # Guide · Normalize positive residuals and find the first cumulative probability above u.\n    return None\n",
           "reference": "import numpy as np\n\ndef verify_draft_chain(target_probs, draft_probs, draft_ids, uniforms):\n    for i,t in enumerate(draft_ids):\n        q = draft_probs[i][t]\n        if q <= 0 or uniforms[i] >= min(1,target_probs[i][t]/q):\n            return i\n    return len(draft_ids)\n\n\ndef sample_residual_bonus(p_row, q_row, u):\n    p = np.asarray(p_row)\n    mass = p if q_row is None else np.maximum(0,p-np.asarray(q_row))\n    if mass.sum() == 0:\n        mass = p\n    return min(len(p)-1,int(np.searchsorted(np.cumsum(mass)/mass.sum(),u,side='right')))\n",
           "hints": [
             {
-              "zh": "草稿像试印页，审阅通过多少页和审阅整摞耗时是两笔账。",
-              "en": "A proofreader’s accepted page count and the time spent checking the stack are separate quantities."
+              "zh": "草稿链从左到右逐词比对均匀随机数与接受概率，一旦某位未通过立即截断后续候选并转入残差补抽。",
+              "en": "Verify draft tokens sequentially against uniform draws; stop at the first rejection and draw one replacement from positive residual mass."
             },
             {
               "zh": "首个失败就停止，零提议质量的词不可接受。",
@@ -6990,8 +6990,8 @@
               "en": "Normalize positive residuals and find the first cumulative probability above u."
             },
             {
-              "zh": "核对这一步的局部实现，然后沿同一索引追到输出。\n        return i\nreturn len(draft_ids)",
-              "en": "Inspect this local implementation and trace one index through to its output.\n        return i\nreturn len(draft_ids)"
+              "zh": "构造正残差分布并用累积分布二分查找落点：\nmass = p if q_row is None else np.maximum(0.0, p - np.asarray(q_row))\nif mass.sum() == 0:\n    mass = p\ncdf = np.cumsum(mass) / mass.sum()\nreturn min(len(p) - 1, int(np.searchsorted(cdf, u, side=\"right\")))",
+              "en": "Normalize positive residual mass and sample via cumulative search:\nmass = p if q_row is None else np.maximum(0.0, p - np.asarray(q_row))\nif mass.sum() == 0:\n    mass = p\ncdf = np.cumsum(mass) / mass.sum()\nreturn min(len(p) - 1, int(np.searchsorted(cdf, u, side=\"right\")))"
             }
           ]
         }
@@ -7118,15 +7118,15 @@
             }
           ],
           "prompt": {
-            "zh": "完成以下两个微步骤并比对同一输入的结果。radix_insert_and_match：根含 children、clock；边含 tokens/pages/refs/time/children。返回命中词元数并固定路径。\nradix_evict_lru：输入树与所需页数，原地摘除并返回回收页号列表。",
-            "en": "Implement the following two steps and compare results on the same input. radix_insert_and_match — Root has children and clock. Edges carry tokens/pages/refs/time/children. Pin the path and return matched tokens.\nradix_evict_lru — Mutate the tree and return the physical page IDs reclaimed."
+            "zh": "实现支持边中途分裂的前缀树插入匹配与无引用叶节点 LRU 驱逐：\nradix_insert_and_match：根含 children、clock；边含 tokens/pages/refs/time/children。返回命中词元数并固定路径。\nradix_evict_lru：输入树与所需页数，原地摘除并返回回收页号列表。",
+            "en": "Implement edge-splitting radix prefix insertion and unpinned leaf LRU eviction:\nradix_insert_and_match — Root has children and clock. Edges carry tokens/pages/refs/time/children. Pin the path and return matched tokens.\nradix_evict_lru — Mutate the tree and return the physical page IDs reclaimed."
           },
           "starter": "def radix_insert_and_match(tree, token_ids, kv_pages):\n    # 输入 · 根含 children、clock；边含 tokens/pages/refs/time/children。返回命中词元数并固定路径。\n    # Input · Root has children and clock. Edges carry tokens/pages/refs/time/children. Pin the path and return matched tokens.\n    # 边界 · 新请求可以在旧边中间结束，拆分后旧引用沿祖先保持。\n    # Edge · A request may end mid-edge. Preserve old pins on its new ancestors.\n    # 思路 · 先找公共长度，再切分旧边并更新本次请求经过的节点。\n    # Guide · Find common length, split the old edge, and increment only nodes on the new path.\n    return None\n\n\ndef radix_evict_lru(tree, needed_pages):\n    # 输入 · 输入树与所需页数，原地摘除并返回回收页号列表。\n    # Input · Mutate the tree and return the physical page IDs reclaimed.\n    # 边界 · 释放以整条叶边为单位；活跃祖先不能回收。\n    # Edge · Evict whole leaf edges. A pinned ancestor must remain live.\n    # 思路 · 在未引用叶边中按时间戳与页号稳定排序，逐次重算候选。\n    # Guide · Pick the oldest unpinned leaf, break ties by first page, then rescan.\n    return None\n",
           "reference": "def radix_insert_and_match(tree, token_ids, kv_pages):\n    tree['clock'] += 1\n    now = tree['clock']\n    parent, pos, hits = tree, 0, 0\n    while pos < len(token_ids):\n        node = next((n for n in parent['children'] if n['tokens'][0]==token_ids[pos]),None)\n        if node is None:\n            parent['children'].append(dict(tokens=token_ids[pos:],pages=kv_pages[pos:],refs=1,time=now,children=[]))\n            break\n        n = 0\n        while n<len(node['tokens']) and pos+n<len(token_ids) and node['tokens'][n]==token_ids[pos+n]:\n            n += 1\n        if n < len(node['tokens']):\n            tail = dict(node,tokens=node['tokens'][n:],pages=node['pages'][n:])\n            node.update(tokens=node['tokens'][:n],pages=node['pages'][:n],children=[tail])\n        hits += n\n        pos += n\n        node['refs'] += 1\n        node['time'] = now\n        parent = node\n    return hits\n\n\ndef radix_evict_lru(tree, needed_pages):\n    freed = []\n    while len(freed)<needed_pages:\n        leaves, stack = [], [tree]\n        while stack:\n            parent = stack.pop()\n            for n in parent['children']:\n                if n['children']:\n                    stack.append(n)\n                elif n['refs']==0:\n                    leaves.append((n['time'],n['pages'][0],parent,n))\n        if not leaves:\n            break\n        _,_,parent,leaf = min(leaves,key=lambda item:item[:2])\n        freed.extend(leaf['pages'])\n        parent['children'].remove(leaf)\n    return freed\n",
           "hints": [
             {
-              "zh": "几份借书证可以指向同一本书，最后一位归还前书架不能腾空。",
-              "en": "Several borrowers can share one volume that cannot be shelved for reuse until the last return."
+              "zh": "新序列与已有边只匹配前 `n` 个词时，需把原边拆为前半段父边与后半段子边，且每次驱逐后父节点若变成无引用叶边也可继续参与下一轮回收。",
+              "en": "When a query matches only n tokens of an edge, split the edge into prefix and suffix nodes; rescan after each leaf removal in case its parent becomes an unpinned leaf."
             },
             {
               "zh": "新请求可以在旧边中间结束，拆分后旧引用沿祖先保持。",
@@ -7137,8 +7137,8 @@
               "en": "Pick the oldest unpinned leaf, break ties by first page, then rescan."
             },
             {
-              "zh": "核对这一步的局部实现，然后沿同一索引追到输出。\n    parent = node\nreturn hits",
-              "en": "Inspect this local implementation and trace one index through to its output.\n    parent = node\nreturn hits"
+              "zh": "在公共前缀 `n < len(node[\"tokens\"])` 处分裂旧边：\nif n < len(node[\"tokens\"]):\n    tail = dict(node, tokens=node[\"tokens\"][n:], pages=node[\"pages\"][n:])\n    node.update(tokens=node[\"tokens\"][:n], pages=node[\"pages\"][:n], children=[tail])\nnode[\"refs\"] += 1\nnode[\"time\"] = now",
+              "en": "Split an existing edge when common prefix length n falls inside it:\nif n < len(node[\"tokens\"]):\n    tail = dict(node, tokens=node[\"tokens\"][n:], pages=node[\"pages\"][n:])\n    node.update(tokens=node[\"tokens\"][:n], pages=node[\"pages\"][:n], children=[tail])\nnode[\"refs\"] += 1\nnode[\"time\"] = now"
             }
           ]
         }
@@ -7266,15 +7266,15 @@
             }
           ],
           "prompt": {
-            "zh": "完成以下两个微步骤并比对同一输入的结果。prefill_pack_kv_transfer：查询 [D]，分层键值 [layers,L,D]，返回注意力结果 [D] 与连续 [2,layers,L,D]。\npd_disagg_step：P 有 q/k/v，D 仅有请求号；四个 rank 均返回两步解码的最终向量。",
-            "en": "Implement the following two steps and compare results on the same input. prefill_pack_kv_transfer — Query [D], layered keys and values [layers,L,D]. Return output [D] and contiguous [2,layers,L,D].\npd_disagg_step — Prefill owns q/k/v. Decode owns only the request ID. Return the final vector after two decode steps on every rank."
+            "zh": "实现预填充首词注意力与四进程 2P2D 跨实例 KV 异步交付步进：\nprefill_pack_kv_transfer：查询 [D]，分层键值 [layers,L,D]，返回注意力结果 [D] 与连续 [2,layers,L,D]。\npd_disagg_step：P 有 q/k/v，D 仅有请求号；四个 rank 均返回两步解码的最终向量。",
+            "en": "Implement prefill KV packing and 4-rank Gloo 2P2D disaggregated handoff:\nprefill_pack_kv_transfer — Query [D], layered keys and values [layers,L,D]. Return output [D] and contiguous [2,layers,L,D].\npd_disagg_step — Prefill owns q/k/v. Decode owns only the request ID. Return the final vector after two decode steps on every rank."
           },
           "starter": "import torch\nimport torch.distributed as dist\n\ndef prefill_pack_kv_transfer(q, k, v):\n    # 输入 · 查询 [D]，分层键值 [layers,L,D]，返回注意力结果 [D] 与连续 [2,layers,L,D]。\n    # Input · Query [D], layered keys and values [layers,L,D]. Return output [D] and contiguous [2,layers,L,D].\n    # 边界 · 按序列轴分别归一化，每层键值位置一一对应。\n    # Edge · Normalize across positions in each layer and preserve K/V pairing.\n    # 思路 · 分数除以 √D，各层的加权值取均值。\n    # Guide · Scale scores by √D, then average the attended value from each layer.\n    return None\n\n\ndef pd_disagg_step(rank, request_id, q, k, v):\n    # 输入 · P 有 q/k/v，D 仅有请求号；四个 rank 均返回两步解码的最终向量。\n    # Input · Prefill owns q/k/v. Decode owns only the request ID. Return the final vector after two decode steps on every rank.\n    # 边界 · 先传请求与形状头，再传首词和缓存；等待异步工作再复用张量。\n    # Edge · Send ID and shape header before payloads. Wait before reusing a buffer.\n    # 思路 · P 配对 rank+2。D 安装本地块，以前次输出为新键与值，连续计算两步并回传。\n    # Guide · Pair each P with rank+2. Decode appends the previous output as a key and value twice and replies.\n    return None\n",
           "reference": "import torch\nimport torch.distributed as dist\n\ndef prefill_pack_kv_transfer(q, k, v):\n    prob = torch.softmax((k@q)/q.numel()**.5,dim=-1)\n    return (prob[:,:,None]*v).sum(1).mean(0), torch.stack((k,v)).contiguous()\n\n\ndef pd_disagg_step(rank, request_id, q, k, v):\n    peer = (rank+2)%4\n    if rank<2:\n        first, blocks = prefill_pack_kv_transfer(q,k,v)\n        header = torch.tensor([request_id,*k.shape],dtype=torch.long)\n        sends = [dist.isend(header,peer,tag=1),dist.isend(first,peer,tag=2),dist.isend(blocks,peer,tag=3)]\n        result = torch.empty_like(first)\n        dist.irecv(result,peer,tag=4).wait()\n        for handle in sends:\n            handle.wait()\n        return result\n    header = torch.empty(4,dtype=torch.long)\n    dist.irecv(header,peer,tag=1).wait()\n    req,layers,length,width = header.tolist()\n    if req != request_id:\n        raise ValueError('请求编号不一致 / Request ID mismatch')\n    prev = torch.empty(width)\n    blocks = torch.empty(2,layers,length,width)\n    receives = [dist.irecv(prev,peer,tag=2),dist.irecv(blocks,peer,tag=3)]\n    for handle in receives:\n        handle.wait()\n    keys, values = blocks.unbind(0)\n    for _ in range(2):\n        new = prev.expand(layers,1,width)\n        keys, values = torch.cat((keys,new),1),torch.cat((values,new),1)\n        prev,_ = prefill_pack_kv_transfer(prev,keys,values)\n    dist.isend(prev,peer,tag=4).wait()\n    return prev\n",
           "hints": [
             {
-              "zh": "搬家先送箱单再送箱子，旁人家的箱子即使一样大也不能代收。",
-              "en": "Send an inventory before its boxes. Identical box dimensions do not establish ownership."
+              "zh": "Rank 0/1 负责预填充并将请求号、首词向量与连续 KV 张量发往 `rank + 2`；Rank 2/3 接收后追加两步自回归解码并把末态回传。",
+              "en": "Ranks 0 and 1 run prefill and send job ID, first output, and contiguous KV to rank + 2; Ranks 2 and 3 append two decode steps and return the final vector."
             },
             {
               "zh": "按序列轴分别归一化，每层键值位置一一对应。",
@@ -7285,8 +7285,8 @@
               "en": "Pair each P with rank+2. Decode appends the previous output as a key and value twice and replies."
             },
             {
-              "zh": "核对这一步的局部实现，然后沿同一索引追到输出。\nprob = torch.softmax((k@q)/q.numel()**.5,dim=-1)\nreturn (prob[:,:,None]*v).sum(1).mean(0), torch.stack((k,v)).contiguous()",
-              "en": "Inspect this local implementation and trace one index through to its output.\nprob = torch.softmax((k@q)/q.numel()**.5,dim=-1)\nreturn (prob[:,:,None]*v).sum(1).mean(0), torch.stack((k,v)).contiguous()"
+              "zh": "配对伙伴进程并等待全部非阻塞句柄完成：\npeer = rank + 2 if rank < 2 else rank - 2\n# post dist.isend / dist.irecv for meta, first, and kv\nfor req in requests:\n    req.wait()",
+              "en": "Pair prefill rank with decode rank + 2 and wait on all handles:\npeer = rank + 2 if rank < 2 else rank - 2\n# post dist.isend / dist.irecv for meta, first, and kv\nfor req in requests:\n    req.wait()"
             }
           ]
         }
@@ -7433,15 +7433,15 @@
             }
           ],
           "prompt": {
-            "zh": "完成以下两个微步骤并比对同一输入的结果。precompile_state_token_masks：状态为连续整数，转移列表每项是字符到状态的字典，返回 [S,V] 布尔表、整数后继表。\napply_fsm_mask_and_advance：一行分数与当前状态，返回屏蔽后的分数、贪心词号与后继。",
-            "en": "Implement the following two steps and compare results on the same input. precompile_state_token_masks — States are consecutive integers with character-transition dictionaries. Return [S,V] Boolean and successor tables.\napply_fsm_mask_and_advance — Return masked scores, greedy token ID and successor for one row."
+            "zh": "实现语法 DFA 的词表状态转移预编译与解码步 $O(1)$ 掩码推进：\nprecompile_state_token_masks：状态为连续整数，转移列表每项是字符到状态的字典，返回 [S,V] 布尔表、整数后继表。\napply_fsm_mask_and_advance：一行分数与当前状态，返回屏蔽后的分数、贪心词号与后继。",
+            "en": "Implement offline DFA-vocabulary mask compilation and O(1) masked token selection:\nprecompile_state_token_masks — States are consecutive integers with character-transition dictionaries. Return [S,V] Boolean and successor tables.\napply_fsm_mask_and_advance — Return masked scores, greedy token ID and successor for one row."
           },
           "starter": "import numpy as np\n\ndef precompile_state_token_masks(dfa_transitions, vocab_strings):\n    # 输入 · 状态为连续整数，转移列表每项是字符到状态的字典，返回 [S,V] 布尔表、整数后继表。\n    # Input · States are consecutive integers with character-transition dictionaries. Return [S,V] Boolean and successor tables.\n    # 边界 · 空串或中途断路都标记无效，后继为 −1。\n    # Edge · Empty tokens and paths with a missing edge have successor −1.\n    # 思路 · 从每个状态读完整个词的所有字符，再填写表格。\n    # Guide · Walk every character of a token from each starting state before filling its cell.\n    return None\n\n\ndef apply_fsm_mask_and_advance(logits, state, mask_table, next_state_table):\n    # 输入 · 一行分数与当前状态，返回屏蔽后的分数、贪心词号与后继。\n    # Input · Return masked scores, greedy token ID and successor for one row.\n    # 边界 · 无合法词时返回 −1、原状态。\n    # Edge · If no token is legal return −1 and leave the state unchanged.\n    # 思路 · 选择一行预编译位掩码批量填 −inf，然后按选中词查表。\n    # Guide · Read one precompiled mask row, fill invalid scores with −inf, then look up the selected transition.\n    return None\n",
           "reference": "import numpy as np\n\ndef precompile_state_token_masks(dfa_transitions, vocab_strings):\n    nxt = np.full((len(dfa_transitions),len(vocab_strings)),-1,dtype=np.int32)\n    for s in range(len(dfa_transitions)):\n        for i,word in enumerate(vocab_strings):\n            state = s\n            for ch in word:\n                state = dfa_transitions[state].get(ch,-1)\n                if state<0:\n                    break\n            if word:\n                nxt[s,i] = state\n    return nxt>=0, nxt\n\n\ndef apply_fsm_mask_and_advance(logits, state, mask_table, next_state_table):\n    masked = np.where(mask_table[state],logits,-np.inf)\n    if not np.any(mask_table[state]):\n        return masked,-1,state\n    token = int(masked.argmax())\n    return masked,token,int(next_state_table[state,token])\n",
           "hints": [
             {
-              "zh": "进门证要覆盖整段行程，中途有一道关卡过不了就不能盖章。",
-              "en": "An itinerary needs clearance at every checkpoint before the whole journey is approved."
+              "zh": "词表中的多字符词元须在预编译期逐字符走完转移字典；解码期直接复制当前行分数并将掩码为假处设为 `-np.inf`。",
+              "en": "Advance character by character across each vocabulary string during offline table build, then mask a copy of row scores with -np.inf at decode time."
             },
             {
               "zh": "空串或中途断路都标记无效，后继为 −1。",
@@ -7452,8 +7452,8 @@
               "en": "Read one precompiled mask row, fill invalid scores with −inf, then look up the selected transition."
             },
             {
-              "zh": "核对这一步的局部实现，然后沿同一索引追到输出。\n            nxt[s,i] = state\nreturn nxt>=0, nxt",
-              "en": "Inspect this local implementation and trace one index through to its output.\n            nxt[s,i] = state\nreturn nxt>=0, nxt"
+              "zh": "从起始状态 `s` 逐字符验证词元可否完整转移：\nstate = s if word else -1\nfor ch in word:\n    state = dfa_transitions[state].get(ch, -1)\n    if state < 0:\n        break\nnxt[s, tok_id] = state",
+              "en": "Walk all characters of each token from start state s:\nstate = s if word else -1\nfor ch in word:\n    state = dfa_transitions[state].get(ch, -1)\n    if state < 0:\n        break\nnxt[s, tok_id] = state"
             }
           ]
         }
@@ -7580,15 +7580,15 @@
             }
           ],
           "prompt": {
-            "zh": "完成以下两个微步骤并比对同一输入的结果。ffd_pack_batches：返回每行的样本下标、累积长度与重置的位置 ID 三个列表。\nvarlen_packed_causal_attention：Q/K/V 为 [S,D]，界标含首零与末 S。",
-            "en": "Implement the following two steps and compare results on the same input. ffd_pack_batches — Return three lists by packed row: document indices, cumulative lengths and reset position IDs.\nvarlen_packed_causal_attention — Q/K/V have shape [S,D]. Boundaries include zero and S."
+            "zh": "实现首次适配降序样本装箱与基于 `cu_seqlens` 的段隔离因果注意力：\nffd_pack_batches：返回每行的样本下标、累积长度与重置的位置 ID 三个列表。\nvarlen_packed_causal_attention：Q/K/V 为 [S,D]，界标含首零与末 S。",
+            "en": "Implement FFD sequence packing and segment-isolated causal attention over cu_seqlens:\nffd_pack_batches — Return three lists by packed row: document indices, cumulative lengths and reset position IDs.\nvarlen_packed_causal_attention — Q/K/V have shape [S,D]. Boundaries include zero and S."
           },
           "starter": "import numpy as np\n\ndef ffd_pack_batches(lengths, capacity):\n    # 输入 · 返回每行的样本下标、累积长度与重置的位置 ID 三个列表。\n    # Input · Return three lists by packed row: document indices, cumulative lengths and reset position IDs.\n    # 边界 · 容量外长度应拒绝，相等长度按输入先后。\n    # Edge · Reject oversize or empty samples and keep input order for ties.\n    # 思路 · 先按长度降序，放入从左数第一个尚能容纳的箱子。\n    # Guide · Sort by decreasing length, then place in the first row with enough space.\n    return None\n\n\ndef varlen_packed_causal_attention(q, k, v, cu_seqlens):\n    # 输入 · Q/K/V 为 [S,D]，界标含首零与末 S。\n    # Input · Q/K/V have shape [S,D]. Boundaries include zero and S.\n    # 边界 · 序列尾部不能看见同一行内其他文档。\n    # Edge · A row must never attend to a different document in the same bin.\n    # 思路 · 在每个半开区间单独执行缩放点积、下三角屏蔽和稳定 softmax。\n    # Guide · Apply scaled causal dot products and stable softmax inside each half-open segment.\n    return None\n",
           "reference": "import numpy as np\n\ndef ffd_pack_batches(lengths, capacity):\n    rows, used = [], []\n    for i in sorted(range(len(lengths)),key=lambda i:-lengths[i]):\n        n = lengths[i]\n        if not 0<n<=capacity:\n            raise ValueError('样本长度超界 / Invalid sample length')\n        row = next((j for j,s in enumerate(used) if s+n<=capacity),len(rows))\n        if row==len(rows):\n            rows.append([])\n            used.append(0)\n        rows[row].append(i)\n        used[row] += n\n    bounds = [[0]+np.cumsum([lengths[i] for i in row]).tolist() for row in rows]\n    positions = [[t for i in row for t in range(lengths[i])] for row in rows]\n    return rows,bounds,positions\n\n\ndef varlen_packed_causal_attention(q, k, v, cu_seqlens):\n    out = np.empty_like(v)\n    for lo,hi in zip(cu_seqlens,cu_seqlens[1:]):\n        scores = q[lo:hi]@k[lo:hi].T/q.shape[1]**.5\n        scores[np.triu_indices(hi-lo,1)] = -np.inf\n        p = np.exp(scores-scores.max(1,keepdims=True))\n        out[lo:hi] = (p/p.sum(1,keepdims=True))@v[lo:hi]\n    return out\n",
           "hints": [
             {
-              "zh": "多个旅客共享一排座位，各自的票号仍从自己的行程起点计算。",
-              "en": "Several travelers share a bench but their itineraries keep separate origins."
+              "zh": "先按 `(-lengths[i], i)` 稳定降序分配行，再按每段 `[lo, hi)` 半开区间单独求缩放点积与下三角 softmax，杜绝相邻样本互读。",
+              "en": "Sort indices by (-lengths[i], i) for deterministic FFD packing, then compute causal softmax strictly inside each [lo, hi) slice of cu_seqlens."
             },
             {
               "zh": "容量外长度应拒绝，相等长度按输入先后。",
@@ -7599,8 +7599,8 @@
               "en": "Apply scaled causal dot products and stable softmax inside each half-open segment."
             },
             {
-              "zh": "核对这一步的局部实现，然后沿同一索引追到输出。\npositions = [[t for i in row for t in range(lengths[i])] for row in rows]\nreturn rows,bounds,positions",
-              "en": "Inspect this local implementation and trace one index through to its output.\npositions = [[t for i in row for t in range(lengths[i])] for row in rows]\nreturn rows,bounds,positions"
+              "zh": "按 `cu_seqlens` 相邻边界切出独立文档段计算因果注意力：\nfor lo, hi in zip(cu_seqlens[:-1], cu_seqlens[1:]):\n    qs, ks, vs = q[lo:hi], k[lo:hi], v[lo:hi]\n    scores = (qs @ ks.T) / np.sqrt(q.shape[-1])\n    scores = np.where(np.tri(hi - lo, dtype=bool), scores, -np.inf)",
+              "en": "Slice each document span [lo, hi) and apply local causal masking:\nfor lo, hi in zip(cu_seqlens[:-1], cu_seqlens[1:]):\n    qs, ks, vs = q[lo:hi], k[lo:hi], v[lo:hi]\n    scores = (qs @ ks.T) / np.sqrt(q.shape[-1])\n    scores = np.where(np.tri(hi - lo, dtype=bool), scores, -np.inf)"
             }
           ]
         }
@@ -7747,15 +7747,15 @@
             }
           ],
           "prompt": {
-            "zh": "完成以下两个微步骤并比对同一输入的结果。compute_grpo_group_advantages：一维奖励中同题回答相邻，返回同形状优势。\ngrpo_clipped_surrogate_loss：对数概率及布尔掩码 [B,S]，优势 [B]，返回标量损失与均值 KL。",
-            "en": "Implement the following two steps and compare results on the same input. compute_grpo_group_advantages — Rewards for each prompt are adjacent. Return same-shape advantages.\ngrpo_clipped_surrogate_loss — Log probabilities and a Boolean mask are [B,S], advantages [B]. Return scalar loss and mean KL."
+            "zh": "实现同题组内奖励标准化与带回答掩码的 GRPO 裁剪策略损失函数：\ncompute_grpo_group_advantages：一维奖励中同题回答相邻，返回同形状优势。\ngrpo_clipped_surrogate_loss：对数概率及布尔掩码 [B,S]，优势 [B]，返回标量损失与均值 KL。",
+            "en": "Implement within-group reward normalization and response-masked GRPO clipped loss:\ncompute_grpo_group_advantages — Rewards for each prompt are adjacent. Return same-shape advantages.\ngrpo_clipped_surrogate_loss — Log probabilities and a Boolean mask are [B,S], advantages [B]. Return scalar loss and mean KL."
           },
           "starter": "import numpy as np\n\ndef compute_grpo_group_advantages(rewards, group_size):\n    # 输入 · 一维奖励中同题回答相邻，返回同形状优势。\n    # Input · Rewards for each prompt are adjacent. Return same-shape advantages.\n    # 边界 · 整组同分时所有优势为零。\n    # Edge · Equal rewards in a group produce zero advantage.\n    # 思路 · 减组内均值再除以总体标准差。\n    # Guide · Center within each group and divide by its population standard deviation.\n    return None\n\n\ndef grpo_clipped_surrogate_loss(logp_new, logp_old, logp_ref, advantages, response_mask, clip_eps, beta_kl):\n    # 输入 · 对数概率及布尔掩码 [B,S]，优势 [B]，返回标量损失与均值 KL。\n    # Input · Log probabilities and a Boolean mask are [B,S], advantages [B]. Return scalar loss and mean KL.\n    # 边界 · 先选回答位置，空掩码返回两个零。\n    # Edge · Select response positions first. An empty mask returns two zeros.\n    # 思路 · r=exp(new−old)，取裁剪前后优势乘积的较小值；KL 用 expm1(ref−new)−(ref−new)。\n    # Guide · Take the minimum of unclipped and clipped advantage products. Evaluate KL with expm1 on the reference-minus-policy log ratio.\n    return None\n",
           "reference": "import numpy as np\n\ndef compute_grpo_group_advantages(rewards, group_size):\n    r = np.asarray(rewards).reshape(-1,group_size)\n    s = r.std(1,keepdims=True)\n    return ((r-r.mean(1,keepdims=True))/np.where(s>1e-12,s,1)).ravel()\n\n\ndef grpo_clipped_surrogate_loss(logp_new, logp_old, logp_ref, advantages, response_mask, clip_eps, beta_kl):\n    m = np.asarray(response_mask,dtype=bool)\n    if not m.any():\n        return 0.,0.\n    a = np.broadcast_to(np.asarray(advantages)[:,None],m.shape)[m]\n    ratio = np.exp(logp_new[m]-logp_old[m])\n    d = logp_ref[m]-logp_new[m]\n    kl = (np.expm1(d)-d).mean()\n    obj = np.minimum(ratio*a,np.clip(ratio,1-clip_eps,1+clip_eps)*a)\n    return float(-obj.mean()+beta_kl*kl),float(kl)\n",
           "hints": [
             {
-              "zh": "同一套题互评才有共同基准，全部同分时没有人高于平均。",
-              "en": "Answers to the same question share a baseline. A tie puts nobody above the mean."
+              "zh": "先用布尔掩码筛出有效回答槽位再取 `exp`，既避免提示与补齐位稀释均值，也防止被屏蔽位置的极端对数概率溢出。",
+              "en": "Slice valid slots with response_mask before calling exp so prompt/padding tokens neither dilute the mean nor trigger floating-point overflow."
             },
             {
               "zh": "整组同分时所有优势为零。",
@@ -7766,8 +7766,8 @@
               "en": "Take the minimum of unclipped and clipped advantage products. Evaluate KL with expm1 on the reference-minus-policy log ratio."
             },
             {
-              "zh": "核对这一步的局部实现，然后沿同一索引追到输出。\ns = r.std(1,keepdims=True)\nreturn ((r-r.mean(1,keepdims=True))/np.where(s>1e-12,s,1)).ravel()",
-              "en": "Inspect this local implementation and trace one index through to its output.\ns = r.std(1,keepdims=True)\nreturn ((r-r.mean(1,keepdims=True))/np.where(s>1e-12,s,1)).ravel()"
+              "zh": "在有效回答位上同步计算裁剪目标与非负指数 KL：\nadv = np.broadcast_to(advantages[:, None], logp_new.shape)[response_mask]\nratio = np.exp(logp_new[response_mask] - logp_old[response_mask])\nsurr = np.minimum(ratio * adv, np.clip(ratio, 1 - clip_eps, 1 + clip_eps) * adv)\nd = logp_ref[response_mask] - logp_new[response_mask]\nkl = float(np.mean(np.expm1(d) - d))",
+              "en": "Evaluate clipped surrogate and nonnegative KL strictly on masked tokens:\nadv = np.broadcast_to(advantages[:, None], logp_new.shape)[response_mask]\nratio = np.exp(logp_new[response_mask] - logp_old[response_mask])\nsurr = np.minimum(ratio * adv, np.clip(ratio, 1 - clip_eps, 1 + clip_eps) * adv)\nd = logp_ref[response_mask] - logp_new[response_mask]\nkl = float(np.mean(np.expm1(d) - d))"
             }
           ]
         }
@@ -7894,15 +7894,15 @@
             }
           ],
           "prompt": {
-            "zh": "完成以下两个微步骤并比对同一输入的结果。quantify_rollout_straggler_bubble：每个请求的生成步数，静态轮转发给 worker。返回班次长度与空闲比例。\ndynamic_queue_rollout_scheduler：prompts 为生成长度列表。返回 (总时间, 分片轨迹)，条目 [worker,请求,开始,结束]。",
-            "en": "Implement the following two steps and compare results on the same input. quantify_rollout_straggler_bubble — Distribute requests round robin. Return makespan and idle fraction.\ndynamic_queue_rollout_scheduler — Prompts are generation lengths. Return makespan and [worker,request,start,end] slices."
+            "zh": "实现静态同步采样气泡核算与定额分块抢占动态队列调度器：\nquantify_rollout_straggler_bubble：每个请求的生成步数，静态轮转发给 worker。返回班次长度与空闲比例。\ndynamic_queue_rollout_scheduler：prompts 为生成长度列表。返回 (总时间, 分片轨迹)，条目 [worker,请求,开始,结束]。",
+            "en": "Implement static rollout barrier accounting and chunk-preempted dynamic queue scheduling:\nquantify_rollout_straggler_bubble — Distribute requests round robin. Return makespan and idle fraction.\ndynamic_queue_rollout_scheduler — Prompts are generation lengths. Return makespan and [worker,request,start,end] slices."
           },
           "starter": "from collections import deque\n\ndef quantify_rollout_straggler_bubble(lengths, num_workers):\n    # 输入 · 每个请求的生成步数，静态轮转发给 worker。返回班次长度与空闲比例。\n    # Input · Distribute requests round robin. Return makespan and idle fraction.\n    # 边界 · 没有请求时两个数为零。\n    # Edge · An empty workload has zero makespan and idle fraction.\n    # 思路 · 每组取耗时总和，最长 worker 决定结束时间。\n    # Guide · Sum each worker’s assigned lengths. The slowest worker determines the barrier.\n    return None\n\n\ndef dynamic_queue_rollout_scheduler(prompts, num_workers, chunk_budget):\n    # 输入 · prompts 为生成长度列表。返回 (总时间, 分片轨迹)，条目 [worker,请求,开始,结束]。\n    # Input · Prompts are generation lengths. Return makespan and [worker,request,start,end] slices.\n    # 边界 · 同一回答不能同时在两张卡上生成，最后片段可较短。\n    # Edge · A single response cannot run on two workers simultaneously. Its last slice may be short.\n    # 思路 · 完成事件先归还未完成序列，再把队首任务交给空闲工人。\n    # Guide · Requeue unfinished requests only at completion events, then dispatch to idle workers.\n    return None\n",
           "reference": "from collections import deque\n\ndef quantify_rollout_straggler_bubble(lengths, num_workers):\n    loads = [sum(lengths[i::num_workers]) for i in range(num_workers)]\n    span = max(loads,default=0)\n    return span, 1-sum(loads)/(num_workers*span) if span else 0\n\n\ndef dynamic_queue_rollout_scheduler(prompts, num_workers, chunk_budget):\n    remaining = list(prompts)\n    ready = deque(i for i,n in enumerate(remaining) if n>0)\n    active, trace, now = {}, [], 0\n    while ready or active:\n        for worker in sorted(list(active)):\n            job,end = active[worker]\n            if end==now:\n                del active[worker]\n                if remaining[job]:\n                    ready.append(job)\n        for worker in range(num_workers):\n            if worker in active or not ready:\n                continue\n            job = ready.popleft()\n            n = min(chunk_budget,remaining[job])\n            remaining[job] -= n\n            active[worker] = (job,now+n)\n            trace.append([worker,job,now,now+n])\n        if active:\n            now = min(end for _,end in active.values())\n    return now,trace\n",
           "hints": [
             {
-              "zh": "结伴出发要等最慢的人，先到者等待的时间也占用工位。",
-              "en": "A group departure waits for its slowest traveler and early finishers still occupy capacity."
+              "zh": "推进事件时钟到最早结束的工作进程时刻，先让做满配额但仍有剩余长度的请求排回队尾，再依次给空闲工作进程派发队首分片。",
+              "en": "Advance time to the earliest worker completion, requeue any unfinished job at the tail first, then assign queued chunks to idle workers."
             },
             {
               "zh": "先找最迟结束的工人。若请求表为空，则观测区间长度也为零。",
@@ -7913,8 +7913,8 @@
               "en": "Requeue unfinished requests only at completion events, then dispatch to idle workers."
             },
             {
-              "zh": "核对这一步的局部实现，然后沿同一索引追到输出。\nspan = max(loads,default=0)\nreturn span, 1-sum(loads)/(num_workers*span) if span else 0",
-              "en": "Inspect this local implementation and trace one index through to its output.\nspan = max(loads,default=0)\nreturn span, 1-sum(loads)/(num_workers*span) if span else 0"
+              "zh": "在最早完成时刻回收工作进程并优先归还未完请求：\nt = min(end for end, job in active if job is not None)\nfor w in range(num_workers):\n    if active[w][1] is not None and active[w][0] == t:\n        job = active[w][1]; active[w] = (t, None)\n        if rem[job] > 0: queue.append(job)",
+              "en": "Advance to earliest completion t and requeue unfinished jobs before dispatch:\nt = min(end for end, job in active if job is not None)\nfor w in range(num_workers):\n    if active[w][1] is not None and active[w][0] == t:\n        job = active[w][1]; active[w] = (t, None)\n        if rem[job] > 0: queue.append(job)"
             }
           ]
         }
@@ -8044,15 +8044,15 @@
             }
           ],
           "prompt": {
-            "zh": "完成以下两个微步骤并比对同一输入的结果。build_2d_mesh_coords：行优先二维坐标，返回当前 TP 行和 DP 列的成员列表。\nhybrid_tp_dp_mlp_step：本地 x [B,D]、目标列 [B,O/2]、共享首层 [D,H] 和本列权重 [H,O/2]。返回两块权重展平拼接。",
-            "en": "Implement the following two steps and compare results on the same input. build_2d_mesh_coords — Return the TP row and DP column for a row-major process mesh.\nhybrid_tp_dp_mlp_step — Local x [B,D], target [B,O/2], shared [D,H] and column weights [H,O/2]. Return both flattened weights."
+            "zh": "计算二维正交并行网格坐标，并在四进程 Gloo 中完成 2×2 TP×DP 两层线性训练：\nbuild_2d_mesh_coords：行优先二维坐标，返回当前 TP 行和 DP 列的成员列表。\nhybrid_tp_dp_mlp_step：本地 x [B,D]、目标列 [B,O/2]、共享首层 [D,H] 和本列权重 [H,O/2]。返回两块权重展平拼接。",
+            "en": "Compute 2D mesh coordinates and execute 5-step 2x2 TP-by-DP MLP training in Gloo:\nbuild_2d_mesh_coords — Return the TP row and DP column for a row-major process mesh.\nhybrid_tp_dp_mlp_step — Local x [B,D], target [B,O/2], shared [D,H] and column weights [H,O/2]. Return both flattened weights."
           },
           "starter": "import torch\nimport torch.distributed as dist\n\ndef build_2d_mesh_coords(rank, dp_size, tp_size):\n    # 输入 · 行优先二维坐标，返回当前 TP 行和 DP 列的成员列表。\n    # Input · Return the TP row and DP column for a row-major process mesh.\n    # 边界 · TP 宽度和 DP 高度不必相等。\n    # Edge · The row width and column height can differ.\n    # 思路 · rank//tp 定位行，rank%tp 定位列。\n    # Guide · Use quotient for row and remainder for column.\n    return None\n\n\ndef hybrid_tp_dp_mlp_step(rank, x, y, w0, shard, lr, steps):\n    # 输入 · 本地 x [B,D]、目标列 [B,O/2]、共享首层 [D,H] 和本列权重 [H,O/2]。返回两块权重展平拼接。\n    # Input · Local x [B,D], target [B,O/2], shared [D,H] and column weights [H,O/2]. Return both flattened weights.\n    # 边界 · 所有进程以一致顺序建四组，反向输入梯度还需要在行内求和。\n    # Edge · Create all four groups in the same order everywhere. Sum hidden gradients within a row.\n    # 思路 · 两层线性前向，平方误差按本地样本平均；复制组间平均梯度后更新。\n    # Guide · Use two linear maps and mean squared-error gradients per local batch. Average replica gradients before updating.\n    return None\n",
           "reference": "import torch\nimport torch.distributed as dist\n\ndef build_2d_mesh_coords(rank, dp_size, tp_size):\n    row,col = divmod(rank,tp_size)\n    return list(range(row*tp_size,(row+1)*tp_size)),list(range(col,dp_size*tp_size,tp_size))\n\n\ndef hybrid_tp_dp_mlp_step(rank, x, y, w0, shard, lr, steps):\n    tp_group = dp_group = None\n    for members in ([0,1],[2,3],[0,2],[1,3]):\n        group = dist.new_group(members)\n        if rank in members:\n            if members[1]-members[0]==1:\n                tp_group = group\n            else:\n                dp_group = group\n    for _ in range(steps):\n        hidden = x @ w0\n        pred = hidden @ shard\n        err = (pred-y)/x.shape[0]\n        grad_shard = hidden.T @ err\n        grad_hidden = err @ shard.T\n        dist.all_reduce(grad_hidden,group=tp_group)\n        grad_first = x.T @ grad_hidden\n        for grad in (grad_shard,grad_first):\n            dist.all_reduce(grad,group=dp_group)\n            grad.div_(2)\n        w0 = w0-lr*grad_first\n        shard = shard-lr*grad_shard\n    return torch.cat((w0.flatten(),shard.flatten()))\n",
           "hints": [
             {
-              "zh": "座位同行共享一份题，同列拿相同页码，两个方向的交换不能互换。",
-              "en": "Neighbors in a row share an example, while neighbors in a column own matching pages of weights."
+              "zh": "第一层 `w0` 在 TP 轴全复制、梯度在全体 4 个 rank 上求均值；第二层 `w1` 按输出列切半，反向传回 `h` 的梯度须在 TP 行内求和，而 `dw1` 在 DP 列内求均值。",
+              "en": "Keep w0 replicated across TP (averaging dw0 across all 4 ranks), while column-sharding w1 so dh sums across the TP row and dw1 averages across the DP column."
             },
             {
               "zh": "TP 宽度和 DP 高度不必相等。",
@@ -8063,8 +8063,8 @@
               "en": "Use two linear maps and mean squared-error gradients per local batch. Average replica gradients before updating."
             },
             {
-              "zh": "核对这一步的局部实现，然后沿同一索引追到输出。\nrow,col = divmod(rank,tp_size)\nreturn list(range(row*tp_size,(row+1)*tp_size)),list(range(col,dp_size*tp_size,tp_size))",
-              "en": "Inspect this local implementation and trace one index through to its output.\nrow,col = divmod(rank,tp_size)\nreturn list(range(row*tp_size,(row+1)*tp_size)),list(range(col,dp_size*tp_size,tp_size))"
+              "zh": "按全局固定顺序创建全部行组与列组，再区分 TP 求和与 DP 平均：\ndh = local_err @ w1_col.T\ndist.all_reduce(dh, group=tp_group)  # sum across output-column shards\ndw1 = h.T @ local_err\ndist.all_reduce(dw1, group=dp_group); dw1 /= dp_size",
+              "en": "Sum partial hidden gradients across TP and average shard weight gradients across DP:\ndh = local_err @ w1_col.T\ndist.all_reduce(dh, group=tp_group)  # sum across output-column shards\ndw1 = h.T @ local_err\ndist.all_reduce(dw1, group=dp_group); dw1 /= dp_size"
             }
           ]
         }
@@ -8191,15 +8191,15 @@
             }
           ],
           "prompt": {
-            "zh": "完成以下两个微步骤并比对同一输入的结果。bpe_merge_step：整数词元序列、两个待合并符号、新符号编号。\nslice_mmap_token_stream：小端 int32 文件，偏移按词元计并含终点，返回 [B,S] 输入与下一词标签。",
-            "en": "Implement the following two steps and compare results on the same input. bpe_merge_step — Integer token sequence, a pair to merge and its new ID.\nslice_mmap_token_stream — Little-endian int32 file with token-based document boundaries including EOF. Return [B,S] inputs and shifted labels."
+            "zh": "实现左优先无重叠 BPE 词元合并与基于 `np.memmap` 的确定性训练步切片：\nbpe_merge_step：整数词元序列、两个待合并符号、新符号编号。\nslice_mmap_token_stream：小端 int32 文件，偏移按词元计并含终点，返回 [B,S] 输入与下一词标签。",
+            "en": "Implement left-greedy BPE pair merging and deterministic np.memmap training-step window slicing:\nbpe_merge_step — Integer token sequence, a pair to merge and its new ID.\nslice_mmap_token_stream — Little-endian int32 file with token-based document boundaries including EOF. Return [B,S] inputs and shifted labels."
           },
           "starter": "import numpy as np\n\ndef bpe_merge_step(token_ids, pair, new_id):\n    # 输入 · 整数词元序列、两个待合并符号、新符号编号。\n    # Input · Integer token sequence, a pair to merge and its new ID.\n    # 边界 · AAA 中左侧 AA 合并一次，不能再次使用中间 A。\n    # Edge · In AAA, merge the left AA once. Never reuse the middle symbol.\n    # 思路 · 命中时消费两项，未命中只消费一项。\n    # Guide · Advance by two after a match and by one otherwise.\n    return None\n\n\ndef slice_mmap_token_stream(bin_path, doc_offsets, global_step, micro_batch, seq_len, dp_rank, dp_world):\n    # 输入 · 小端 int32 文件，偏移按词元计并含终点，返回 [B,S] 输入与下一词标签。\n    # Input · Little-endian int32 file with token-based document boundaries including EOF. Return [B,S] inputs and shifted labels.\n    # 边界 · 窗口及末标签不得跨文档，跨 epoch 重复同一确定顺序。\n    # Edge · Keep the target inside its document. Wrap epochs in the same deterministic order.\n    # 思路 · 按文档累加 floor((长度−1)/S) 个窗口，以 (step×world+rank)×B 定位。\n    # Guide · Prefix-sum the valid windows per document and locate the batch by global step and replica.\n    return None\n",
           "reference": "import numpy as np\n\ndef bpe_merge_step(token_ids, pair, new_id):\n    out, i = [], 0\n    while i<len(token_ids):\n        if i+1<len(token_ids) and (token_ids[i],token_ids[i+1])==tuple(pair):\n            out.append(new_id)\n            i += 2\n        else:\n            out.append(token_ids[i])\n            i += 1\n    return out\n\n\ndef slice_mmap_token_stream(bin_path, doc_offsets, global_step, micro_batch, seq_len, dp_rank, dp_world):\n    tokens = np.memmap(bin_path,mode='r',dtype='<i4')\n    counts = np.maximum(0,(np.diff(doc_offsets)-1)//seq_len)\n    ends = np.cumsum(counts)\n    if not len(ends) or ends[-1]==0:\n        raise ValueError('没有足够长的文档 / No complete window')\n    xs,ys = [],[]\n    for b in range(micro_batch):\n        index = ((global_step*dp_world+dp_rank)*micro_batch+b)%ends[-1]\n        doc = int(np.searchsorted(ends,index,side='right'))\n        start = doc_offsets[doc]+(index-(ends[doc-1] if doc else 0))*seq_len\n        xs.append(tokens[start:start+seq_len])\n        ys.append(tokens[start+1:start+seq_len+1])\n    return np.stack(xs),np.stack(ys)\n",
           "hints": [
             {
-              "zh": "书签只标出起始页，阅读一小段无须先把整座图书馆搬进房间。",
-              "en": "A bookmark locates one passage without moving the entire library into the room."
+              "zh": "每篇文档长 $L$ 时可切出 $\\lfloor(L - 1) / S\\rfloor$ 个含右移标签的完整窗口；利用前缀和二分定位文档号即可只按需读取目标切片页。",
+              "en": "A document of length L yields floor((L - 1) / S) labeled windows; binary-searching cumulative window counts with np.memmap touches only the target pages."
             },
             {
               "zh": "AAA 中左侧 AA 合并一次，不能再次使用中间 A。",
@@ -8210,8 +8210,8 @@
               "en": "Prefix-sum the valid windows per document and locate the batch by global step and replica."
             },
             {
-              "zh": "核对这一步的局部实现，然后沿同一索引追到输出。\n        i += 1\nreturn out",
-              "en": "Inspect this local implementation and trace one index through to its output.\n        i += 1\nreturn out"
+              "zh": "用前缀和将全局窗口序号反解为文档内词元偏移：\nindex = ((global_step * dp_world + dp_rank) * micro_batch + b) % ends[-1]\ndoc = int(np.searchsorted(ends, index, side=\"right\"))\nlocal_win = index - (ends[doc - 1] if doc else 0)\nstart = doc_offsets[doc] + local_win * seq_len",
+              "en": "Map global window index to document and token offset via prefix sums:\nindex = ((global_step * dp_world + dp_rank) * micro_batch + b) % ends[-1]\ndoc = int(np.searchsorted(ends, index, side=\"right\"))\nlocal_win = index - (ends[doc - 1] if doc else 0)\nstart = doc_offsets[doc] + local_win * seq_len"
             }
           ]
         }
@@ -8338,15 +8338,15 @@
             }
           ],
           "prompt": {
-            "zh": "完成以下两个微步骤并比对同一输入的结果。simulate_dataloader_timeline：准备与计算时间各 N 项。返回每项准备完成、计算开始、等待和消费前队列水位。\nminimum_stall_free_workers：输入均值毫秒与 CPU 核数，返回需求工人数、可用数、可消除长期饥饿的布尔值。",
-            "en": "Implement the following two steps and compare results on the same input. simulate_dataloader_timeline — N preparation and compute durations. Return ready times, compute starts, stalls and pre-consumption queue depths.\nminimum_stall_free_workers — Return requested workers, available workers and whether steady-state starvation can be eliminated."
+            "zh": "推演有界预取队列的生产消费时间线，并核算消除数据饥饿所需的最小工作进程数：\nsimulate_dataloader_timeline：准备与计算时间各 N 项。返回每项准备完成、计算开始、等待和消费前队列水位。\nminimum_stall_free_workers：输入均值毫秒与 CPU 核数，返回需求工人数、可用数、可消除长期饥饿的布尔值。",
+            "en": "Simulate bounded prefetch producer-consumer timelines and compute stall-free worker counts:\nsimulate_dataloader_timeline — N preparation and compute durations. Return ready times, compute starts, stalls and pre-consumption queue depths.\nminimum_stall_free_workers — Return requested workers, available workers and whether steady-state starvation can be eliminated."
           },
           "starter": "import math\n\ndef simulate_dataloader_timeline(io_ms_list, compute_ms_list, prefetch_depth):\n    # 输入 · 准备与计算时间各 N 项。返回每项准备完成、计算开始、等待和消费前队列水位。\n    # Input · N preparation and compute durations. Return ready times, compute starts, stalls and pre-consumption queue depths.\n    # 边界 · 有限容量含生产者保留的槽；起始队列为空。\n    # Edge · The bounded queue includes a producer reservation and starts empty.\n    # 思路 · 生产须等前次写入和空槽，消费须等本批就绪及上批计算完成。\n    # Guide · Production waits for its predecessor and a slot. Consumption waits for readiness and previous compute.\n    return None\n\n\ndef minimum_stall_free_workers(avg_prep_ms, gpu_step_ms, host_cores):\n    # 输入 · 输入均值毫秒与 CPU 核数，返回需求工人数、可用数、可消除长期饥饿的布尔值。\n    # Input · Return requested workers, available workers and whether steady-state starvation can be eliminated.\n    # 边界 · 均值吞吐达标也可能有瞬时抖动。\n    # Edge · A sustainable mean rate can still exhibit transient stalls.\n    # 思路 · 需求为 ceil(准备/计算)，可启动数受主机核数限制。\n    # Guide · Round the preparation-to-compute ratio up, then cap the actual count at the host core limit.\n    return None\n",
           "reference": "import math\n\ndef simulate_dataloader_timeline(io_ms_list, compute_ms_list, prefetch_depth):\n    ready, starts, stalls = [],[],[]\n    for i,(prep,compute) in enumerate(zip(io_ms_list,compute_ms_list)):\n        free = starts[i-prefetch_depth] if i>=prefetch_depth else 0\n        ready.append(max(ready[-1] if ready else 0,free)+prep)\n        gpu = starts[-1]+compute_ms_list[i-1] if starts else 0\n        starts.append(max(gpu,ready[-1]))\n        stalls.append(starts[-1]-gpu)\n    levels = [min(prefetch_depth,sum(done<=time for done in ready[i:])) for i,time in enumerate(starts)]\n    return ready,starts,stalls,levels\n\n\ndef minimum_stall_free_workers(avg_prep_ms, gpu_step_ms, host_cores):\n    needed = max(1,math.ceil(avg_prep_ms/gpu_step_ms))\n    return needed,min(needed,host_cores),needed<=host_cores\n",
           "hints": [
             {
-              "zh": "餐厅备菜台只有固定盘位，空桌不能凭空变出下一道菜。",
-              "en": "A kitchen has limited holding slots and an empty table cannot make a dish arrive earlier."
+              "zh": "第 `i` 批数据准备既要等第 `i - 1` 批准备完毕，也要等第 `i - prefetch_depth` 批已被计算端取走腾出缓冲槽位。",
+              "en": "Staging batch i must wait for both batch i - 1 staging completion and slot release at starts[i - prefetch_depth]."
             },
             {
               "zh": "有限容量含生产者保留的槽；起始队列为空。",
@@ -8357,8 +8357,8 @@
               "en": "Round the preparation-to-compute ratio up, then cap the actual count at the host core limit."
             },
             {
-              "zh": "核对这一步的局部实现，然后沿同一索引追到输出。\nlevels = [min(prefetch_depth,sum(done<=time for done in ready[i:])) for i,time in enumerate(starts)]\nreturn ready,starts,stalls,levels",
-              "en": "Inspect this local implementation and trace one index through to its output.\nlevels = [min(prefetch_depth,sum(done<=time for done in ready[i:])) for i,time in enumerate(starts)]\nreturn ready,starts,stalls,levels"
+              "zh": "递推每批就绪时刻、开算时刻与设备等料停顿：\nfree_slot = starts[i - prefetch_depth] if i >= prefetch_depth else 0\nready_i = max(prev_ready, free_slot) + prep\nstart_i = max(prev_gpu_end, ready_i)\nstall_i = start_i - prev_gpu_end",
+              "en": "Update batch readiness, compute start, and device stall per step:\nfree_slot = starts[i - prefetch_depth] if i >= prefetch_depth else 0\nready_i = max(prev_ready, free_slot) + prep\nstart_i = max(prev_gpu_end, ready_i)\nstall_i = start_i - prev_gpu_end"
             }
           ]
         }
@@ -8377,7 +8377,7 @@
       ],
       "objectives": [
         {
-          "zh": "统计邻跳包含闭环，跨核心边优先关注。",
+          "zh": "统计邻跳须包含首尾回边，定位穿过核心交换层的边。",
           "en": "Include the closing edge and identify the hops traversing the spine."
         },
         {
@@ -8487,18 +8487,18 @@
             }
           ],
           "prompt": {
-            "zh": "完成以下两个微步骤并比对同一输入的结果。count_spine_crossings_ring：物理位置列表 [node,rack]，返回机内、同架跨机、跨架跳数。\nhierarchical_ring_time_us：带宽为十进制 GB/s，时长按微秒；返回平面与分层环二元组。",
-            "en": "Implement the following two steps and compare results on the same input. count_spine_crossings_ring — Locations are [node,rack] pairs. Count local, rack-local and spine hops.\nhierarchical_ring_time_us — Bandwidth in decimal GB/s, time in microseconds. Return flat and hierarchical times."
+            "zh": "统计环形集合通信在节点、机架与核心交换层的跳数，并对比平面环与两级分层环耗时：\ncount_spine_crossings_ring：物理位置列表 [node,rack]，返回机内、同架跨机、跨架跳数。\nhierarchical_ring_time_us：带宽为十进制 GB/s，时长按微秒；返回平面与分层环二元组。",
+            "en": "Count node, rack, and spine ring hops and compute flat versus two-level hierarchical ring latency:\ncount_spine_crossings_ring — Locations are [node,rack] pairs. Count local, rack-local and spine hops.\nhierarchical_ring_time_us — Bandwidth in decimal GB/s, time in microseconds. Return flat and hierarchical times."
           },
           "starter": "def count_spine_crossings_ring(rank_to_node_rack, world_size):\n    # 输入 · 物理位置列表 [node,rack]，返回机内、同架跨机、跨架跳数。\n    # Input · Locations are [node,rack] pairs. Count local, rack-local and spine hops.\n    # 边界 · 别漏最后一个 rank 发回第零个 rank 的闭环。\n    # Edge · Include the closing edge from the last rank to rank zero.\n    # 思路 · 先比较节点，再比较机架，每条边只入一个桶。\n    # Guide · Compare nodes before racks and add each edge to exactly one bucket.\n    return None\n\n\ndef hierarchical_ring_time_us(msg_bytes, nodes, gpus_per_node, intra_bw, inter_bw, alpha_us):\n    # 输入 · 带宽为十进制 GB/s，时长按微秒；返回平面与分层环二元组。\n    # Input · Bandwidth in decimal GB/s, time in microseconds. Return flat and hierarchical times.\n    # 边界 · 一台主机时使用机内带宽，无跨机段。\n    # Edge · A single node uses local bandwidth and has no inter-node term.\n    # 思路 · 双向阶段数 2(p−1)，搬运 2(1−1/p)M；分层的跨机消息仅 M/g。\n    # Guide · Use 2(p−1) startups and 2(1−1/p)M bytes. Each rail exchanges M/g between nodes.\n    return None\n",
           "reference": "def count_spine_crossings_ring(rank_to_node_rack, world_size):\n    counts = [0,0,0]\n    for i in range(world_size):\n        a,b = rank_to_node_rack[i],rank_to_node_rack[(i+1)%world_size]\n        counts[0 if a[0]==b[0] else 1 if a[1]==b[1] else 2] += 1\n    return counts\n\n\ndef hierarchical_ring_time_us(msg_bytes, nodes, gpus_per_node, intra_bw, inter_bw, alpha_us):\n    def ring(m,p,bw):\n        return 2*(p-1)*alpha_us+2*(1-1/p)*m/(bw*1000)\n    g = gpus_per_node\n    return ring(msg_bytes,nodes*g,inter_bw if nodes>1 else intra_bw),ring(msg_bytes,g,intra_bw)+ring(msg_bytes/g,nodes,inter_bw)\n",
           "hints": [
             {
-              "zh": "两条逻辑路线可能同时挤在同一座桥上，图上数线条看不出带宽。",
-              "en": "Two logical routes can share one physical bridge even when drawn as separate edges."
+              "zh": "平面环在跨机时受限于最慢的机间带宽；两级分层环先在 `g` 张卡的机内高速环收敛，再以 `M / g` 的缩减体积跨 `nodes` 台机器归约。",
+              "en": "A multi-node flat ring runs at inter-node bandwidth across all N*g ranks, whereas a two-level ring reduces inside g local GPUs before sending M/g across N nodes."
             },
             {
-              "zh": "别漏最后一个 rank 发回第零个 rank 的闭环。",
+              "zh": "别漏最后一个 rank 发回第零个 rank 的首尾回边。",
               "en": "Include the closing edge from the last rank to rank zero."
             },
             {
@@ -8506,8 +8506,8 @@
               "en": "Use 2(p−1) startups and 2(1−1/p)M bytes. Each rail exchanges M/g between nodes."
             },
             {
-              "zh": "核对这一步的局部实现，然后沿同一索引追到输出。\n    counts[0 if a[0]==b[0] else 1 if a[1]==b[1] else 2] += 1\nreturn counts",
-              "en": "Inspect this local implementation and trace one index through to its output.\n    counts[0 if a[0]==b[0] else 1 if a[1]==b[1] else 2] += 1\nreturn counts"
+              "zh": "封装单层双向环公式并组合机内与机间两段耗时：\ndef ring_us(bytes_m, p, bw_gbps):\n    return 2 * (p - 1) * alpha_us + 2 * (1 - 1 / p) * bytes_m / (bw_gbps * 1000.0)\nhier = ring_us(msg_bytes, gpus_per_node, intra_bw) + ring_us(msg_bytes / gpus_per_node, nodes, inter_bw)",
+              "en": "Combine intra-node and reduced-volume inter-node ring terms:\ndef ring_us(bytes_m, p, bw_gbps):\n    return 2 * (p - 1) * alpha_us + 2 * (1 - 1 / p) * bytes_m / (bw_gbps * 1000.0)\nhier = ring_us(msg_bytes, gpus_per_node, intra_bw) + ring_us(msg_bytes / gpus_per_node, nodes, inter_bw)"
             }
           ]
         }
@@ -8654,15 +8654,15 @@
             }
           ],
           "prompt": {
-            "zh": "完成以下两个微步骤并比对同一输入的结果。prune_invalid_kernel_configs：候选 [M,N,K,warps,stages]，返回满足两个容量约束的原候选。\nautotune_tiled_kernel：runner_fn 对一组参数执行 CPU 核并返回耗时，返回最优配置与各候选中位数。",
-            "en": "Implement the following two steps and compare results on the same input. prune_invalid_kernel_configs — Return admissible [M,N,K,warps,stages] candidates in input order.\nautotune_tiled_kernel — Runner executes one CPU kernel and returns elapsed time. Return best configuration and per-candidate medians."
+            "zh": "按共享内存与寄存器硬预算剪枝候选分块配置，并通过预热后中位计时选出最优内核：\nprune_invalid_kernel_configs：候选 [M,N,K,warps,stages]，返回满足两个容量约束的原候选。\nautotune_tiled_kernel：runner_fn 对一组参数执行 CPU 核并返回耗时，返回最优配置与各候选中位数。",
+            "en": "Prune candidate tile configs against SRAM and register limits, then autotune by post-warmup median latency:\nprune_invalid_kernel_configs — Return admissible [M,N,K,warps,stages] candidates in input order.\nautotune_tiled_kernel — Runner executes one CPU kernel and returns elapsed time. Return best configuration and per-candidate medians."
           },
           "starter": "import statistics\n\ndef prune_invalid_kernel_configs(candidates, sram_limit_bytes, max_regs_per_block):\n    # 输入 · 候选 [M,N,K,warps,stages]，返回满足两个容量约束的原候选。\n    # Input · Return admissible [M,N,K,warps,stages] candidates in input order.\n    # 边界 · 刚好等于上限仍合法，累加器和每线程临时寄存器都占用空间。\n    # Edge · An exact fit is legal. Count both accumulators and per-thread temporaries.\n    # 思路 · SRAM=2K(M+N)×stages，寄存器数=M×N+8×32×warps。\n    # Guide · Shared bytes are 2K(M+N) times stages. Registers include MN accumulators and eight temporaries per lane.\n    return None\n\n\ndef autotune_tiled_kernel(candidates, runner_fn, warmup, rep):\n    # 输入 · runner_fn 对一组参数执行 CPU 核并返回耗时，返回最优配置与各候选中位数。\n    # Input · Runner executes one CPU kernel and returns elapsed time. Return best configuration and per-candidate medians.\n    # 边界 · 预热样本不入统计，相同时优先输入中较早的配置。\n    # Edge · Discard warmups and break ties by input order.\n    # 思路 · 逐个重复计时，先取中位数，再做跨候选的最小化。\n    # Guide · Take a median for each candidate before selecting the minimum across candidates.\n    return None\n",
           "reference": "import statistics\n\ndef prune_invalid_kernel_configs(candidates, sram_limit_bytes, max_regs_per_block):\n    return [c for c in candidates if min(c)>0 and 2*c[2]*(c[0]+c[1])*c[4]<=sram_limit_bytes\n            and c[0]*c[1]+8*32*c[3]<=max_regs_per_block]\n\n\ndef autotune_tiled_kernel(candidates, runner_fn, warmup, rep):\n    medians = []\n    for c in candidates:\n        for _ in range(warmup):\n            runner_fn(c)\n        medians.append(statistics.median(runner_fn(c) for _ in range(rep)))\n    return candidates[min(range(len(candidates)),key=medians.__getitem__)],medians\n",
           "hints": [
             {
-              "zh": "挑餐桌先量房门宽度，通过的候选再比较入座舒适度。",
-              "en": "Measure the doorway before comparing the comfort of tables that actually fit through it."
+              "zh": "先用多级流水共享内存公式与线程块总寄存器上界过滤越界配置，再对每个合规配置丢弃前 `warmup` 次计时、对后 `rep` 次取中位数。",
+              "en": "Filter candidates against multi-stage SRAM and block register caps first, then run warmup untimed calls followed by rep timed runs summarized by median."
             },
             {
               "zh": "刚好等于上限仍合法，累加器和每线程临时寄存器都占用空间。",
@@ -8673,8 +8673,8 @@
               "en": "Take a median for each candidate before selecting the minimum across candidates."
             },
             {
-              "zh": "核对这一步的局部实现，然后沿同一索引追到输出。\nreturn [c for c in candidates if min(c)>0 and 2*c[2]*(c[0]+c[1])*c[4]<=sram_limit_bytes\n        and c[0]*c[1]+8*32*c[3]<=max_regs_per_block]",
-              "en": "Inspect this local implementation and trace one index through to its output.\nreturn [c for c in candidates if min(c)>0 and 2*c[2]*(c[0]+c[1])*c[4]<=sram_limit_bytes\n        and c[0]*c[1]+8*32*c[3]<=max_regs_per_block]"
+              "zh": "对每个合规候选执行预热后采样 `rep` 次取中位数：\nfor cfg in candidates:\n    for _ in range(warmup):\n        runner_fn(cfg)\n    medians.append(statistics.median(runner_fn(cfg) for _ in range(rep)))",
+              "en": "Run untimed warmup iterations before collecting rep samples for the median:\nfor cfg in candidates:\n    for _ in range(warmup):\n        runner_fn(cfg)\n    medians.append(statistics.median(runner_fn(cfg) for _ in range(rep)))"
             }
           ]
         }
@@ -8684,8 +8684,8 @@
       "id": "M01",
       "stage": "M",
       "title": {
-        "zh": "战情室：量化服务在长输入上崩坏",
-        "en": "Incident: quantized projections collapse on long inputs"
+        "zh": "故障排查：量化服务在长输入上失真",
+        "en": "Incident: quantized projections degrade on long inputs"
       },
       "prerequisites": [
         "H01",
@@ -8744,8 +8744,8 @@
           "kind": "estimate",
           "dataSource": "formula",
           "title": {
-            "zh": "手算 · 战情室：量化服务在长输入上崩坏",
-            "en": "Estimate · Incident: quantized projections collapse on long inputs"
+            "zh": "手算 · 故障排查：量化服务在长输入上失真",
+            "en": "Estimate · Incident: quantized projections degrade on long inputs"
           },
           "prompt": {
             "zh": "字节 0xA3 的低半字节是多少（十进制）？",
@@ -8777,8 +8777,8 @@
           ],
           "id": "M01-code",
           "title": {
-            "zh": "修复 · 战情室：量化服务在长输入上崩坏",
-            "en": "Repair · Incident: quantized projections collapse on long inputs"
+            "zh": "修复 · 故障排查：量化服务在长输入上失真",
+            "en": "Repair · Incident: quantized projections degrade on long inputs"
           },
           "kind": "code",
           "dataSource": "cpu_measured",
@@ -8802,15 +8802,15 @@
             }
           ],
           "prompt": {
-            "zh": "完成以下两个微步骤并比对同一输入的结果。calibrate_channels：输入两个浮点峰值向量，返回可折进权重的平滑因子。\nunpack_group：一维 uint8 压缩行与有效长度，返回反量化浮点权重。",
-            "en": "Implement the following two steps and compare results on the same input. calibrate_channels — Return folding factors for matching activation and weight peaks.\nunpack_group — A uint8 row carries count real weights. Return its dequantized values."
+            "zh": "修复 `smooth_calib.py` 与 `group_quant.py` 中的校准溢出及半字节解包缺陷：\ncalibrate_channels：输入两个浮点峰值向量，返回可折进权重的平滑因子。\nunpack_group：一维 uint8 压缩行与有效长度，返回反量化浮点权重。",
+            "en": "Repair zero-peak calibration overflow and odd-group nibble unpacking across the two modules:\ncalibrate_channels — Return folding factors for matching activation and weight peaks.\nunpack_group — A uint8 row carries count real weights. Return its dequantized values."
           },
           "starter": "{\"group_quant.py\":\"import numpy as np\\n\\ndef unpack_group(packed, count, scale, zero):\\n    # 输入 · 一维 uint8 压缩行与有效长度，返回反量化浮点权重。\\n    # Input · A uint8 row carries count real weights. Return its dequantized values.\\n    # 边界 · 每个独立分组的尾半字节是填充。\\n    # Edge · Each separately stored odd group has a padding nibble.\\n    # 思路 · 低位和高位分别 &15，按顺序交错并减去零点。\\n    # Guide · Mask both nibbles, interleave, truncate, then subtract the zero point.\\n    idx = np.arange(count)\\n    q = packed[idx//2] >> (4*(idx%2))\\n    return (q.astype(float)+zero)*scale\\n\",\"smooth_calib.py\":\"import numpy as np\\n\\ndef calibrate_channels(x_peak, w_peak, alpha):\\n    # 输入 · 输入两个浮点峰值向量，返回可折进权重的平滑因子。\\n    # Input · Return folding factors for matching activation and weight peaks.\\n    # 边界 · 静默通道也必须产生有限正数。\\n    # Edge · Silent channels must still receive finite positive scales.\\n    # 思路 · 分别下限钳制再取分数次幂。\\n    # Guide · Clamp both operands before taking fractional powers.\\n    with np.errstate(invalid='ignore',divide='ignore'):\\n        return x_peak**alpha / w_peak**(1-alpha)\\n\"}",
           "reference": "{\"group_quant.py\":\"import numpy as np\\n\\ndef unpack_group(packed, count, scale, zero):\\n    idx = np.arange(count)\\n    q = (packed[idx//2] >> (4*(idx%2))) & 15\\n    return (q.astype(float)-zero)*scale\\n\",\"smooth_calib.py\":\"import numpy as np\\n\\ndef calibrate_channels(x_peak, w_peak, alpha):\\n    return np.maximum(x_peak,1e-5)**alpha / np.maximum(w_peak,1e-5)**(1-alpha)\\n\"}",
           "hints": [
             {
-              "zh": "一串珠子每两粒装一个袋子，分组末尾的空位不能算进下一袋。",
-              "en": "Two beads share each packet. Padding at the end of a group cannot start the next one."
+              "zh": "静默权重通道峰值必须先钳制到 `1e-5` 再参与幂次除法；解包每组 `count` 个四位码时高低半字节都要 `& 15` 并按 `(q - zero) * scale` 还原。",
+              "en": "Clamp silent channel peaks to 1e-5 before exponentiation and division, and mask both low and high nibbles with & 15 before subtracting zero."
             },
             {
               "zh": "静默通道也必须产生有限正数。",
@@ -8821,8 +8821,8 @@
               "en": "Mask both nibbles, interleave, truncate, then subtract the zero point."
             },
             {
-              "zh": "核对这一步的局部实现，然后沿同一索引追到输出。\nreturn np.maximum(x_peak,1e-5)**alpha / np.maximum(w_peak,1e-5)**(1-alpha)",
-              "en": "Inspect this local implementation and trace one index through to its output.\nreturn np.maximum(x_peak,1e-5)**alpha / np.maximum(w_peak,1e-5)**(1-alpha)"
+              "zh": "按组内真实长度 `count` 提取高低四位并减去零点：\nidx = np.arange(count)\nq = (packed[idx // 2] >> (4 * (idx % 2))) & 15\nreturn (q.astype(float) - zero) * scale",
+              "en": "Extract count 4-bit codes by nibble shift/mask and subtract zero:\nidx = np.arange(count)\nq = (packed[idx // 2] >> (4 * (idx % 2))) & 15\nreturn (q.astype(float) - zero) * scale"
             }
           ],
           "incident": {
@@ -8903,7 +8903,7 @@
       "id": "M02",
       "stage": "M",
       "title": {
-        "zh": "战情室：拒绝草稿后页仍被锁住",
+        "zh": "故障排查：拒绝草稿后缓存页常驻",
         "en": "Incident: rejected drafts and permanently pinned pages"
       },
       "prerequisites": [
@@ -8963,7 +8963,7 @@
           "kind": "estimate",
           "dataSource": "formula",
           "title": {
-            "zh": "手算 · 战情室：拒绝草稿后页仍被锁住",
+            "zh": "手算 · 故障排查：拒绝草稿后缓存页常驻",
             "en": "Estimate · Incident: rejected drafts and permanently pinned pages"
           },
           "prompt": {
@@ -8996,7 +8996,7 @@
           ],
           "id": "M02-code",
           "title": {
-            "zh": "修复 · 战情室：拒绝草稿后页仍被锁住",
+            "zh": "修复 · 故障排查：拒绝草稿后缓存页常驻",
             "en": "Repair · Incident: rejected drafts and permanently pinned pages"
           },
           "kind": "code",
@@ -9021,15 +9021,15 @@
             }
           ],
           "prompt": {
-            "zh": "完成以下两个微步骤并比对同一输入的结果。reject_and_rewind：目标和草稿词表概率、随机数和已确认长度。返回替代词及保留的 KV 游标。\nsplit_active_edge：原边含 tokens/pages/refs/children，原地把节点分成父边与一个后缀子边。",
-            "en": "Implement the following two steps and compare results on the same input. reject_and_rewind — Return replacement token and retained KV cursor for a rejected speculative chain.\nsplit_active_edge — Split a tokens/pages/refs/children edge in place into a parent and suffix child."
+            "zh": "修复 `spec_verifier.py` 与 `radix_manager.py` 中的拒绝重采样及拆边引用计数缺陷：\nreject_and_rewind：目标和草稿词表概率、随机数和已确认长度。返回替代词及保留的 KV 游标。\nsplit_active_edge：原边含 tokens/pages/refs/children，原地把节点分成父边与一个后缀子边。",
+            "en": "Repair residual rejection resampling, KV cursor rollback, and split-edge reference inheritance:\nreject_and_rewind — Return replacement token and retained KV cursor for a rejected speculative chain.\nsplit_active_edge — Split a tokens/pages/refs/children edge in place into a parent and suffix child."
           },
           "starter": "{\"radix_manager.py\":\"import numpy as np\\n\\ndef split_active_edge(node, cut):\\n    # 输入 · 原边含 tokens/pages/refs/children，原地把节点分成父边与一个后缀子边。\\n    # Input · Split a tokens/pages/refs/children edge in place into a parent and suffix child.\\n    # 边界 · 同一个活跃请求在两段路径上各占一次引用。\\n    # Edge · The same active request owns one pin on each part of its path.\\n    # 思路 · 保留原子树，将原引用复制给两个区段。\\n    # Guide · Carry the old subtree to the suffix and preserve existing pins on both segments.\\n    child = dict(node,tokens=node['tokens'][cut:],pages=node['pages'][cut:])\\n    node.update(tokens=node['tokens'][:cut],pages=node['pages'][:cut],refs=0,children=[child])\\n    return node\\n\",\"spec_verifier.py\":\"import numpy as np\\n\\ndef reject_and_rewind(p, q, u, prefix_len, accepted):\\n    # 输入 · 目标和草稿词表概率、随机数和已确认长度。返回替代词及保留的 KV 游标。\\n    # Input · Return replacement token and retained KV cursor for a rejected speculative chain.\\n    # 边界 · 重采样出的新词此刻还未写入缓存。\\n    # Edge · The replacement token has not been written to KV yet.\\n    # 思路 · 按正残差累积抽样，游标落在提示和成功草稿之后。\\n    # Guide · Draw from positive residual mass and retain the prompt plus accepted draft tokens.\\n    return min(len(q)-1,int(np.searchsorted(np.cumsum(q),u))),prefix_len+accepted+1\\n\"}",
           "reference": "{\"radix_manager.py\":\"import numpy as np\\n\\ndef split_active_edge(node, cut):\\n    child = dict(node,tokens=node['tokens'][cut:],pages=node['pages'][cut:])\\n    node.update(tokens=node['tokens'][:cut],pages=node['pages'][:cut],children=[child])\\n    return node\\n\",\"spec_verifier.py\":\"import numpy as np\\n\\ndef reject_and_rewind(p, q, u, prefix_len, accepted):\\n    mass = np.maximum(0,np.asarray(p)-q)\\n    mass = mass if mass.sum()>0 else np.asarray(p)\\n    idx = np.searchsorted(np.cumsum(mass)/mass.sum(),u,side='right')\\n    return min(len(p)-1,int(idx)),prefix_len+accepted\\n\"}",
           "hints": [
             {
-              "zh": "确认票根与预留座位要分别计数，撕票时也要把多占的座位交还。",
-              "en": "Confirmed tickets and reserved seats need separate counts when speculative reservations are released."
+              "zh": "拒绝位置重采样只能使用正残差 `max(0, p - q)`，回退后的有效缓存游标停在 `prefix_len + accepted`；边分裂时上下两段都继承原边的活跃引用数。",
+              "en": "Resample from positive residual max(0, p - q) with cursor at prefix_len + accepted, and preserve active ref counts on both segments when splitting an edge."
             },
             {
               "zh": "重采样出的新词此刻还未写入缓存。",
@@ -9040,8 +9040,8 @@
               "en": "Carry the old subtree to the suffix and preserve existing pins on both segments."
             },
             {
-              "zh": "核对这一步的局部实现，然后沿同一索引追到输出。\nidx = np.searchsorted(np.cumsum(mass)/mass.sum(),u,side='right')\nreturn min(len(p)-1,int(idx)),prefix_len+accepted",
-              "en": "Inspect this local implementation and trace one index through to its output.\nidx = np.searchsorted(np.cumsum(mass)/mass.sum(),u,side='right')\nreturn min(len(p)-1,int(idx)),prefix_len+accepted"
+              "zh": "拆分活跃边时将后半段词元、页号、子树与原引用一并下移：\nchild = dict(node, tokens=node[\"tokens\"][cut:], pages=node[\"pages\"][cut:])\nnode.update(tokens=node[\"tokens\"][:cut], pages=node[\"pages\"][:cut], children=[child])\nreturn node",
+              "en": "Move the suffix tokens, pages, children, and active refs onto the new child node:\nchild = dict(node, tokens=node[\"tokens\"][cut:], pages=node[\"pages\"][cut:])\nnode.update(tokens=node[\"tokens\"][:cut], pages=node[\"pages\"][:cut], children=[child])\nreturn node"
             }
           ],
           "incident": {
@@ -9122,7 +9122,7 @@
       "id": "M03",
       "stage": "M",
       "title": {
-        "zh": "战情室：进程组卡死与梯度漂移",
+        "zh": "故障排查：进程组卡死与梯度漂移",
         "en": "Incident: group creation hangs and gradients drift"
       },
       "prerequisites": [
@@ -9181,7 +9181,7 @@
           "kind": "quiz",
           "dataSource": "formula",
           "title": {
-            "zh": "概念辨析 · 战情室：进程组卡死与梯度漂移",
+            "zh": "概念辨析 · 故障排查：进程组卡死与梯度漂移",
             "en": "Concept check · Incident: group creation hangs and gradients drift"
           },
           "prompt": {
@@ -9233,7 +9233,7 @@
           ],
           "id": "M03-code",
           "title": {
-            "zh": "修复 · 战情室：进程组卡死与梯度漂移",
+            "zh": "修复 · 故障排查：进程组卡死与梯度漂移",
             "en": "Repair · Incident: group creation hangs and gradients drift"
           },
           "kind": "code",
@@ -9258,15 +9258,15 @@
             }
           ],
           "prompt": {
-            "zh": "完成以下两个微步骤并比对同一输入的结果。mesh_groups：四个 rank 均进入，返回自己所属的 (TP组,DP组)。\ncolumn_input_grad：本地输出误差 [B,O/2] 和本地权重 [H,O/2]，返回输入梯度 [B,H]。",
-            "en": "Implement the following two steps and compare results on the same input. mesh_groups — Every rank enters. Return this rank’s TP and DP group handles.\ncolumn_input_grad — Local output error [B,O/2] and weights [H,O/2]. Return input gradient [B,H]."
+            "zh": "修复 `mesh_groups.py` 与 `tp_linear.py` 中的条件建组死锁与列并行反向漏归约缺陷：\nmesh_groups：四个 rank 均进入，返回自己所属的 (TP组,DP组)。\ncolumn_input_grad：本地输出误差 [B,O/2] 和本地权重 [H,O/2]，返回输入梯度 [B,H]。",
+            "en": "Repair conditional process-group deadlocks and missing TP input-gradient reductions:\nmesh_groups — Every rank enters. Return this rank’s TP and DP group handles.\ncolumn_input_grad — Local output error [B,O/2] and weights [H,O/2]. Return input gradient [B,H]."
           },
           "starter": "{\"mesh_groups.py\":\"import torch\\nimport torch.distributed as dist\\n\\ndef mesh_groups(rank):\\n    # 输入 · 四个 rank 均进入，返回自己所属的 (TP组,DP组)。\\n    # Input · Every rank enters. Return this rank’s TP and DP group handles.\\n    # 边界 · 非成员也按相同顺序参与构组调用。\\n    # Edge · Nonmembers must enter group construction in the same global order.\\n    # 思路 · 先构造所有行，再构造所有列，只保存自己的句柄。\\n    # Guide · Construct every row, then every column, retaining only local handles.\\n    tp = dist.new_group([rank//2*2,rank//2*2+1])\\n    dp = dist.new_group([rank%2,rank%2+2])\\n    return tp,dp\\n\",\"tp_linear.py\":\"import torch\\nimport torch.distributed as dist\\n\\ndef column_input_grad(error, weight, tp_group):\\n    # 输入 · 本地输出误差 [B,O/2] 和本地权重 [H,O/2]，返回输入梯度 [B,H]。\\n    # Input · Local output error [B,O/2] and weights [H,O/2]. Return input gradient [B,H].\\n    # 边界 · 复制的输入参与两个输出分片，两个偏导都不可遗漏。\\n    # Edge · The replicated input contributes to both output shards. Account for each derivative.\\n    # 思路 · 先做本地误差乘转置权重，再在 TP 行内求和。\\n    # Guide · Multiply by the local transposed weights and sum the contributions along the TP row.\\n    return error @ weight.T\\n\"}",
           "reference": "{\"mesh_groups.py\":\"import torch\\nimport torch.distributed as dist\\n\\ndef mesh_groups(rank):\\n    tp = dp = None\\n    for index,ranks in enumerate(([0,1],[2,3],[0,2],[1,3])):\\n        group = dist.new_group(ranks)\\n        if rank in ranks:\\n            if index<2:\\n                tp = group\\n            else:\\n                dp = group\\n    return tp,dp\\n\",\"tp_linear.py\":\"import torch\\nimport torch.distributed as dist\\n\\ndef column_input_grad(error, weight, tp_group):\\n    gradient = error @ weight.T\\n    dist.all_reduce(gradient,group=tp_group)\\n    return gradient\\n\"}",
           "hints": [
             {
-              "zh": "筹建线路时全站要听同一时刻表，真正开车时只有本线乘客上车。",
-              "en": "All stations consult one construction timetable even though only line members use a train later."
+              "zh": "四个进程必须无条件按同一顺序遍历 `([0,1], [2,3], [0,2], [1,3])` 调用 `dist.new_group`，再只保留包含自身 `rank` 的句柄；列并行反向需对 `error @ weight.T` 做 TP 行内求和。",
+              "en": "Every rank must invoke dist.new_group across ([0,1], [2,3], [0,2], [1,3]) in identical order while saving its own handles, and sum error @ weight.T across tp_group."
             },
             {
               "zh": "非成员也按相同顺序参与构组调用。",
@@ -9277,8 +9277,8 @@
               "en": "Multiply by the local transposed weights and sum the contributions along the TP row."
             },
             {
-              "zh": "核对这一步的局部实现，然后沿同一索引追到输出。\n            dp = group\nreturn tp,dp",
-              "en": "Inspect this local implementation and trace one index through to its output.\n            dp = group\nreturn tp,dp"
+              "zh": "全体进程统一建组，并在列并行反向中补齐 TP 求和归约：\nfor idx, members in enumerate(([0, 1], [2, 3], [0, 2], [1, 3])):\n    grp = dist.new_group(members)\n    if rank in members:\n        tp, dp = (grp, dp) if idx < 2 else (tp, grp)",
+              "en": "Call dist.new_group unconditionally in global order and retain local handles:\nfor idx, members in enumerate(([0, 1], [2, 3], [0, 2], [1, 3])):\n    grp = dist.new_group(members)\n    if rank in members:\n        tp, dp = (grp, dp) if idx < 2 else (tp, grp)"
             }
           ],
           "incident": {
@@ -9359,7 +9359,7 @@
       "id": "M04",
       "stage": "M",
       "title": {
-        "zh": "战情室：回答串扰与负 KL",
+        "zh": "故障排查：装箱回答串扰与负 KL",
         "en": "Incident: leaked context and negative KL"
       },
       "prerequisites": [
@@ -9419,7 +9419,7 @@
           "kind": "quiz",
           "dataSource": "formula",
           "title": {
-            "zh": "概念辨析 · 战情室：回答串扰与负 KL",
+            "zh": "概念辨析 · 故障排查：装箱回答串扰与负 KL",
             "en": "Concept check · Incident: leaked context and negative KL"
           },
           "prompt": {
@@ -9471,7 +9471,7 @@
           ],
           "id": "M04-code",
           "title": {
-            "zh": "修复 · 战情室：回答串扰与负 KL",
+            "zh": "修复 · 故障排查：装箱回答串扰与负 KL",
             "en": "Repair · Incident: leaked context and negative KL"
           },
           "kind": "code",
@@ -9496,15 +9496,15 @@
             }
           ],
           "prompt": {
-            "zh": "完成以下两个微步骤并比对同一输入的结果。packed_causal_mask：每行内的文档编号列表，负数表示填充。返回 [S,S] 布尔矩阵。\nresponse_kl：策略、参考对数概率及回答掩码同形，返回平均 KL 代价。",
-            "en": "Implement the following two steps and compare results on the same input. packed_causal_mask — Document IDs for a packed row; negative means padding. Return [S,S] Boolean visibility.\nresponse_kl — Policy and reference log probabilities share the response-mask shape. Return mean KL cost."
+            "zh": "修复 `packed_mask.py` 与 `grpo_objective.py` 中的跨文档串扰与有符号对数差缺陷：\npacked_causal_mask：每行内的文档编号列表，负数表示填充。返回 [S,S] 布尔矩阵。\nresponse_kl：策略、参考对数概率及回答掩码同形，返回平均 KL 代价。",
+            "en": "Repair cross-document visibility masking and response-only nonnegative KL estimation:\npacked_causal_mask — Document IDs for a packed row; negative means padding. Return [S,S] Boolean visibility.\nresponse_kl — Policy and reference log probabilities share the response-mask shape. Return mean KL cost."
           },
           "starter": "{\"grpo_objective.py\":\"import numpy as np\\n\\ndef response_kl(logp, logref, response_mask):\\n    # 输入 · 策略、参考对数概率及回答掩码同形，返回平均 KL 代价。\\n    # Input · Policy and reference log probabilities share the response-mask shape. Return mean KL cost.\\n    # 边界 · 只有回答词计入分子和分母，全空返回零。\\n    # Edge · Only generated tokens contribute to numerator and denominator. Empty means zero.\\n    # 思路 · 取 d=logref−logp，按有效位置平均 expm1(d)−d。\\n    # Guide · Average expm1(d) minus d on active positions, with d equal to reference minus policy log probability.\\n    return float((logp-logref).mean())\\n\",\"packed_mask.py\":\"import numpy as np\\n\\ndef packed_causal_mask(document_ids):\\n    # 输入 · 每行内的文档编号列表，负数表示填充。返回 [S,S] 布尔矩阵。\\n    # Input · Document IDs for a packed row; negative means padding. Return [S,S] Boolean visibility.\\n    # 边界 · 同一行中的新文档不能读前一题，填充位完全屏蔽。\\n    # Edge · A new document cannot attend to its predecessor. Padding is invisible.\\n    # 思路 · 同时约束时间、文档相等与有效位置。\\n    # Guide · Intersect temporal order, document equality and validity.\\n    return np.tri(len(document_ids),dtype=bool)\\n\"}",
           "reference": "{\"grpo_objective.py\":\"import numpy as np\\n\\ndef response_kl(logp, logref, response_mask):\\n    d = (logref-logp)[response_mask]\\n    return float((np.expm1(d)-d).mean()) if d.size else 0.\\n\",\"packed_mask.py\":\"import numpy as np\\n\\ndef packed_causal_mask(document_ids):\\n    ids = np.asarray(document_ids)\\n    return np.tri(len(ids),dtype=bool) & (ids[:,None]==ids) & (ids[:,None]>=0)\\n\"}",
           "hints": [
             {
-              "zh": "给同一份答案多装几个空信封，实际阅卷分数不应被稀释。",
-              "en": "Adding empty envelopes to a response should not dilute the score assigned to its written tokens."
+              "zh": "打包行可见性需同时满足下三角顺序、同文档编号与非负有效位三个条件；KL 散度仅在 `response_mask` 为真的槽位上平均 `expm1(logref - logp) - (logref - logp)`。",
+              "en": "Intersect lower-triangular order, equal document IDs, and nonnegative IDs for visibility, and average expm1(logref - logp) - (logref - logp) over response_mask."
             },
             {
               "zh": "同一行中的新文档不能读前一题，填充位完全屏蔽。",
@@ -9515,8 +9515,8 @@
               "en": "Average expm1(d) minus d on active positions, with d equal to reference minus policy log probability."
             },
             {
-              "zh": "核对这一步的局部实现，然后沿同一索引追到输出。\nids = np.asarray(document_ids)\nreturn np.tri(len(ids),dtype=bool) & (ids[:,None]==ids) & (ids[:,None]>=0)",
-              "en": "Inspect this local implementation and trace one index through to its output.\nids = np.asarray(document_ids)\nreturn np.tri(len(ids),dtype=bool) & (ids[:,None]==ids) & (ids[:,None]>=0)"
+              "zh": "同时施加因果顺序、同文档隔离与非填充过滤：\nids = np.asarray(document_ids)\ncausal = np.tri(len(ids), dtype=bool)\nvalid_same_doc = (ids[:, None] == ids[None, :]) & (ids[:, None] >= 0)\nreturn causal & valid_same_doc",
+              "en": "Combine causal order with same-document and non-padding checks:\nids = np.asarray(document_ids)\ncausal = np.tri(len(ids), dtype=bool)\nvalid_same_doc = (ids[:, None] == ids[None, :]) & (ids[:, None] >= 0)\nreturn causal & valid_same_doc"
             }
           ],
           "incident": {

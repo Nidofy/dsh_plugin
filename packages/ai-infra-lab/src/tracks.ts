@@ -6,7 +6,7 @@ export const tracks=[
   {id:'training',name:label('分布式训练与编译器','Distributed training and compilers'),units:'A06 C01 C02 C04 D01 D02 D03 D04 D05 F01 F02 F03 F04 G02 G03 G04 K04 L03'},
   {id:'quant',name:label('低比特量化与算子核','Low-bit quantization and kernels'),units:'A03 A05 B01 B03 B04 B05 C03 F02 F03 I01 I02 I03 I04 L04 M01'},
   {id:'post',name:label('后训练与强化学习系统','Post-training and RL systems'),units:'C02 C04 E02 G01 K01 K02 K03 K04 L01 L02 M04'},
-  {id:'incident',name:label('线上排障战情室','Production incident response'),units:'F04 G04 H01 H02 H03 H04 M01 M02 M03 M04'},
+  {id:'incident',name:label('线上故障排查','Production incident response'),units:'F04 G04 H01 H02 H03 H04 M01 M02 M03 M04'},
 ] as const
 export type TrackId=typeof tracks[number]['id']
 export const validTrack=(v:unknown):v is TrackId=>tracks.some(t=>t.id===v)

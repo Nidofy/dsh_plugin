@@ -29,7 +29,7 @@ export function BlueprintCalculator({locale,saved,initial,api,refresh}:{locale:L
       <p>{t('估算按每副本批量、理想分片与串行链路计算。','Estimates use per-replica batches, ideal sharding and serialized link costs.')}</p>{result.warnings.map(w=><p className="ail-inline-warn" key={w.en}>{w[locale]}</p>)}</>:<p role="status">{t('检查并行度是否整除设备数，以及各项参数的范围。','Check divisibility of parallel degrees and the allowed parameter ranges.')}</p>}
     <div className="ail-controls"><label>{t('方案名称','Plan name')} <input value={name} maxLength={64} onChange={e=>setName(e.target.value)}/></label>
       <button className="ail-btn" disabled={!result||!name.trim()||busy} onClick={()=>void mutate(false)}>{t('保存方案','Save plan')}</button>
-      <button className="ail-btn" disabled={!base||busy} onClick={()=>void mutate(true)}>{t('删除所选方案','Delete selected plan')}</button>
+      <button className="ail-btn" disabled={!base||base.name!==name.trim()||busy} onClick={()=>void mutate(true)}>{t('删除所选方案','Delete selected plan')}</button>
       <button className="ail-btn" disabled={!result} onClick={()=>downloadText('ai-infra-blueprint.md',blueprintReview(name,c),'text/markdown')}>{t('导出双语评审单','Export bilingual review')}</button></div>
     {saved.length>0&&<div className="ail-presets">{saved.map(s=><button className="ail-btn" key={s.name} onClick={()=>load(s)}>{s.name} · r{s.revision}</button>)}</div>}{error&&<p role="alert">{error}</p>}</section>
 }

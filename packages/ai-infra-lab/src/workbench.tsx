@@ -500,10 +500,10 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
     E: { zh: '推理服务调度与容量规划', en: 'Inference & Capacity Planning' },
     F: { zh: '编译捕获与计算图融合', en: 'Compilation & Graph Fusion' },
     G: { zh: '前沿模型系统架构', en: 'Modern Model Systems' },
-    H: { zh: '线上故障排障实战', en: 'Incident War-Room' },
-    I:{zh:'量化与低比特算子',en:'Quantization and low-bit kernels'},J:{zh:'投机与分离推理',en:'Speculative and split serving'},
-    K:{zh:'后训练与混合并行',en:'Post-training and hybrid parallelism'},L:{zh:'数据与网络拓扑',en:'Data and interconnect topology'},
-    M:{zh:'全栈排障战情室',en:'Full-stack incident response'},
+    H: { zh: '线上故障排查', en: 'Incident Diagnosis' },
+    I:{zh:'量化与低比特算子',en:'Quantization & Low-Bit Kernels'},J:{zh:'投机与分离推理',en:'Speculative & Split Serving'},
+    K:{zh:'后训练与混合并行',en:'Post-Training & Hybrid Parallelism'},L:{zh:'数据与网络拓扑',en:'Data & Interconnect Topology'},
+    M:{zh:'跨模块综合排障',en:'Cross-Module Incidents'},
   }
   const activeStage = currentLesson?.stage ?? overview.catalog.stage
   const activeStageTitle = stageTitles[activeStage]
