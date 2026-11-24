@@ -5,6 +5,8 @@ import type { HelpLevel, Locale, Overview } from '../types.ts'
 import { MasteryRadar } from './MasteryRadar.tsx'
 import { weakPrerequisites } from '../spaced-review.ts'
 import { verifiedLevel } from '../diagnostics.ts'
+import { stageOf } from '../stage-id.ts'
+import { buildStudySprint, defaultStudyPlan } from '../study-plan.ts'
 import { DataSourceBadge } from './DataSourceBadge.tsx'
 import { pickText, tr } from './i18n.ts'
 
@@ -21,6 +23,8 @@ export interface RecordsViewProps {
   readonly onOpenReviewExercise: (lessonId: string, exerciseId: string) => void
   readonly onDismissReview: (exerciseId: string) => void
   readonly onSaveProfile: (profile: Record<string, string>, revision: number) => Promise<void>
+  readonly onSaveStudyPlan?: (hoursPerWeek: number, revision: number) => Promise<void>
+  readonly onJumpLesson?: (lessonId: string) => void
   readonly benchmarkApi?:Pick<InfraLabApi,'benchmarks'>
   readonly onReport:()=>Promise<string>
   readonly onExportData: () => Promise<string>
@@ -36,6 +40,8 @@ export function RecordsView({
   onOpenReviewExercise,
   onDismissReview,
   onSaveProfile,
+  onSaveStudyPlan,
+  onJumpLesson,
   onExportData,
   onReport, benchmarkApi,
   onImportData,
@@ -44,10 +50,25 @@ export function RecordsView({
   const [goal, setGoal] = useState(overview.profile.goal ?? '')
   const [notes, setNotes] = useState(overview.profile.notes ?? '')
   const [profileFeedback, setProfileFeedback] = useState('')
+  const plan = overview.studyPlan ?? defaultStudyPlan
+  const [weeklyHours, setWeeklyHours] = useState(plan.hoursPerWeek)
+  const [planFeedback, setPlanFeedback] = useState('')
 
   const [stage,setStage]=useState(''),[source,setSource]=useState('')
-  const evidence=overview.evidence.filter(e=>(!stage||e.exerciseId.startsWith(stage))&&(!source||(e.dataSource??'reading')===source))
+  const evidence=overview.evidence.filter(e=>(!stage||stageOf(e.exerciseId)===stage)&&(!source||(e.dataSource??'reading')===source))
   const weak=weakPrerequisites(overview.catalog,overview.evidence)
+  const sprint = useMemo(
+    () =>
+      buildStudySprint(
+        overview.catalog,
+        overview.evidence,
+        overview.reviews,
+        overview.activeTrack ?? 'all',
+        overview.fastTrackedLessons ?? [],
+        plan,
+      ),
+    [overview.catalog, overview.evidence, overview.reviews, overview.activeTrack, overview.fastTrackedLessons, plan],
+  )
   const [report,setReport]=useState('')
   const [exportedJson, setExportedJson] = useState('')
   const [importText, setImportText] = useState('')
@@ -58,6 +79,10 @@ export function RecordsView({
     setGoal(overview.profile.goal ?? '')
     setNotes(overview.profile.notes ?? '')
   }, [overview.profileRevision, overview.profileId])
+
+  useEffect(() => {
+    setWeeklyHours((overview.studyPlan ?? defaultStudyPlan).hoursPerWeek)
+  }, [overview.studyPlan?.revision, overview.studyPlan?.hoursPerWeek])
 
   const stats = useMemo(() => {
     const uniqueConcepts = new Set(overview.evidence.map((e) => e.concept))
@@ -143,11 +168,77 @@ export function RecordsView({
     )
   }
 
+  const jumpToLesson = (lessonId: string) => {
+    if (onJumpLesson) {
+      onJumpLesson(lessonId)
+      return
+    }
+    const targetEx = overview.catalog.lessons.find(l => l.id === lessonId)?.exercises[0]?.id ?? `${lessonId}-code`
+    onOpenReviewExercise(lessonId, targetEx)
+  }
+
   return (
     <div className="ail-records-stack">
+      <section className="ail-card ail-study-sprint">
+        <div className="ail-section-head">
+          <h3>{tr(locale, '周学习冲刺与路径就绪度', 'Weekly Study Sprint & Track Readiness')}</h3>
+          <small>
+            {tr(
+              locale,
+              `当前路径已完成 ${sprint.completedUnits}/${sprint.totalUnits} 单元（独立掌握 ${sprint.independentUnits}）· 就绪度 ${sprint.readinessPct}% · 约需 ${sprint.estimatedWeeks} 周（剩余约 ${sprint.remainingHours} 学时）`,
+              `${sprint.completedUnits}/${sprint.totalUnits} units in track (${sprint.independentUnits} independent) · ${sprint.readinessPct}% ready · ~${sprint.estimatedWeeks} wk (${sprint.remainingHours} h left)`,
+            )}
+          </small>
+        </div>
+        <div className="ail-sprint-controls">
+          <progress max={Math.max(1, sprint.totalUnits)} value={sprint.completedUnits} />
+          <label>
+            {tr(locale, '每周目标学时', 'Weekly target hours')}
+            <input
+              type="number"
+              min={1}
+              max={40}
+              value={weeklyHours}
+              onChange={e => setWeeklyHours(Number(e.target.value))}
+            />
+          </label>
+          {onSaveStudyPlan && (
+            <button
+              type="button"
+              className="ail-btn ail-btn-sm"
+              disabled={busy || !Number.isInteger(weeklyHours) || weeklyHours < 1 || weeklyHours > 40}
+              onClick={async () => {
+                setPlanFeedback('')
+                await onSaveStudyPlan(weeklyHours, plan.revision)
+                setPlanFeedback(tr(locale, '✓ 周目标已保存', '✓ Weekly goal saved'))
+              }}
+            >
+              {tr(locale, '保存周目标', 'Save goal')}
+            </button>
+          )}
+          {planFeedback && <span className="ail-save-indicator">{planFeedback}</span>}
+        </div>
+        {sprint.tasks.length > 0 && (
+          <div className="ail-sprint-tasks">
+            <strong>{tr(locale, '下一批 5 个优先任务', 'Next 5 priority tasks')}</strong>
+            <div className="ail-presets">
+              {sprint.tasks.map(task => (
+                <button
+                  key={task.lessonId}
+                  type="button"
+                  className="ail-btn ail-btn-sm"
+                  onClick={() => onOpenReviewExercise(task.lessonId, task.exerciseId)}
+                >
+                  {task.lessonId} · {pickText(task.title, locale)} ({pickText(task.reasonLabel, locale)})
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
       <section className="ail-card"><h3>{tr(locale,'优先补强建议','Prerequisites to revisit')}</h3>{weak.map(({lesson,dependents})=><button className="ail-btn" key={lesson.id} onClick={()=>onOpenReviewExercise(lesson.id,lesson.exercises[0]!.id)}>{lesson.id} · {lesson.title[locale]} ({dependents})</button>)}</section>
       {benchmarkApi&&<BenchmarkWall api={benchmarkApi} revision={overview.evidence.length} locale={locale}/>}
-      <MasteryRadar overview={overview} locale={locale}/>
+      <MasteryRadar overview={overview} locale={locale} onJump={jumpToLesson}/>
       <section className="ail-card"><button className="ail-btn ail-report-export" onClick={async()=>{
         try{const md=await onReport();setReport(md);const url=URL.createObjectURL(new Blob([md],{type:'text/markdown;charset=utf-8'}))
           const a=document.createElement('a');a.href=url;a.download='ai-infra-lab-'+overview.catalog.version+'.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),0)
@@ -250,7 +341,7 @@ export function RecordsView({
           </small>
         </div>
 
-        <div className="ail-controls"><label>{tr(locale,'阶段','Stage')}<select value={stage} onChange={e=>setStage(e.target.value)}><option value="">{tr(locale,'全部','All')}</option>{[...new Set(overview.catalog.lessons.map(l=>l.id[0]!))].map(k=><option key={k}>{k}</option>)}</select></label><label>{tr(locale,'证据来源','Evidence source')}<select value={source} onChange={e=>setSource(e.target.value)}><option value="">{tr(locale,'全部','All')}</option>{[['formula','公式','Formula'],['simulated','模拟','Simulation'],['cpu_measured','CPU 实测','CPU measurement'],['reading','阅读或未分类','Reading or unclassified']].map(([v,z,e])=><option value={v} key={v}>{locale==='zh'?z:e}</option>)}</select></label></div>
+        <div className="ail-controls"><label>{tr(locale,'阶段','Stage')}<select value={stage} onChange={e=>setStage(e.target.value)}><option value="">{tr(locale,'全部','All')}</option>{[...new Set(overview.catalog.lessons.map(l=>l.stage))].map(k=><option key={k}>{k}</option>)}</select></label><label>{tr(locale,'证据来源','Evidence source')}<select value={source} onChange={e=>setSource(e.target.value)}><option value="">{tr(locale,'全部','All')}</option>{[['formula','公式','Formula'],['simulated','模拟','Simulation'],['cpu_measured','CPU 实测','CPU measurement'],['reading','阅读或未分类','Reading or unclassified']].map(([v,z,e])=><option value={v} key={v}>{locale==='zh'?z:e}</option>)}</select></label></div>
         {evidence.length === 0 ? (
           <p className="ail-muted">
             {tr(

@@ -15,4 +15,6 @@ export const sweepAxes: Readonly<Record<string,Readonly<Record<string,readonly n
   'K01-code': {pack_capacity:[64,128,256]},
   'L04-code': {block_m:[16,32,64]},
   'F01-code': {batch_size:[1,4,16,32]},
+  'AA03-code': {beam_width:[2,4,8,16]},
+  'AC03-code': {cache_threshold:[0.02,0.05,0.1,0.2]},
 }

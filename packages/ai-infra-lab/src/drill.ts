@@ -2,6 +2,7 @@ import type { BilingualText, Catalog, Evidence, Exercise, Lesson, QuizOption } f
 import { completesActivity } from './progress.ts'
 import { domainStage } from './diagnostics.ts'
 import { evaluateEstimate, parseQuantity } from './estimator.ts'
+import { stageOf } from './stage-id.ts'
 import { trackLessons, validTrack, type TrackId } from './tracks.ts'
 
 export const drillCounts = [5,6,7,8,9,10,15] as const
@@ -83,7 +84,7 @@ function classify(ex:Exercise,lesson:Lesson,answer:string):DrillError|undefined 
     return 'calculation'
   }
   if(answer===(ex.incident?.rootCauseQuiz??ex.quiz)?.correctOptionId)return
-  if(ex.resourceProfile==='distributed-gloo'||['D','V'].includes(lesson.stage))return 'concurrency'
+  if(ex.resourceProfile==='distributed-gloo'||['D','V','AB','AC','AD','AF'].includes(lesson.stage))return 'concurrency'
   if(ex.incident || /boundar|zero|empty|last |first |capacity|mask|tail/i.test(ex.prompt.en))return 'boundary'
   return 'calculation'
 }
@@ -92,7 +93,7 @@ export function drillResults(catalog:Catalog,attempt:DrillAttempt):DrillResult[]
     const {ex,lesson}=lookup(catalog,id)
     const error=classify(ex,lesson,attempt.answers[id]??'')
     const nearby=lesson.prerequisites
-    const review=error==='unit'||error==='binary'?'A01':error==='concurrency'?nearby.find(l=>/^[DGV]/.test(l))??'D02':nearby[0]??lesson.id
+    const review=error==='unit'||error==='binary'?'A01':error==='concurrency'?nearby.find(l=>['D','G','V','AB','AC','AD'].includes(stageOf(l)))??'D02':nearby[0]??lesson.id
     return {id,correct:!error,error,review}
   })
 }

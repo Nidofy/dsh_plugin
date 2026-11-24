@@ -21,11 +21,11 @@ try {
 
   console.log(`Testing ${codeExercises.length} cumulative code exercises in real Docker containers...`)
 
-  assert.equal(codeExercises.length,102)
+  assert.equal(codeExercises.length,126)
   const results: {exercise:string;reference:string;starter:string;image?:string;checks:(string|undefined)[];metrics:unknown[];ranks:number[]}[] = []
   const failures: Error[] = []
   // Run the new exercises first and still report failures across the entire catalog.
-  const current = (exercise: Exercise) => Number(/^[TUVWYZ]/.test(exercise.id))
+  const current = (exercise: Exercise) => Number(/^(?:AA|AB|AC|AD|AE|AF)/.test(exercise.id))
   const ordered = [...codeExercises].sort((a, b) => current(b) - current(a))
 
   const activeEngine=engine
@@ -35,7 +35,7 @@ try {
       if (ex.incident) {
         assert.equal(engine.answer(ex.id, ex.incident.rootCauseQuiz.correctOptionId).status, 'passed')
       }
-      if(ex.projectFiles?.length===4){
+      if((ex.projectFiles?.length ?? 0) >= 4){
         const locked=ex.projectFiles.find(f=>f.readOnly)!
         const payload={...JSON.parse(ex.starter),[locked.name]:'# edited fixture'}
         assert.throws(()=>engine.saveDraft(ex.id,JSON.stringify(payload),0),/editable modules/)
@@ -87,7 +87,7 @@ try {
   })
   if (failures.length) throw new AggregateError(failures, 'Failed Docker labs: ' + failures.length)
 
-  for(const id of ['V02-code','V04-code','Y02-code','Z02-code'])assert.equal(results.find(r=>r.exercise===id)?.ranks.length,4,id)
+  for(const id of ['V02-code','V04-code','Y02-code','Z02-code','AB02-code','AC02-code','AD02-code','AF02-code'])assert.equal(results.find(r=>r.exercise===id)?.ranks.length,4,id)
   const resultFile = join(import.meta.dirname, '../.build/real-v' + engine.catalog.version + '.json')
   await writeFile(resultFile, JSON.stringify(results, null, 2))
   const unguarded = engine.exercise('B03-code')

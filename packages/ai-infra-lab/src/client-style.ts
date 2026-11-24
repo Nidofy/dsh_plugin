@@ -2846,6 +2846,26 @@ body:not([data-ds-dark-theme])[style*='--dsw'] .ai-infra-lab {
 .ail-project-graph [aria-pressed=true] rect { fill:var(--ail-surface-2); stroke:var(--ail-accent); }
 .ail-project-graph [role=button]:focus-visible { outline:2px solid var(--ail-accent); }
 .ail-plan-deltas { margin-block:.75rem; overflow-wrap:anywhere; }
+.ail-pillar-filter { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 12px; }
+.ail-pillar-filter button[aria-pressed="true"] { border-color: color-mix(in srgb, var(--ail-accent) 45%, transparent); background: var(--ail-accent-soft); color: var(--ail-accent); font-weight: 500; }
+.ail-radar-grid svg text { font-size: 10.5px; }
+.ail-domain-table-wrap { min-width:0; max-height:22rem; overflow:auto; border:0.5px solid var(--ail-border-subtle); border-radius:8px; corner-shape:round; }
+.ail-domain-cell { display:grid; gap:4px; min-width:0; }
+.ail-domain-meta { display:flex; align-items:center; gap:8px; min-width:0; }
+.ail-domain-meta progress { flex:1; min-width:48px; height:6px; accent-color: var(--ail-accent); }
+.ail-mod-dot { display:inline-block; width:7px; height:7px; border-radius:50%; corner-shape:round; background:var(--ail-muted); flex:none; }
+.ail-mod-dot.is-passed { background:var(--ail-ok); }
+.ail-mod-dot.is-failed { background:var(--ail-danger); }
+.ail-mod-dot.is-pending { background:var(--ail-border-strong); }
+.ail-mod-count { font-size:11px; color:var(--ail-muted); font-variant-numeric:tabular-nums; }
+.ail-mod-alert { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border-radius:8px; corner-shape:round; background:var(--ail-danger-soft); border:0.5px solid color-mix(in srgb, var(--ail-danger) 35%, transparent); color:var(--ail-danger); font-size:12px; }
+.ail-study-sprint { display:grid; gap:10px; }
+.ail-sprint-controls { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; }
+.ail-sprint-controls progress { flex:1; min-width:120px; height:8px; accent-color:var(--ail-accent); }
+.ail-sprint-controls label { display:inline-flex; align-items:center; gap:6px; font-size:12.5px; color:var(--ail-fg-secondary); }
+.ail-sprint-controls input { width:4.5rem; padding:4px 8px; border:0.5px solid var(--ail-border); border-radius:6px; corner-shape:round; background:var(--ail-surface); color:var(--ail-fg); }
+.ail-sprint-tasks { display:grid; gap:6px; }
+.ail-sprint-tasks strong { font-size:12.5px; color:var(--ail-fg-secondary); }
 @media (max-width:680px) { .ail-plans { grid-template-columns:minmax(0,1fr); } .ail-scratch-trigger { max-width:100%; } }
 
 @keyframes ail-spin {

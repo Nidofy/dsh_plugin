@@ -384,9 +384,12 @@ def main():
         else:
             module = _load_submission(submission_path)
             if mode == "lab_step":
-                if payload['key'][0] in "ijklmnopqrstuvwyz":
+                import re
+                prefix_match = re.match(r"^[a-z]+", payload["key"])
+                stage_prefix = prefix_match.group(0) if prefix_match else ""
+                if stage_prefix in ("aa", "ab", "ac", "ad", "ae", "af") or (len(stage_prefix) == 1 and stage_prefix in "ijklmnopqrstuvwyz"):
                     from importlib import import_module
-                    observe = import_module("infra_sim.stage_" + payload["key"][0]).observe
+                    observe = import_module("infra_sim.stage_" + stage_prefix).observe
                 elif payload['key'].startswith('h'):
                     from infra_sim.stage_h import observe
                 elif payload['key'].startswith('g'):

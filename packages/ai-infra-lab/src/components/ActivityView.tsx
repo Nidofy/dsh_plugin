@@ -472,7 +472,7 @@ export function ActivityView({
           </label>}
           {exercise.incident && <IncidentWarRoom key={exercise.id} incident={exercise.incident} locale={locale} solved={diagnosed} incorrect={!!workspace?.answers.some(a=>a.attemptId===workspace.attemptId && a.status==='failed')} onDiagnose={onSubmitAnswer}/>}
           <CodeDiffView key={'diff-'+exercise.id} before={exercise.starter} after={code} project={!!exercise.projectFiles} locale={locale}/>
-          {exercise.projectFiles ? <MultiFileEditor key={exercise.id} exercise={exercise} locale={locale} label={exercise.id} value={code} onChange={onCodeChange} onSelection={onCodeSelection} readOnly={isRunning||!diagnosed} onRun={()=>{if(diagnosed&&!isRunning&&!busy)startCurrentRun()}}/> : <CodeEditor key={exercise.id} locale={locale}
+          {exercise.projectFiles ? <MultiFileEditor key={exercise.id} exercise={exercise} locale={locale} label={exercise.id} value={code} activeRun={activeRun} onChange={onCodeChange} onSelection={onCodeSelection} readOnly={isRunning||!diagnosed} onRun={()=>{if(diagnosed&&!isRunning&&!busy)startCurrentRun()}}/> : <CodeEditor key={exercise.id} locale={locale}
             value={code}
             label={tr(locale, '实验代码编辑器', 'Exercise Python Editor')}
             readOnly={isRunning}

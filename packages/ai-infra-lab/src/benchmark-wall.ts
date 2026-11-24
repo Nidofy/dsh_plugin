@@ -1,3 +1,4 @@
+import { stageOf } from './stage-id.ts'
 import type { DataSourceKind, RunRecord, Sweep } from './types.ts'
 
 export interface BenchmarkRow {
@@ -44,7 +45,7 @@ export function benchmarkRows(runs:RunRecord[],sweeps:Sweep[]):BenchmarkRow[] {
 }
 export function filterBenchmarks(rows:BenchmarkRow[],stage:string,source:string,keyword:string,order:string) {
   const term=keyword.trim().toLowerCase()
-  return rows.filter(r=>(!stage||r.exercise.startsWith(stage))&&(!source||r.source===source)&&
+  return rows.filter(r=>(!stage||stageOf(r.exercise)===stage)&&(!source||r.source===source)&&
     [r.exercise,r.name,r.step??'',r.unit,r.hash,r.axis??''].some(v=>v.toLowerCase().includes(term)))
     .sort((a,b)=>order==='name'?a.name.localeCompare(b.name):order==='value'?b.value-a.value:b.at.localeCompare(a.at))
 }

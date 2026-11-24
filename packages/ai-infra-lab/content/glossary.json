@@ -3439,5 +3439,773 @@
       "zh": "一张维修单转派后产生三张催办单，收件箱的增长不等于多了三处故障。",
       "en": "Three chasers on a repair ticket inflate the inbox without creating three more faults."
     }
+  },
+  {
+    "term": "think-budget-cap",
+    "firstLessonId": "AA01",
+    "title": {
+      "zh": "思考令牌预算上限",
+      "en": "Think-budget token cap"
+    },
+    "short": {
+      "zh": "扣除提示和回答保底长度后，单个请求允许在内部推理阶段生成的最大词元数。",
+      "en": "Maximum tokens a request may generate during internal reasoning after subtracting prompt length and answer reserve."
+    },
+    "analogy": {
+      "zh": "考场上先留出填涂答题卡和书写终稿的时间与格数，余下的草稿纸页数才是演算上限。",
+      "en": "Reserving lines for the final answer sheet first leaves the remaining scratch-paper margin as the reasoning limit."
+    }
+  },
+  {
+    "term": "forced-thinking-stop",
+    "firstLessonId": "AA01",
+    "title": {
+      "zh": "强制思考收尾标记",
+      "en": "Forced thinking stop tag"
+    },
+    "short": {
+      "zh": "思考步数触及预算上限时由调度器强制注入的阶段切换词元，驱动模型进入回答生成。",
+      "en": "A delimiter token injected by the runtime at budget exhaustion to force transition from reasoning to final response."
+    },
+    "analogy": {
+      "zh": "计时铃响后监考员要求立刻合上草稿本并在答卷区落笔写出结论，避免交白卷。",
+      "en": "A bell signaling examinees to close their scratch pads immediately and transcribe a complete conclusion onto the answer sheet."
+    }
+  },
+  {
+    "term": "cow-kv-block-tree",
+    "firstLessonId": "AA02",
+    "title": {
+      "zh": "写时复制键值块树",
+      "en": "Copy-on-write KV block tree"
+    },
+    "short": {
+      "zh": "将多条推理分支的逻辑 KV 历史组织为树状块指针，分叉共享祖先页，仅对分化后缀新开物理页。",
+      "en": "A tree mapping logical KV histories across reasoning paths onto shared ancestor physical pages and private divergent suffixes."
+    },
+    "analogy": {
+      "zh": "同班几位同学合用同一套印好的例题册读前两章，只在各自往后演算时贴上自己的便签纸。",
+      "en": "Classmates read the same printed textbook chapters together and attach separate sticky notes only where their solutions diverge."
+    }
+  },
+  {
+    "term": "branch-refcount-reclaim",
+    "firstLessonId": "AA02",
+    "title": {
+      "zh": "分支引用计数回收",
+      "en": "Branch reference-count reclaim"
+    },
+    "short": {
+      "zh": "为每个物理 KV 块记录活跃引用路径数，剪枝时递减计数并在计数归零时安全归还空闲页池。",
+      "en": "Tracking active path references per KV block so pruning decrements counts and frees a page only when its count hits zero."
+    },
+    "analogy": {
+      "zh": "多组共用投影仪的会议室里，必须等到最后一个讨论组离开才关掉设备电源。",
+      "en": "A shared projector stays powered until the final breakout team leaves the conference room."
+    }
+  },
+  {
+    "term": "process-reward-model",
+    "firstLessonId": "AA03",
+    "title": {
+      "zh": "过程奖励打分模型",
+      "en": "Process reward model (PRM)"
+    },
+    "short": {
+      "zh": "对推理链中每个中间推理步骤而非仅对最终结果输出局部正确度评估的评分模型。",
+      "en": "A verifier model that evaluates each intermediate reasoning step rather than waiting for the final answer."
+    },
+    "analogy": {
+      "zh": "数学老师在学生写完每一步变形后就批注对错，不用等到最后算出错误得数才翻回来找茬。",
+      "en": "A math coach checks each intermediate equation line right away instead of grading only the final boxed number."
+    }
+  },
+  {
+    "term": "prm-beam-pruning",
+    "firstLessonId": "AA03",
+    "title": {
+      "zh": "过程奖惩早停剪枝",
+      "en": "PRM early-stop beam pruning"
+    },
+    "short": {
+      "zh": "根据累积过程分剔除低于阈值的路径并按束宽上限截断幸存推理分支的调度策略。",
+      "en": "Halting paths below a PRM confidence threshold and capping survivors at beam_width to reclaim KV memory early."
+    },
+    "analogy": {
+      "zh": "登山领队在二号营地就劝退偏离路标且体力不足的小组，集中补给保障顶峰冲刺队。",
+      "en": "A mountaineering guide turns back off-route rope teams at camp two so supplies concentrate on the lead ascent group."
+    }
+  },
+  {
+    "term": "test-time-compute-routing",
+    "firstLessonId": "AA04",
+    "title": {
+      "zh": "测试时算力难度路由",
+      "en": "Test-time compute difficulty routing"
+    },
+    "short": {
+      "zh": "依据查询不确定度或预期收益在推理阶段动态选择分支数和最大思考深度的机制。",
+      "en": "Dynamically selecting search width and reasoning depth per query based on uncertainty estimates and latency headroom."
+    },
+    "analogy": {
+      "zh": "急救中心分诊台根据伤情轻重分配人力：轻度扭伤由单名护士快速包扎，复合重伤才调集多学科手术团队。",
+      "en": "A triage nurse sends one medic for a minor sprain while dispatching a full multi-specialist team for severe trauma."
+    }
+  },
+  {
+    "term": "sla-branch-budgeting",
+    "firstLessonId": "AA04",
+    "title": {
+      "zh": "服务时限分支预算",
+      "en": "SLA-bounded branch budgeting"
+    },
+    "short": {
+      "zh": "在全局并发算力上限和单请求截止时刻的双重约束下对并发搜索分支进行准入与降级。",
+      "en": "Admitting or downgrading search branches under joint per-request latency deadlines and batch compute-budget ceilings."
+    },
+    "analogy": {
+      "zh": "晚高峰餐厅后厨在备餐台快满时暂时停接复杂多道硬菜，改推可快出的简餐套餐保住上菜时效。",
+      "en": "A restaurant kitchen pauses slow multi-course specials during rush hour and routes orders to fast combos to meet dining wait limits."
+    }
+  },
+  {
+    "term": "colocated-tidal-memory",
+    "firstLessonId": "AB01",
+    "title": {
+      "zh": "共置显存潮汐切换",
+      "en": "Colocated tidal memory"
+    },
+    "short": {
+      "zh": "训练器与推理引擎共享同一批 GPU，在阶段边界轮流休眠释放动态缓存并将峰值水位让给对方。",
+      "en": "Alternating dynamic HBM ownership between colocated trainer and rollout processes via explicit Sleep and Wake barriers."
+    },
+    "analogy": {
+      "zh": "一条潮汐运河船闸把同一座水池分时段放水给远洋货轮进港和内河驳船检修使用。",
+      "en": "A tidal canal lock alternately fills a shared basin for ocean freighters and drains it so harbor barges can be serviced."
+    }
+  },
+  {
+    "term": "kv-sleep-eviction",
+    "firstLessonId": "AB01",
+    "title": {
+      "zh": "采样休眠键值排空",
+      "en": "Rollout sleep KV eviction"
+    },
+    "short": {
+      "zh": "在切回策略反传前强制收回采样阶段申请的全部物理 KV 页并对泄漏块数做严格归零校验。",
+      "en": "Reclaiming all physical KV blocks allocated by inference engines prior to Actor backward and verifying zero leaked blocks."
+    },
+    "analogy": {
+      "zh": "仓库闭馆前把临时充气泳池完全放水收起，确保维修脚手架能平稳落到同一片地坪上。",
+      "en": "Draining a portable test tank completely at closing time so overhead scaffolding clears the exact same warehouse floor."
+    }
+  },
+  {
+    "term": "bucketed-weight-refit",
+    "firstLessonId": "AB02",
+    "title": {
+      "zh": "分桶权重广播重装",
+      "en": "Bucketed weight refit"
+    },
+    "short": {
+      "zh": "将多个零碎 FSDP 参数分片按字节上限顺序打包为连续缓冲区后执行全汇集分发以减少调度开销。",
+      "en": "Coalescing multiple small FSDP parameter shards up to a byte cap into contiguous buffers before collective weight synchronization."
+    },
+    "analogy": {
+      "zh": "货运站把散装螺钉和垫片按二十吨上限打进标准集装箱再吊装上船，避免为每颗螺丝发一辆专车。",
+      "en": "Consolidating loose bolts into twenty-ton intermodal containers before crane loading rather than dispatching one courier per screw."
+    }
+  },
+  {
+    "term": "monotonic-policy-version",
+    "firstLessonId": "AB02",
+    "title": {
+      "zh": "策略版本单调护栏",
+      "en": "Monotonic policy-version guard"
+    },
+    "short": {
+      "zh": "重装前核对新版本号是否严格大于本地当前版本，拒收过期或重复版本以保证各卡参数绝对一致。",
+      "en": "Checking incoming policy version > active version prior to weight overwrite so delayed replays cannot corrupt rollout replicas."
+    },
+    "analogy": {
+      "zh": "钢桥铆接班组在构件上逐道钢印只增不减的检验号，绝不允许昨天作废的旧图号盖过今日加固批号。",
+      "en": "Stamping strictly increasing inspection serials onto bridge girders so yesterday’s retired blueprint never overrides today’s reinforcement spec."
+    }
+  },
+  {
+    "term": "partial-rollout-preemption",
+    "firstLessonId": "AB03",
+    "title": {
+      "zh": "部分生成边界抢占",
+      "en": "Partial rollout preemption"
+    },
+    "short": {
+      "zh": "超出单轮生成上限的长轨迹在边界暂停并保存已算进度与诞生版本，等待下个周期接力解码。",
+      "en": "Suspending trajectories exceeding a wave step cap while preserving generated length and birth policy version for later resume."
+    },
+    "analogy": {
+      "zh": "烧制耗时极长的定制瓷胚在换班时暂挪到保温侧架，先让短周期常规釉料胚体顺利出窑。",
+      "en": "Moving an hours-long custom porcelain piece onto a warm holding rack at shift change so standard quick glazes clear the main kiln."
+    }
+  },
+  {
+    "term": "dynamic-rollout-backfill",
+    "firstLessonId": "AB03",
+    "title": {
+      "zh": "动态采样微批回填",
+      "en": "Dynamic rollout microbatch backfill"
+    },
+    "short": {
+      "zh": "新周期优先装配暂存的续跑尾项，再以新请求填满微批剩余容量以消除端到端空闲空隙。",
+      "en": "Scheduling suspended tail trajectories ahead of new prompts and packing small fresh items into leftover microbatch headroom."
+    },
+    "analogy": {
+      "zh": "木工坊开机后先把昨天铣到一半的板料装回空出的吸附工位，剩下的边缘台面再拼摆新领的短木方。",
+      "en": "Locking half-milled panels onto freshly cleared CNC vacuum tables first, then filling remaining bed space with short stock."
+    }
+  },
+  {
+    "term": "rollout-staleness-window",
+    "firstLessonId": "AB04",
+    "title": {
+      "zh": "采样陈旧度准入窗口",
+      "en": "Rollout staleness admission window"
+    },
+    "short": {
+      "zh": "样本生成版本与当前训练器版本之间允许的最大步差阈值，超限轨迹直接丢弃不参与反传。",
+      "en": "Maximum allowed version lag between rollout generation and actor optimization before dropping stale trajectories."
+    },
+    "analogy": {
+      "zh": "地面接收站根据电报时标筛除超过两圈轨道窗口延迟到达的遥测帧，确保姿态控制只采用鲜活观测。",
+      "en": "Ground controllers discarding orbital telemetry packets bearing clock lags beyond two passes so thrusters act only on fresh readings."
+    }
+  },
+  {
+    "term": "clipped-importance-sampling",
+    "firstLessonId": "AB04",
+    "title": {
+      "zh": "截断重要性采样",
+      "en": "Clipped importance sampling"
+    },
+    "short": {
+      "zh": "计算新旧策略概率比并设置上界封顶，以无偏近似修正轻微异步偏移并消除高方差尖刺。",
+      "en": "Capping policy probability ratios at an upper ceiling to correct mild off-policy lag while blocking high-variance gradient spikes."
+    },
+    "analogy": {
+      "zh": "蒸汽轮机进汽阀加装机械离心限压器，当管网突发高压冲击时把进汽推力死死压在安全额定档以下。",
+      "en": "A centrifugal steam governor capping intake valve lift whenever sudden boiler surges threaten to overspeed the turbine shaft."
+    }
+  },
+  {
+    "term": "spatiotemporal-patchify",
+    "firstLessonId": "AC01",
+    "title": {
+      "zh": "时空三维切块映射",
+      "en": "Spatiotemporal 3D patchify"
+    },
+    "short": {
+      "zh": "按时间与高宽块步长将四维视频潜张量切割重排为一维时空词元序列的输入投影方式。",
+      "en": "Partitioning 3D video latents across time, height, and width into flattened 1D token streams for transformer attention."
+    },
+    "analogy": {
+      "zh": "木工把一整块长方原木沿长宽厚三向均等截断成规格完全一致的实木拼花小方块。",
+      "en": "Sawing a rectangular timber block evenly along length, width, and thickness into uniform parquet cubes."
+    }
+  },
+  {
+    "term": "cfg-dual-branch-batching",
+    "firstLessonId": "AC01",
+    "title": {
+      "zh": "无分类器引导合批切换",
+      "en": "CFG dual-branch batching"
+    },
+    "short": {
+      "zh": "根据空闲显存决策将有条件与无条件去噪前向拼批并行算或是拆为两次顺序算以控住激活峰。",
+      "en": "Choosing between concatenated parallel CFG passes or memory-saving sequential passes against runtime HBM limits."
+    },
+    "analogy": {
+      "zh": "制卡车间对双面覆膜工位做选择：台面够宽就两卷同时压过热辊，空间局促则正反分两轮进膜。",
+      "en": "Feeding card sheets through two parallel laminator rollers when workbench space permits, or running front and back sequentially when tight."
+    }
+  },
+  {
+    "term": "ulysses-sequence-parallel",
+    "firstLessonId": "AC02",
+    "title": {
+      "zh": "Ulysses 序列并行",
+      "en": "Ulysses sequence parallelism"
+    },
+    "short": {
+      "zh": "通过集合 all_to_all 在序列并行与头并行之间转置张量布局以高效支持双向全视频注意力的并行策略。",
+      "en": "A distributed strategy switching between sequence-sharded and head-sharded layouts via all_to_all for exact bidirectional attention."
+    },
+    "analogy": {
+      "zh": "四位速记员各自记录同一段录音的四分之一时区文稿，临时交换活页使每人专责一位发言人全程校对后再拼回原页序。",
+      "en": "Four stenographers transcribe consecutive quarters of a recording, swap sheets so each edits one speaker end-to-end, then return pages to timeline order."
+    }
+  },
+  {
+    "term": "head-to-sequence-alltoall",
+    "firstLessonId": "AC02",
+    "title": {
+      "zh": "头维与序列维多对多转置",
+      "en": "Head-to-sequence all-to-all"
+    },
+    "short": {
+      "zh": "各进程先把本地张量沿头维（或序列维）均匀切片并通过 dist.all_to_all 成对重排组装完整另一维度。",
+      "en": "Partitioning local tensors along heads or tokens and exchanging slices via dist.all_to_all to reconstruct the full complementary axis."
+    },
+    "analogy": {
+      "zh": "四桌牌手将手里混花色的四副散牌按四种花色分类派发给对应桌长，使每位桌长立刻集齐一门完整长顺子。",
+      "en": "Four tables deal mixed-suit hands across tables by suit so each dealer holds one unbroken full-deck sequence of a single suit."
+    }
+  },
+  {
+    "term": "teacache-residual-reuse",
+    "firstLessonId": "AC03",
+    "title": {
+      "zh": "TeaCache 步间残差复用",
+      "en": "TeaCache inter-step residual reuse"
+    },
+    "short": {
+      "zh": "当相邻去噪步的时间条件调制漂移未破阈值时直接沿用上次计算的 DiT 网络输出以加速采样。",
+      "en": "Reusing the previously evaluated DiT residual block output when cumulative timestep modulation delta stays below tolerance."
+    },
+    "analogy": {
+      "zh": "气象站看到今晨气压变化幅度极小，直接沿用昨日绘好的高空等压线底图而暂不启动全网流体仿真计算。",
+      "en": "A weather desk reuses yesterday’s upper-air pressure contour overlay on calm mornings until barometric shift exceeds tolerance."
+    }
+  },
+  {
+    "term": "denoise-drift-threshold",
+    "firstLessonId": "AC03",
+    "title": {
+      "zh": "去噪累积漂移门限",
+      "en": "Denoise cumulative drift threshold"
+    },
+    "short": {
+      "zh": "控制连续跳过 DiT 主干步的最大可容忍相对特征漂移总量，跨越即强制重算刷新缓存。",
+      "en": "Upper tolerance on summed step-to-step feature deltas before forcing full transformer recomputation and resetting error."
+    },
+    "analogy": {
+      "zh": "恒温箱设定死区回差带宽：只要室内温降累计还没跌出设定容差，锅炉维持休眠以免频繁启停磨损阀门。",
+      "en": "A thermostat hysteresis band holding the furnace idle until cumulative room heat loss drops beyond the preset drift allowance."
+    }
+  },
+  {
+    "term": "vae-3d-tiling",
+    "firstLessonId": "AC04",
+    "title": {
+      "zh": "3D VAE 时空分块解码",
+      "en": "3D VAE spatiotemporal tiling"
+    },
+    "short": {
+      "zh": "按带有重叠加宽的滑动三维窗口逐块运行变分上采样器，将像素重构显存压进单块预算内。",
+      "en": "Decoding video latents in bounded overlapping 3D windows sequentially so peak activation memory stays constant."
+    },
+    "analogy": {
+      "zh": "摄影师用高倍显微镜头逐格分段拍摄整幅长卷壁画并拼合全貌，保证每格成像缓冲区不超出机身缓存容量。",
+      "en": "Photographing an oversize mural wall in shifting overlapping frames so each exposure fits cleanly inside the camera sensor buffer."
+    }
+  },
+  {
+    "term": "overlap-add-feathering",
+    "firstLessonId": "AC04",
+    "title": {
+      "zh": "交叠区线性羽化融合",
+      "en": "Overlap-add feathering"
+    },
+    "short": {
+      "zh": "在相邻解密瓦片共享边缘按互补线性坡度加权累加再除以总权重和以抹平拼接折痕。",
+      "en": "Blending shared borders across consecutive tiles with complementary linear ramp weights to cancel edge discontinuities."
+    },
+    "analogy": {
+      "zh": "裱画师把两幅邻接古画绢片边缘削出互补斜坡搭接上浆，使接缝处颜料过渡柔顺不见台阶。",
+      "en": "Joining parchment strips along beveled tapered borders so adjacent pigments merge smoothly with zero step edge."
+    }
+  },
+  {
+    "term": "shard-indexed-tar",
+    "firstLessonId": "AD01",
+    "title": {
+      "zh": "分片归档字节索引",
+      "en": "Shard-indexed archive storage"
+    },
+    "short": {
+      "zh": "将大量训练小样本顺序打入少数大容量连续分片文件，并以紧凑偏移索引表实现定长二分定位。",
+      "en": "Packing numerous tiny samples into contiguous shard files indexed by a compact sorted [sample_id, shard, offset, len] table."
+    },
+    "analogy": {
+      "zh": "档案馆把成箱零散野外勘测手稿装订进带连续页码的精装合订本，仅用一页薄薄总目录卡就精准定位任意页码。",
+      "en": "Binding boxes of loose survey slips into numbered hardcover volumes navigated from a single thin catalog index card."
+    }
+  },
+  {
+    "term": "range-read-coalescing",
+    "firstLessonId": "AD01",
+    "title": {
+      "zh": "区间读取合并与读放大",
+      "en": "Range-read coalescing"
+    },
+    "short": {
+      "zh": "把同分片中彼此间隔小于阈值的小范围请求拼合成单次大块顺序读取以换取更少 IOPS 往返开销。",
+      "en": "Merging nearby byte-range GETs on a shard separated by small gaps into one contiguous read to slash request round-trips."
+    },
+    "analogy": {
+      "zh": "档案库取件员推车路过书架时把相隔不到两格的两份卷宗连带中间空盒一并抱出，省得来回多跑一趟电梯。",
+      "en": "An archivist pulling one continuous shelf span covering adjacent call numbers in a single cart trip instead of repeating elevator walks."
+    }
+  },
+  {
+    "term": "deterministic-resume-sampler",
+    "firstLessonId": "AD02",
+    "title": {
+      "zh": "确定性断点续训采样器",
+      "en": "Deterministic resume data sampler"
+    },
+    "short": {
+      "zh": "依靠跨进程一致的轮次置换规则与全局游标定位，使作业崩溃重启后的剩余样本分布精确延续先前状态。",
+      "en": "A distributed sampler combining reproducible epoch ordering and exact cursor tracking so restarted jobs never drop or repeat data."
+    },
+    "analogy": {
+      "zh": "同步接力赛的计分长卷为每段交接标明精确米数路标，即使暴雨中断重赛也能回到原定刻度线接着完成剩余路段。",
+      "en": "Marking exact milestone distances on a relay ledger so interrupted runners resume exact leg boundaries with zero skipped or repeated segments."
+    }
+  },
+  {
+    "term": "distributed-cursor-rollback",
+    "firstLessonId": "AD02",
+    "title": {
+      "zh": "分布式最小游标回滚",
+      "en": "Distributed min-cursor rollback"
+    },
+    "short": {
+      "zh": "多卡故障重启时经由全归约最小值统一退回所有工作节点共同已落实的安全步号，防止落后节点漏算数据。",
+      "en": "Reducing local committed progress via ReduceOp.MIN across ranks on restart so trailing workers never permanently lose buffered batches."
+    },
+    "analogy": {
+      "zh": "四支测绘小队遇突发停电撤离时，全队统一按进展最慢那队插下的基准木桩坐标重新出发补齐测区，确保不漏测一块地皮。",
+      "en": "Rolling all four survey crews back to the earliest verified benchmark stake after an outage so zero plots remain unmeasured."
+    }
+  },
+  {
+    "term": "three-tier-async-checkpoint",
+    "firstLessonId": "AD03",
+    "title": {
+      "zh": "三级异步检查点级联",
+      "en": "Three-tier async checkpointing"
+    },
+    "short": {
+      "zh": "按 HBM 快照入锁页主存、后台冲刷进本地 NVMe 再慢速异步上传对象存储的分层无阻断写盘机制。",
+      "en": "Decoupling HBM-to-pinned-RAM snapshots from background NVMe flushing and durable object uploads."
+    },
+    "analogy": {
+      "zh": "天文摄影队先用高速转接盒把玻璃底片底稿抢拍进便携胶片匣，望远镜随即转向拍下一天区，暗房卡车在车队行进途慢慢冲洗封装。",
+      "en": "An astronomy crew transfers telescope plates to fast film magazines so tracking resumes while darkroom trucks develop and crate prints behind."
+    }
+  },
+  {
+    "term": "pinned-ram-backpressure",
+    "firstLessonId": "AD03",
+    "title": {
+      "zh": "锁页缓冲背压门控",
+      "en": "Pinned-RAM backpressure gating"
+    },
+    "short": {
+      "zh": "当密集保存周期导致前序未刷净检查点填满主存固定区配额时，强制新保存暂停等候释槽以保住主机内存安全。",
+      "en": "Throttling new checkpoint captures whenever active un-flushed snapshots exhaust host pinned memory budgets."
+    },
+    "analogy": {
+      "zh": "画室湿画晾晒架一旦挂满，画师必须等最早那几幅颜料阴干撤架空出钩位，才能接续画下一幅新布面。",
+      "en": "Painters pause starting new canvases once the studio drying rack fills completely until the earliest oil layers cure and vacate hooks."
+    }
+  },
+  {
+    "term": "kv-content-hash-offload",
+    "firstLessonId": "AD04",
+    "title": {
+      "zh": "链式内容哈希分层卸载",
+      "en": "Chained-hash KV tier offload"
+    },
+    "short": {
+      "zh": "用父块哈希拼接当前块词元生成全局唯一内容主键，将冷热分离后的 KV 张量安全卸载复用。",
+      "en": "Keying cold KV blocks by chained SHA-256 digests of parent hash plus block tokens for collision-free cross-tier retrieval."
+    },
+    "analogy": {
+      "zh": "道路工程队在拆改立交桥旧梁时为每段预制构件漆上带前序节点编号的几何指纹码，后续新路开建可直接从堆料场精确吊回拼装。",
+      "en": "Stenciling geometry digests onto salvaged precast bridge girders so highway crews lift verified sections from storage yards instead of pouring fresh concrete."
+    }
+  },
+  {
+    "term": "frequency-gated-nvme-admission",
+    "firstLessonId": "AD04",
+    "title": {
+      "zh": "频次门控与带宽受限准入",
+      "en": "Frequency-gated bandwidth admission"
+    },
+    "short": {
+      "zh": "仅允许复用频率跨过阈值的热门缓存块在写带宽限额之内落入高速持久池，屏蔽一次性低价值写入。",
+      "en": "Permitting only multi-hit blocks into NVMe within per-tick byte caps so single-use requests cannot exhaust disk endurance."
+    },
+    "analogy": {
+      "zh": "工具保管室核对借还流水单，仅把一周借用两次以上的常用精密仪表放入恒温地下金库，其余临时小物件放门厅普通铁架。",
+      "en": "Checking tool-crib logs before dedicating climate-controlled vault lockers strictly to instruments checked out multiple times within capacity."
+    }
+  },
+  {
+    "term": "fsm-bitmask-decoding",
+    "firstLessonId": "AE01",
+    "title": {
+      "zh": "有限状态机位掩码解码",
+      "en": "FSM bitmask constrained decoding"
+    },
+    "short": {
+      "zh": "预先算好各文法状态下全体子词的合法通行布尔位图，将高昂规则解析挪到离线编译期完成。",
+      "en": "Precomputing per-state vocabulary allowance bitmasks from an automaton so decode-time syntax filtering avoids string regex matching."
+    },
+    "analogy": {
+      "zh": "在立铣床分度盘预先车好固定分孔档位板，操作员下刀时只要插销卡进允许孔位就能在物理上锁死非法角度。",
+      "en": "Machining a keyed rotary index plate on a milling turret so mechanical pins physically lock out disallowed bolt-hole angles."
+    }
+  },
+  {
+    "term": "logit-neg-inf-masking",
+    "firstLessonId": "AE01",
+    "title": {
+      "zh": "负无穷 Logit 屏蔽门控",
+      "en": "Logit negative-infinity masking"
+    },
+    "short": {
+      "zh": "按当前状态屏蔽位图把禁止词元的原始对数分值替换为负无穷，令概率归一后其选中几率严格归零。",
+      "en": "Setting disallowed token logits to -inf prior to sampling or argmax so invalid grammar tokens carry exact zero probability."
+    },
+    "analogy": {
+      "zh": "铁路调度信号台把未获批准进路的道岔电气联锁全部拉闸断电，哪怕列车脉冲给得再强也扳不进封锁支线。",
+      "en": "Pulling electrical interlock breakers on unauthorized tracks at a rail switchboard so no strong signal can move a train onto closed sidings."
+    }
+  },
+  {
+    "term": "salted-tenant-prefix",
+    "firstLessonId": "AE02",
+    "title": {
+      "zh": "加盐租户前缀空间隔离",
+      "en": "Salted tenant prefix isolation"
+    },
+    "short": {
+      "zh": "使用租户身份与秘钥作为 HMAC 盐值对词元块键签名，禁止跨租户共享或互相探测 KV 缓存页。",
+      "en": "Binding KV cache block keys with per-tenant HMAC salts so identical prompts never collide or leak hit state across tenants."
+    },
+    "analogy": {
+      "zh": "替不同实验团队定制几何齿槽错开的专享钥匙芯筒，即便两队锁着完全同款的资料圆筒也绝不能互开抽屉。",
+      "en": "Punching unique geometric keyway wards into lock cylinders per lab team so identical canister shapes still require distinct keys."
+    }
+  },
+  {
+    "term": "constant-time-ttft-padding",
+    "firstLessonId": "AE02",
+    "title": {
+      "zh": "等时量子桶化首字填充",
+      "en": "Constant-time quantized TTFT padding"
+    },
+    "short": {
+      "zh": "将实际响应时延钳位到统一底限以上并向上取整到时间槽倍数，抹平缓存命中和冷算之间的耗时指纹差异。",
+      "en": "Padding and bucket-quantizing response latency above a minimum floor so observers cannot distinguish cache hits from misses."
+    },
+    "analogy": {
+      "zh": "外交邮局把所有快信慢件统一装袋等到每整点钟声敲响再同时放行发出，使墙外观察者完全猜不出包裹调档快慢。",
+      "en": "Holding outgoing express and archive dispatches until fixed hourly bell dispatches so outside watchers learn zero internal retrieval timing."
+    }
+  },
+  {
+    "term": "sliding-holdback-guardrail",
+    "firstLessonId": "AE03",
+    "title": {
+      "zh": "流式前瞻滞后护栏",
+      "en": "Sliding lookahead guardrail"
+    },
+    "short": {
+      "zh": "在输出出口保留定长前瞻词元缓释区，确认前后拼接无违规后才放行最老安全头部，兼顾低首字延时与零漏出。",
+      "en": "Holding a fixed-width trailing token window at stream egress so only context-verified prefix tokens transmit to clients."
+    },
+    "analogy": {
+      "zh": "灌装流水线末端光学相机紧盯后方三只尚未贴封盒的药瓶，待连续检查合格的旧瓶走过剔除闸门才装进发运外箱。",
+      "en": "A conveyor optical inspector examining three trailing uncased bottles so verified earlier units drop into shipping cartons only once defect-free."
+    }
+  },
+  {
+    "term": "zero-leak-stream-abort",
+    "firstLessonId": "AE03",
+    "title": {
+      "zh": "零外泄截断急停机制",
+      "en": "Zero-leak stream abort"
+    },
+    "short": {
+      "zh": "在流途中或闭流扫描一经触发安全准则即刻截停推理并原地丢弃未发出缓冲池，绝不流向网络一字节危险内容。",
+      "en": "Halting inference immediately upon a policy hit and discarding all held suffixes so zero unsafe subwords reach the client."
+    },
+    "analogy": {
+      "zh": "风动邮政传送管道透视窗一旦扫出危险违禁标签立刻砸下快速铡刀风门，把整管夹带物全数堵死在入库分拣仓前。",
+      "en": "Tripping a fast pneumatic tube guillotine damper the instant an inspection sight glass flags a hazard tag before parcels exit."
+    }
+  },
+  {
+    "term": "multidim-dos-quota",
+    "firstLessonId": "AE04",
+    "title": {
+      "zh": "多维抗拒绝服务配额",
+      "en": "Multi-dimensional anti-DoS quota"
+    },
+    "short": {
+      "zh": "同步检查在途并发数、解码词元余量与缓存页驱逐额度三重约束，堵死低 QPS 高能耗攻击旁路。",
+      "en": "Simultaneously enforcing concurrent streams, token allowance, and cache eviction caps against asymmetric resource attacks."
+    },
+    "analogy": {
+      "zh": "航站安检入口把随身包件数、电子秤总重与长宽高限制框框全部摆在一起同步卡关，堵死只带一件却塞满实心铅块的投机客。",
+      "en": "Airport luggage checks enforcing bag count, weight scale, and sizing frame simultaneously so heavy scrap iron cannot bypass simple piece counts."
+    }
+  },
+  {
+    "term": "cache-eviction-flood",
+    "firstLessonId": "AE04",
+    "title": {
+      "zh": "缓存驱逐洪泛攻击",
+      "en": "Cache-eviction flood attack"
+    },
+    "short": {
+      "zh": "攻击者高频构造互不命中前缀的随机长请求强迫共享 LRU 缓存反复淘汰其他良性租户热前缀页池。",
+      "en": "Flooding unique unshareable prefixes at shared prefix caches to force-evict legitimate tenants’ hot KV blocks."
+    },
+    "analogy": {
+      "zh": "一批自动脚本往商场共享寄存柜密集塞入只需暂存五分钟的一次性广告传单信封，把付费长期租户的冷链生鲜箱全挤出主机柜。",
+      "en": "Automated bots stuffing one-time junk envelopes into shared locker banks specifically to force-eject long-term cold-storage crates."
+    }
+  },
+  {
+    "term": "fullstack-slos-coupling",
+    "firstLessonId": "AF01",
+    "title": {
+      "zh": "全链路服务目标耦合",
+      "en": "Full-stack SLO coupling"
+    },
+    "short": {
+      "zh": "多阶段流水线中前一组件放过的突发超额会在后级显存与延迟维度产生成倍叠加放大。",
+      "en": "Cross-layer dependency where slack enforcement in admission, caching, or pruning amplifies downstream latency and HBM pressure."
+    },
+    "analogy": {
+      "zh": "水电站上游进水闸混入泥沙若未及时拦清，下游溢洪阀与发电机调速器就会连锁出现水压剧烈震荡。",
+      "en": "Silt slipping past upstream hydro intake gates forces downstream spillway valves and turbine governors into coupled pressure oscillation."
+    }
+  },
+  {
+    "term": "cascade-oom-amplification",
+    "firstLessonId": "AF01",
+    "title": {
+      "zh": "级联显存溢出放大",
+      "en": "Cascade OOM amplification"
+    },
+    "short": {
+      "zh": "预算估算偏松与块池回收不幂等同时发生导致物理显存随请求波动持续泄露并最终崩盘的现象。",
+      "en": "Compound device exhaustion caused when unclipped allocation budgets meet non-idempotent block reclamation leaks."
+    },
+    "analogy": {
+      "zh": "冷库一条化霜排水管堵塞后积水蔓延到相邻压缩机线路板，最终引发整座冷库片区连环跳闸停机。",
+      "en": "A single clogged cold-storage defrost drain flooding adjoining aisles until neighboring compressor circuits trip in sequence."
+    }
+  },
+  {
+    "term": "cross-plane-weight-ckpt",
+    "firstLessonId": "AF02",
+    "title": {
+      "zh": "策略重装与断点联动",
+      "en": "Cross-plane refit-checkpoint lockstep"
+    },
+    "short": {
+      "zh": "分布式 RL 中确保参数版本与断点数据游标同步推进避免旧权重配合超前样本更新的系统协调规则。",
+      "en": "Lockstep coordination ensuring policy refit versions and deterministic dataset resume cursors advance without cross-version skew."
+    },
+    "analogy": {
+      "zh": "铁路调度中心把机车信号版次牌与油罐车补给单绑入同一联锁闭塞箱，绝不让老式司机拿着旧调度令拉走新货列。",
+      "en": "Interlocking rail signal-book serials with fueling waybills inside one dispatch box so crews never pull new rolling stock under retired orders."
+    }
+  },
+  {
+    "term": "end-to-end-goodput-audit",
+    "firstLessonId": "AF02",
+    "title": {
+      "zh": "端到端有效产出审计",
+      "en": "End-to-end RL goodput audit"
+    },
+    "short": {
+      "zh": "剔除因陈旧被丢弃轨迹与因版本不一致重算的浪费算力后，真实推进收敛的有效样本产出吞吐评估指标。",
+      "en": "Measuring genuine convergence throughput after subtracting discarded stale rollouts and duplicated checkpoint work."
+    },
+    "analogy": {
+      "zh": "螺栓加工厂只统计通过终检尺寸卡尺打包入箱的合格品净产量，而不拿车床空转总转数充当班组业绩。",
+      "en": "Auditing workshop productivity by finished gage-verified bolts crated per shift rather than counting raw spindle revolutions."
+    }
+  },
+  {
+    "term": "multimodal-io-to-vae-chain",
+    "firstLessonId": "AF03",
+    "title": {
+      "zh": "存储至 VAE 全链流水",
+      "en": "Storage-to-VAE pipeline chain"
+    },
+    "short": {
+      "zh": "从对象分片范围合读到时空切块注意力和末段 3D VAE 羽化输出贯穿始终的低阻高吞吐合成链路。",
+      "en": "Coordinated video generation path linking coalesced shard IO, HBM-bounded transformer passes, and tiled VAE reconstruction."
+    },
+    "analogy": {
+      "zh": "高速自动化饮料装瓶线由Bulk储罐进料、定量灌装嘴到末端热缩封膜连成一体，前后段速率精确匹配免除堵瓶或断供。",
+      "en": "A coordinated bottling line matching bulk tanker unloading, precision fill valves, and shrink-wrap sealing without starving or jamming downstream belts."
+    }
+  },
+  {
+    "term": "spatiotemporal-seam-fidelity",
+    "firstLessonId": "AF03",
+    "title": {
+      "zh": "时空瓦片接缝保真度",
+      "en": "Spatiotemporal tile seam fidelity"
+    },
+    "short": {
+      "zh": "分块视频解码后邻接块在空间像素边沿和时间过渡帧处保持亮度、纹理连贯无可见条纹的重建质量准则。",
+      "en": "Reconstruction smoothness across overlapping 3D tile boundaries ensuring clips stitch with zero brightness steps or flicker lines."
+    },
+    "analogy": {
+      "zh": "航拍测绘无人机将连片相邻航带的照片在重迭边缘逐格匹配曝光并斜坡融合，使百里荒漠拼接成品浑然一体。",
+      "en": "Matching exposure and tapered overlap across adjacent drone survey strips so broad desert terrain stitches evenly from edge to edge."
+    }
+  },
+  {
+    "term": "zero-trust-serving-pod",
+    "firstLessonId": "AF04",
+    "title": {
+      "zh": "零信任多租户安全推理舱",
+      "en": "Zero-trust serving pod"
+    },
+    "short": {
+      "zh": "在单一服务进程单元内部同时落地语法强制约束、租户密码学隔离与前瞻零泄露流审核的纵深防护架构。",
+      "en": "A defense-in-depth serving architecture enforcing schema masks, salted cache namespaces, and buffered moderation inside one pod."
+    },
+    "analogy": {
+      "zh": "远洋潜艇内部将每个耐压舱段安装独立水密舱门、专属空气滤毒塔和毒气报警阀，互不干涉隔离风险。",
+      "en": "Outfitting submarine compartments with independent watertight bulkheads, dedicated air scrubbers, and localized pressure alarms."
+    }
+  },
+  {
+    "term": "pod-backpressure-isolation",
+    "firstLessonId": "AF04",
+    "title": {
+      "zh": "容器级存储与安全背压隔离",
+      "en": "Pod backpressure isolation"
+    },
+    "short": {
+      "zh": "限制异步检查点占用宿主固定内存配额与流式前瞻缓冲上限，防阻滞波动把旁路多租户对话链路一道拽垮。",
+      "en": "Bounding async checkpoint pinned pools and moderation buffers so IO surges cannot starve concurrent serving streams."
+    },
+    "analogy": {
+      "zh": "大楼供水总管给各户加装黄铜独立溢流立管，避免某层浮球阀卡死时倒吸抽空整栋楼其他楼层水压。",
+      "en": "Installing independent brass overflow standpipes on boiler headers so one stuck valve cannot starve pressure across neighboring floors."
+    }
   }
 ]

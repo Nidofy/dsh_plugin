@@ -28,8 +28,8 @@ it('renders each lecture and embedded explorer in both locales and escapes suppl
     const { MarkdownView } = await import('../src/components/MarkdownView.tsx')
     const { LessonExplorer } = await import('../src/components/LessonExplorer.tsx')
     const c = await loadCatalog()
-    assert.equal(c.lessons.length,106)
-    assert.equal(new Set(c.lessons.map(l=>l.simulatorWidget).filter(Boolean)).size,27)
+    assert.equal(c.lessons.length,130)
+    assert.equal(new Set(c.lessons.map(l=>l.simulatorWidget).filter(Boolean)).size,33)
     const text = '<img src="example"> & <script>fixture</script>'
     for (const locale of ['zh', 'en'] as const) {
       for (const lesson of c.lessons) {
@@ -41,7 +41,7 @@ it('renders each lecture and embedded explorer in both locales and escapes suppl
             measuredPoints: [], simulatorExercise: { goalDescription: { zh: text, en: text }, onComplete() {} } }))
           assert.match(widget, /&lt;img/)
           assert.doesNotMatch(widget, /<(script|img)\b/i)
-          if (['I02', 'J01', 'K04', 'L03', 'M04','N02','O02','P01','Q03','R02','S01','T03','U02','V03','W02','Y01','Z04'].includes(lesson.id)) {
+          if (['I02', 'J01', 'K04', 'L03', 'M04','N02','O02','P01','Q03','R02','S01','T03','U02','V03','W02','Y01','Z04','AA03','AB03','AC03','AD03','AE03','AF03'].includes(lesson.id)) {
             for (const [, title] of widget.matchAll(/<title>([\s\S]*?)<\/title>/g)) {
               assert.ok(title?.trim() && !title.includes('<!--'), lesson.id + ' SVG tooltip must be a single text node')
             }
@@ -148,5 +148,39 @@ it('submits all five interactive explorers through their controls and the Host g
     await rm(dir,{recursive:true,force:true})
     dom.window.close()
     for (const name of ['window','document','IS_REACT_ACT_ENVIRONMENT']) Reflect.deleteProperty(globalThis,name)
+  }
+})
+
+it('renders per-module status indicators and failing-module jump banner in 5-file capstone editors', async () => {
+  const hook = enableJsx()
+  try {
+    const { MultiFileEditor } = await import('../src/components/MultiFileEditor.tsx')
+    const c = await loadCatalog()
+    const ex = c.lessons.find(l => l.id === 'AF01')!.exercises.find(e => e.kind === 'code')!
+    assert.equal(ex.projectFiles?.length, 5)
+    const activeRun = {
+      id: 'af01-run',
+      exerciseId: ex.id,
+      run_status: 'completed',
+      check_status: 'failed',
+      seed: 42,
+      config: {},
+      code: ex.starter,
+      codeHash: 'a'.repeat(64),
+      createdAt: '2026-01-01T00:00:00Z',
+      events: [
+        { type: 'check', name: 'allocate_stage_budget', step: 'allocate_stage_budget', passed: true },
+        { type: 'check', name: 'reclaim_cow_branches', step: 'reclaim_cow_branches', passed: false, message: { zh: '<bad>', en: '<bad>' } },
+      ],
+    } as RunRecord
+    const html = renderToStaticMarkup(
+      createElement(MultiFileEditor, { exercise: ex, locale: 'en', value: ex.starter, activeRun, onChange: () => {}, label: 'module' }),
+    )
+    assert.match(html, /ail-mod-dot is-passed/)
+    assert.match(html, /ail-mod-dot is-failed/)
+    assert.match(html, /ail-mod-alert/)
+    assert.doesNotMatch(html, /<bad>/)
+  } finally {
+    hook.deregister()
   }
 })

@@ -59,6 +59,7 @@ const visualSelector = {
   'hybrid-attention':'.ail-model-plot svg','multimodal-pipeline':'.ail-model-plot svg','swizzle-pipeline':'.ail-bank-grid',
   'register-pressure':'svg','sparsity-rotation':'svg','dualpipe-overlap':'svg','ann-index':'svg','finops-power':'svg','cascade-timeline':'svg',
   'cluster-router':'.ail-model-plot svg','reliability-goodput':'.ail-model-plot svg','attention-pattern':'.ail-pattern-grid svg',
+  'reasoning-tree':'svg','rl-rollout':'svg','diffusion-pipeline':'svg','storage-pipeline':'svg','guardrail-serving':'svg','fullstack-capstone':'svg',
 }
 
 async function openLesson(page, lesson, lang) {
@@ -116,7 +117,7 @@ try {
     }
   }
   const widgets=catalog.lessons.filter(l=>l.simulatorWidget)
-  assert.equal(new Set(widgets.map(l=>l.simulatorWidget)).size,27)
+  assert.equal(new Set(widgets.map(l=>l.simulatorWidget)).size,33)
   browser=await launchBrowser()
   const errors=[], records=[], themes={}, titles=new Map()
   const panelChecks=[]
@@ -137,7 +138,7 @@ try {
       }
       await page.goto(origin)
       await page.locator('.ail-locale-switch').getByRole('button',{name:lang==='zh'?'中文':'EN',exact:true}).click()
-      assert.equal(await page.locator('.ail-lesson-item').count(),106)
+      assert.equal(await page.locator('.ail-lesson-item').count(),130)
       assert.equal(await page.locator('.ail-main-tabs [role=tab]').count(),5)
       for (const lesson of widgets) {
         await openLesson(page,lesson,lang)
@@ -175,7 +176,7 @@ try {
           // Technical tokens (FP32, GPipe, etc.) are shared. Full English sentences are not.
           assert.doesNotMatch(metrics.text,/\b(?:[A-Za-z]{3,} ){4,}[A-Za-z]{3,}\b/,lesson.id+' Chinese widget')
         }
-        if (lesson.id[0]!=='A') {
+        if (lesson.stage!=='A') {
           const presets=panel.locator('.ail-presets button')
           assert.equal(await presets.count(),lesson.simulatorWidget==='ann-index'?4:3)
           await presets.nth(1).click()
@@ -379,9 +380,9 @@ try {
       await page.locator('.ail-overview-diagnostics > summary').click()
       await measure('overview-radar',page.locator('.ail-overview-diagnostics .ail-radar svg'))
       const placement=page.locator('.ail-placement');await placement.locator('summary').click()
-      for(const [i,key] of [1,1,2,1,0,2,1,0,0,2,0,1,0,1,2,1,1,0,2,1].entries())await placement.locator('fieldset').nth(i).getByRole('radio').nth(key).check()
+      for(const [i,key] of [1,1,2,1,0,2,1,0,0,2,0,1,0,1,2,1,1,0,2,1,1,0,1,1].entries())await placement.locator('fieldset').nth(i).getByRole('radio').nth(key).check()
       await placement.getByRole('button',{name:lang==='zh'?'查看建议起点':'Find my starting unit'}).click()
-      await placement.getByRole('button',{name:/20\/20/}).waitFor()
+      await placement.getByRole('button',{name:/24\/24/}).waitFor()
       await measure('placement',placement)
       await page.locator('.ail-main-tabs [role=tab]').nth(2).click()
       const wall=page.locator('.ail-benchmark')
@@ -394,7 +395,9 @@ try {
         assert.match(await readFile(await (await csv).path(),'utf8'),/B05-code/)
       }
       await measure('records-radar',page.locator('.ail-records-stack .ail-radar svg'))
-      assert.equal(await page.locator('.ail-radar tbody tr').count(),22)
+      assert.equal(await page.locator('.ail-radar tbody tr').count(),27)
+      assert.equal(await page.locator('.ail-records-stack .ail-pillar-filter button').count(),9)
+      await measure('study-sprint',page.locator('.ail-records-stack .ail-study-sprint'))
       const download=page.waitForEvent('download')
       await page.locator('.ail-report-export').click()
       const artifact=await download;assert.match(artifact.suggestedFilename(),/\.md$/)
@@ -419,9 +422,9 @@ try {
       await blueprint.getByRole('button',{name:planName+' · r1'}).waitFor()
       const reviewFile=page.waitForEvent('download');await blueprint.getByRole('button',{name:lang==='zh'?'导出双语评审单':'Export bilingual review'}).click()
       assert.match(await readFile(await (await reviewFile).path(),'utf8'),/Roofline MFU ceiling/)
-      const track=page.locator('.ail-track-controls select');assert.equal(await track.locator('option').count(),11);await track.selectOption('incident')
-      await page.waitForFunction(()=>document.querySelectorAll('.ail-lesson-item').length===18)
-      await track.selectOption('all');await page.waitForFunction(()=>document.querySelectorAll('.ail-lesson-item').length===106)
+      const track=page.locator('.ail-track-controls select');assert.equal(await track.locator('option').count(),13);await track.selectOption('incident')
+      await page.waitForFunction(()=>document.querySelectorAll('.ail-lesson-item').length===22)
+      await track.selectOption('all');await page.waitForFunction(()=>document.querySelectorAll('.ail-lesson-item').length===130)
       await openLesson(page,catalog.lessons.find(l=>l.id==='M04'),lang)
       const star=page.locator('.ail-star')
       if(await star.getAttribute('aria-pressed')!=='true'){await star.click();await page.waitForFunction(()=>document.querySelector('.ail-star')?.getAttribute('aria-pressed')==='true')}
@@ -431,7 +434,7 @@ try {
       console.log('PASS browser',dpr+'x',theme,lang,widgets.length+' widgets and a saved neutral explanation')
     } finally { await context.close() }
   }
-  assert.equal(records.length,216)
+  assert.equal(records.length,264)
   assert.notEqual(themes.light.bg,themes.dark.bg)
   const archive=JSON.parse(await rpc('exportData'))
   assert.equal(archive.answers.filter(a=>a.exerciseId==='X01-design' && a.status==='inconclusive').length,submissions)

@@ -11,8 +11,17 @@ import {lessonsW} from '../src/curriculum/lessons-w.ts'
 import {lessonsY} from '../src/curriculum/lessons-y.ts'
 
 import {lessonsZ} from '../src/curriculum/lessons-z.ts'
+import {lessonsAA} from '../src/curriculum/lessons-aa.ts'
+import {lessonsAB} from '../src/curriculum/lessons-ab.ts'
+import {lessonsAC} from '../src/curriculum/lessons-ac.ts'
+import {lessonsAD} from '../src/curriculum/lessons-ad.ts'
+import {lessonsAE} from '../src/curriculum/lessons-ae.ts'
+import {lessonsAF} from '../src/curriculum/lessons-af.ts'
 
-const units = [...lessonsT,...lessonsU,...lessonsV,...lessonsW,...lessonsY,...lessonsZ]
+const units = [
+  ...lessonsT, ...lessonsU, ...lessonsV, ...lessonsW, ...lessonsY, ...lessonsZ,
+  ...lessonsAA, ...lessonsAB, ...lessonsAC, ...lessonsAD, ...lessonsAE, ...lessonsAF,
+]
 
 /** Emit the same three JSON resources used by older installed hosts and offline renderers. */
 export async function writeCurriculumContent(base, version) {

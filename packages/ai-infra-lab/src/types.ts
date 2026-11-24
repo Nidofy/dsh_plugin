@@ -1,6 +1,7 @@
 import type { BenchmarkRow } from './benchmark-wall.ts'
 import type { DrillSetup, DrillStatus } from './drill.ts'
 import type {BlueprintConfig,SavedBlueprint} from './blueprint.ts'
+import type { StudyPlan } from './study-plan.ts'
 import type {TrackId} from './tracks.ts'
 
 export type RunStatus =
@@ -63,7 +64,7 @@ export interface StepContract {
   title: BilingualText
 }
 
-export type SimulatorWidgetKind = 'bit-layout' | 'roofline' | 'gpu-coalescing' | 'memory-waterfall' | 'pipeline-schedule' | 'serving-scheduler' | 'capacity-planner' | 'graph-fusion' | 'kv-architecture' | 'moe-routing' | 'quantization-error' | 'speculative-radix' | 'parallelism-4d' | 'topology-traffic' | 'rl-pipeline' | 'hybrid-attention' | 'multimodal-pipeline' | 'swizzle-pipeline' | 'cluster-router' | 'reliability-goodput' | 'attention-pattern' | 'register-pressure' | 'sparsity-rotation' | 'dualpipe-overlap' | 'ann-index' | 'finops-power' | 'cascade-timeline'
+export type SimulatorWidgetKind = 'bit-layout' | 'roofline' | 'gpu-coalescing' | 'memory-waterfall' | 'pipeline-schedule' | 'serving-scheduler' | 'capacity-planner' | 'graph-fusion' | 'kv-architecture' | 'moe-routing' | 'quantization-error' | 'speculative-radix' | 'parallelism-4d' | 'topology-traffic' | 'rl-pipeline' | 'hybrid-attention' | 'multimodal-pipeline' | 'swizzle-pipeline' | 'cluster-router' | 'reliability-goodput' | 'attention-pattern' | 'register-pressure' | 'sparsity-rotation' | 'dualpipe-overlap' | 'ann-index' | 'finops-power' | 'cascade-timeline' | 'reasoning-tree' | 'rl-rollout' | 'diffusion-pipeline' | 'storage-pipeline' | 'guardrail-serving' | 'fullstack-capstone'
 
 export interface SimulatorTargetSpec {
   widget: SimulatorWidgetKind
@@ -104,7 +105,7 @@ export interface Exercise {
 
 export interface Lesson {
   id: string
-  stage: 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I' | 'J' | 'K' | 'L' | 'M' | 'N' | 'O' | 'P' | 'Q' | 'R' | 'S' | 'T' | 'U' | 'V' | 'W' | 'Y' | 'Z'
+  stage: 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I' | 'J' | 'K' | 'L' | 'M' | 'N' | 'O' | 'P' | 'Q' | 'R' | 'S' | 'T' | 'U' | 'V' | 'W' | 'Y' | 'Z' | 'AA' | 'AB' | 'AC' | 'AD' | 'AE' | 'AF'
   title: BilingualText
   summary: BilingualText
   prerequisites: string[]
@@ -252,6 +253,7 @@ export interface Overview {
   activeTrack:TrackId
   blueprints:SavedBlueprint[]
   placement: {answers:number[];revision:number}
+  studyPlan: StudyPlan
   sweeps:Sweep[]
   profileId: string
   profileRevision: number
@@ -294,6 +296,7 @@ export interface InfraLabApi {
   saveBlueprint(name:string,config:BlueprintConfig,revision:number):Promise<SavedBlueprint>
   deleteBlueprint(name:string,revision:number):Promise<void>
   savePlacement(answers:number[],revision:number):Promise<void>
+  saveStudyPlan(hoursPerWeek:number,revision:number):Promise<StudyPlan>
   learningReport():Promise<string>
   workspace(id: string, signal?: AbortSignal): Promise<Workspace>
   environment(): Promise<EnvironmentStatus>

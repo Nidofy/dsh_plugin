@@ -1,6 +1,7 @@
 import type { BilingualText, DataSourceKind, EstimateSpec, Exercise, GlossaryEntry, Incident, Lesson, ProjectFile, QuizSpec, ResourceProfile, SimulatorTargetSpec } from '../types.ts'
 
-import {canonicalProject} from '../projects.ts'
+import { canonicalProject } from '../projects.ts'
+import { stageOf } from '../stage-id.ts'
 
 export type Pair = readonly [zh: string, en: string]
 export const bilingual = ([zh, en]: Pair): BilingualText => ({zh, en})
@@ -99,7 +100,7 @@ export function defineUnit(unit: UnitSource): {lesson: Lesson; glossary: Glossar
     ...(activity.simulator && {simulator:activity.simulator}), ...(activity.quiz && {quiz:activity.quiz}),
     ...(activity.estimate && {estimate:activity.estimate})}
   return {
-    lesson:{id, stage:id[0] as Lesson['stage'], prerequisites:unit.prerequisites, title:bilingual(unit.title),
+    lesson:{id, stage:stageOf(id) as Lesson['stage'], prerequisites:unit.prerequisites, title:bilingual(unit.title),
       objectives:[bilingual(unit.objective)], summary:bilingual(unit.summary), body:{zh:lecture(unit,0), en:lecture(unit,1)},
       ...(unit.widget && {simulatorWidget:unit.widget}), exercises:[exercise,{
         ...base,id:id+'-code',kind:'code',title:bilingual(code.title),prompt:bilingual(code.prompt),hints:code.hints.map(bilingual),

@@ -1,4 +1,5 @@
-import { parallelGrade } from './grading-batches.ts'
+import { parallelGrade, parallelGradeLimit } from './grading-batches.ts'
+import { defaultStudyPlan, type StudyPlan } from './study-plan.ts'
 import { createHash, randomUUID } from 'node:crypto'
 import { drillLimit, drillQuestions, drillResults, startDrill, finishDrill, type DrillAttempt, type DrillSession, type DrillStatus } from './drill.ts'
 import { simulatorEvidence } from './simulator-core.ts'
@@ -203,7 +204,7 @@ export class Engine {
     })
   }
   savePlacement(answers:unknown,revision:unknown) {
-    if(!Array.isArray(answers)||answers.length!==placementQuestions.length)throw Error('请完成二十题自测 / Complete all twenty placement questions')
+    if(!Array.isArray(answers)||answers.length!==placementQuestions.length)throw Error('请完成二十四题自测 / Complete all twenty-four placement questions')
     assessPlacement(answers)
     this.store.transaction(()=>{
       const saved=this.store.get('placement',{answers:[] as number[],revision:0})
@@ -212,8 +213,30 @@ export class Engine {
     })
   }
 
+  saveStudyPlan(hoursPerWeek:unknown,revision:unknown):StudyPlan {
+    if(typeof hoursPerWeek!=='number'||!Number.isSafeInteger(hoursPerWeek)||hoursPerWeek<1||hoursPerWeek>40)
+      throw Error('每周目标学时需为 1 至 40 的整数 / Weekly hours must be an integer between 1 and 40')
+    return this.store.transaction(()=>{
+      const saved=this.store.get<StudyPlan>('studyPlan',defaultStudyPlan)
+      if(!Number.isSafeInteger(revision)||revision!==saved.revision)
+        throw Error('学习计划已变更，请刷新后复核 / Study plan changed; refresh and retry')
+      const next:StudyPlan={hoursPerWeek,revision:saved.revision+1,updatedAt:new Date().toISOString()}
+      this.store.set('studyPlan',next)
+      return next
+    })
+  }
+
   learningReport() {
-    return learningReport(this.catalog,this.store.evidence(),this.store.runs(),this.store.sweeps())
+    return learningReport(
+      this.catalog,
+      this.store.evidence(),
+      this.store.runs(),
+      this.store.sweeps(),
+      this.store.get<StudyPlan>('studyPlan',defaultStudyPlan),
+      this.store.get<TrackId>('activeTrack','all'),
+      this.store.get<ReviewItem[]>('reviews',[]),
+      this.store.get<string[]>('fastTrackedLessons',[]),
+    )
   }
 
   private closeDrill(attempt:DrillAttempt,now:number) {
@@ -264,6 +287,7 @@ export class Engine {
       activeTrack:this.store.get<TrackId>('activeTrack','all'),
       blueprints:this.store.get<SavedBlueprint[]>('blueprints',[]),
       placement:this.store.get('placement',{answers:[],revision:0}),
+      studyPlan:this.store.get<StudyPlan>('studyPlan',defaultStudyPlan),
       sweeps:this.store.sweeps(),
       profileRevision: this.store.get('profileRevision', 0),
       catalog: {
@@ -436,7 +460,7 @@ export class Engine {
       throw Error('Selected activity does not run in the container runner')
     }
     const parallel=parallelGrade(exercise)
-    if (this.active.size >= 3 || (this.active.size>0 && (!parallel || [...this.active.values()].some(r=>!r.parallel)))) {
+    if (this.active.size >= parallelGradeLimit() || (this.active.size>0 && (!parallel || [...this.active.values()].some(r=>!r.parallel)))) {
       throw Error('已有运行中的实验，请等待完成或先取消 / Another run is already active')
     }
     this.assertText(code)

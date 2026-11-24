@@ -10,7 +10,7 @@ const headings = {
 }
 
 it('checks five ordered sections, a real diagram or table, prediction, takeaways and substantive prose in both languages', () => {
-  assert.equal(catalog.lessons.length, 106)
+  assert.equal(catalog.lessons.length, 130)
   for (const lesson of catalog.lessons) for (const locale of locales) {
     const body = lesson.body[locale]
     const label = lesson.id + '/' + locale
@@ -34,11 +34,11 @@ it('requires independent summaries, takeaways, analogies and locally meaningful 
   const bannedChinese = /在练习中分两步复现。|战情室|灵魂拷问|核心铁律|放之四海皆准|杀手锏|完美|彻底|灾难|惨案|革命|欢迎来到|深入探讨|至关重要|无缝衔接|赋能|显而易见|总而言之|不仅如此|让我们一起|值得注意的是|扮演着.{0,20}角色|。 /
   for (const locale of locales) {
     const analogies = catalog.glossary.map(entry => entry.analogy[locale].trim())
-    assert.equal(new Set(analogies).size,202,locale+' analogy reuse')
+    assert.equal(new Set(analogies).size,250,locale+' analogy reuse')
     for (const lesson of catalog.lessons) {
       const body = lesson.body[locale]
       assert.doesNotMatch(body, locale==='zh'?bannedChinese:bannedEnglish, lesson.id+'/'+locale)
-      if('TUVWYZ'.includes(lesson.stage)){
+      if(['T','U','V','W','Y','Z','AA','AB','AC','AD','AE','AF'].includes(lesson.stage)){
         const text=[lesson.summary,...lesson.objectives,...lesson.exercises.flatMap(ex=>[ex.title,ex.prompt,...ex.hints,...ex.commonErrors,
           ...(ex.steps??[]).map(step=>step.title),...(ex.incident?[ex.incident.symptoms,...ex.incident.telemetry.map(t=>t.label)]:[])])]
         for(const entry of text)assert.doesNotMatch(entry[locale],locale==='zh'?bannedChinese:bannedEnglish,lesson.id+'/'+locale)
@@ -62,7 +62,7 @@ it('requires independent summaries, takeaways, analogies and locally meaningful 
       }
     }
   }
-  assert.equal(catalog.lessons.flatMap(l=>l.exercises).filter(e=>e.kind==='code').length,102)
+  assert.equal(catalog.lessons.flatMap(l=>l.exercises).filter(e=>e.kind==='code').length,126)
 })
 
 // Coverage of the shorter text catches a copied prompt embedded inside a longer hint too.
@@ -77,7 +77,7 @@ function overlap(a: string, b: string): number {
 
 it('rejects repeated levels and more than 70 percent overlap with the question for every exercise', () => {
   const all = catalog.lessons.flatMap(lesson => lesson.exercises)
-  assert.equal(all.length, 213)
+  assert.equal(all.length, 261)
   for (const ex of all) for (const locale of locales) {
     assert.equal(ex.hints.length, 4, ex.id)
     const previous = [ex.prompt[locale]]
@@ -92,7 +92,7 @@ it('rejects repeated levels and more than 70 percent overlap with the question f
 
 it('checks each compiler and earlier microsteps for an unchanged signature and bilingual input, boundary and recurrence scaffolding', () => {
   const labs = catalog.lessons.filter(l => l.stage !== 'A').flatMap(l => l.exercises.filter(e => e.kind === 'code'))
-  assert.equal(labs.length, 94)
+  assert.equal(labs.length, 118)
   let total = 0
   for (const ex of labs) {
     const signatures = (code: string) => [...code.matchAll(/^def (\w+\([^\n]*\)):/gm)].map(m => m[1])
@@ -106,7 +106,7 @@ it('checks each compiler and earlier microsteps for an unchanged signature and b
       }
     }
   }
-  assert.equal(total, 194)
+  assert.equal(total, 250)
 })
 
 it('covers every exercise concept with a unique, bilingual, reachable glossary entry',()=>{
@@ -119,14 +119,15 @@ it('covers every exercise concept with a unique, bilingual, reachable glossary e
       assert.ok(entry[field][language].trim().length>1,entry.term+' '+field+'/'+language)
     assert.ok(catalog.lessons.some(l=>l.id===entry.firstLessonId))
   }
-  assert.equal(keys.size,202)
+  assert.equal(keys.size,250)
   const projects=catalog.lessons.flatMap(l=>l.exercises).filter(e=>e.projectFiles)
-  assert.equal(projects.length,16)
+  assert.equal(projects.length,20)
   for(const ex of projects){
+    const af=ex.id.startsWith('AF')
     const z=ex.id.startsWith('Z')
-    assert.equal(ex.projectFiles!.length,z?4:3)
-    assert.equal(ex.projectFiles!.filter(f=>f.editable).length,z?3:2)
-    if(z)assert.equal(ex.projectFiles!.filter(f=>f.readOnly).length,1)
+    assert.equal(ex.projectFiles!.length,af?5:z?4:3)
+    assert.equal(ex.projectFiles!.filter(f=>f.editable).length,af?4:z?3:2)
+    if(af||z)assert.equal(ex.projectFiles!.filter(f=>f.readOnly).length,1)
   }
   for(const lesson of catalog.lessons)for(const ex of lesson.exercises)for(const concept of ex.concepts)
     assert.ok(terms.has(concept.toLowerCase()),ex.id+' missing '+concept)

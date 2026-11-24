@@ -10,7 +10,8 @@ import sys
 import time
 
 OPS = ("spawn", "init", "compute", "send", "irecv", "reduce_scatter_tensor", "all_gather",
-       "all_reduce", "barrier", "complete", "broadcast", "reduce_scatter", "all_gather_into_tensor", "isend", "new_group")
+       "all_reduce", "barrier", "complete", "broadcast", "reduce_scatter", "all_gather_into_tensor",
+       "isend", "new_group", "all_to_all", "all_to_all_single")
 DEADLINE = 25
 
 
@@ -48,12 +49,39 @@ def _worker(rank, size, port, origin, states, hold, pipe, submission, step, case
                 return result
             return invoke
 
+        raw_irecv = getattr(dist, "irecv", None)
+        raw_isend = getattr(dist, "isend", None)
+
+        def all_to_all_compat(original):
+            def invoke(output_tensor_list, input_tensor_list, group=None, async_op=False):
+                try:
+                    return original(output_tensor_list, input_tensor_list, group=group, async_op=async_op)
+                except (NotImplementedError, RuntimeError) as err:
+                    msg = str(err).lower()
+                    if isinstance(err, RuntimeError) and "support" not in msg and "implement" not in msg:
+                        raise
+                    pg_rank = dist.get_rank(group)
+                    world = dist.get_world_size(group)
+                    if len(output_tensor_list) != world or len(input_tensor_list) != world:
+                        raise ValueError("all_to_all tensor list count must equal world size")
+                    reqs = []
+                    for peer in range(world):
+                        if peer != pg_rank:
+                            reqs.append(raw_irecv(output_tensor_list[peer], src=peer, group=group))
+                            reqs.append(raw_isend(input_tensor_list[peer].contiguous(), dst=peer, group=group))
+                    output_tensor_list[pg_rank].copy_(input_tensor_list[pg_rank])
+                    for req in reqs:
+                        req.wait()
+                    return None
+            return invoke
+
         with contextlib.ExitStack() as scope:
             for name in OPS[3:]:
                 if name == "complete" or not hasattr(dist, name):
                     continue
                 original = getattr(dist, name)
-                setattr(dist, name, monitored(name, original))
+                wrapped = all_to_all_compat(original) if name == "all_to_all" else original
+                setattr(dist, name, monitored(name, wrapped))
                 scope.callback(setattr, dist, name, original)
             states[rank] = OPS.index("compute")
             module = _load_submission(submission)
@@ -61,7 +89,10 @@ def _worker(rank, size, port, origin, states, hold, pipe, submission, step, case
             new_stages = {"weighted_token_dp_step":"o", "probe_and_locate_slow_pair":"r", "sync_vlm_gradient":"s",
                           "overlapped_ring_ag_matmul":"v", "zero3_allgather_forward_reducescatter_step":"v",
                           "elastic_gloo_checkpoint_resume":"y", "exchange_rotated_rows":"z",
-                          "retain_parameter_view":"z", "mean_gradient_shard":"z"}
+                          "retain_parameter_view":"z", "mean_gradient_shard":"z",
+                          "sync_fsdp_weight_bucket":"ab", "ulysses_sequence_attention":"ac",
+                          "sync_resume_epoch_stream":"ad", "gather_policy_bucket":"af",
+                          "align_cluster_resume":"af"}
             if step in new_stages:
                 from importlib import import_module
                 result = import_module("infra_sim.stage_" + new_stages[step]).rank_step(module,step,case,rank,tensor)
@@ -127,12 +158,22 @@ def run(submission, step, case, size=4):
         for rank in range(size):
             reader, writer = ctx.Pipe(duplex=False)
             local_case = case
-            if step in ("overlapped_ring_ag_matmul", "zero3_allgather_forward_reducescatter_step", "elastic_gloo_checkpoint_resume",
-                        "exchange_rotated_rows", "retain_parameter_view", "mean_gradient_shard"):
+            rank_case_stages = {
+                "overlapped_ring_ag_matmul": "v",
+                "zero3_allgather_forward_reducescatter_step": "v",
+                "elastic_gloo_checkpoint_resume": "y",
+                "exchange_rotated_rows": "z",
+                "retain_parameter_view": "z",
+                "mean_gradient_shard": "z",
+                "sync_fsdp_weight_bucket": "ab",
+                "ulysses_sequence_attention": "ac",
+                "sync_resume_epoch_stream": "ad",
+                "gather_policy_bucket": "af",
+                "align_cluster_resume": "af",
+            }
+            if step in rank_case_stages:
                 from importlib import import_module
-                stage = {"elastic_gloo_checkpoint_resume":"y", "exchange_rotated_rows":"z",
-                         "retain_parameter_view":"z", "mean_gradient_shard":"z"}.get(step,"v")
-                local_case = import_module("infra_sim.stage_" + stage).rank_case(step, case, rank, size)
+                local_case = import_module("infra_sim.stage_" + rank_case_stages[step]).rank_case(step, case, rank, size)
             worker = ctx.Process(target=_worker, args=(rank,size,port,origin,states,hold,writer,submission,step,local_case))
             worker.start()
             writer.close()

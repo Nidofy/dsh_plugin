@@ -10,7 +10,7 @@ const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
 
 const steps = [
   ['strict build and unit/behavior tests', full?node:npm, full?['scripts/build.mjs']:['test']],
-  ...(full ? [['106 bilingual units, glossary coverage, diagrams, scaffolds and progressive hints',node,['--experimental-transform-types','--test','tests/curriculum-quality.test.ts']]] : []),
+  ...(full ? [['130 bilingual units, glossary coverage, diagrams, scaffolds and progressive hints',node,['--experimental-transform-types','--test','tests/curriculum-quality.test.ts']]] : []),
   ['candidate package tarball', npm, ['pack', '--ignore-scripts', '--cache', '.build/npm-cache']],
   ['dual-baseline (rc.2 + rc.5) empty-cache offline installation', node, ['tests/install-check.mjs']],
 ]

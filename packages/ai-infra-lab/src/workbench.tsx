@@ -519,6 +519,12 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
     W:{zh:'向量检索与重排',en:'Vector Retrieval and Reranking'},
     Y:{zh:'集群能效与成本',en:'Cluster Energy and Cost'},
     Z:{zh:'跨层级联故障',en:'Cross-Layer Cascading Failures'},
+    AA:{zh:'推理链与测试时算力',en:'Test-Time Compute and Reasoning'},
+    AB:{zh:'大规模 RLVR 分布式训练',en:'Large-Scale RLVR Training'},
+    AC:{zh:'扩散模型与视频生成',en:'Diffusion and Video Systems'},
+    AD:{zh:'训练存储与异步检查点',en:'Training Storage and Checkpoints'},
+    AE:{zh:'推理安全与语法护栏',en:'Serving Safety and Guardrails'},
+    AF:{zh:'五文件全栈综合排障',en:'Full-Stack Capstone Engineering'},
   }
   const activeStage = currentLesson?.stage ?? overview.catalog.stage
   const activeStageTitle = stageTitles[activeStage]
@@ -809,7 +815,7 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
           )}
 
           {showTopology&&tab==='lesson'&&<details className="ail-card ail-overview-diagnostics"><summary>{tr(locale,'能力总览与起点自测','Mastery overview and placement')}</summary>
-            <MasteryRadar overview={overview} locale={locale}/>
+            <MasteryRadar overview={overview} locale={locale} onJump={id=>{void selectLesson(id);setTab('lesson')}}/>
             <PlacementPanel locale={locale} saved={overview.placement.answers} onSave={async answers=>{await api.savePlacement(answers,overview.placement.revision);await refreshOverview()}} onJump={id=>{void selectLesson(id);setTab('lesson')}}/></details>}
           {/* Primary Content View Tabs */}
           <div className="ail-main-tabs" role="tablist">
@@ -1141,6 +1147,16 @@ export function Workbench({ api }: { readonly api: InfraLabApi }) {
                   await api.saveProfile(profileDraft, rev)
                   await refreshOverview()
                 })
+              }}
+              onSaveStudyPlan={async (hoursPerWeek, rev) => {
+                await runGuardedAction(async () => {
+                  await api.saveStudyPlan(hoursPerWeek, rev)
+                  await refreshOverview()
+                })
+              }}
+              onJumpLesson={(targetLessonId) => {
+                void selectLesson(targetLessonId)
+                setTab('lesson')
               }}
               onExportData={async () => {
                 return await api.exportData()

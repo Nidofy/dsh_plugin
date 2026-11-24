@@ -71,6 +71,8 @@ export async function dispatch(
     case 'deleteBlueprint': engine.deleteBlueprint(args[0],args[1]);return null
     case 'savePlacement':
       engine.savePlacement(args[0],args[1]);return null
+    case 'saveStudyPlan':
+      return engine.saveStudyPlan(args[0],args[1])
     case 'learningReport':
       return engine.learningReport()
     case 'overview':

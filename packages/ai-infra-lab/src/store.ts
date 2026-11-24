@@ -222,6 +222,7 @@ export class Store {
     const legacyAnswerIds=[...new Set(evidence.flatMap(e=>e.answerId && !answerIds.has(e.answerId)?[e.answerId]:[]))]
     const raw=JSON.stringify({ format:'ai-infra-lab-archive/1',schemaVersion:1,contentVersion,
       ...(this.get<unknown[]>('drillSessions',[]).length?{drillSessions:this.get('drillSessions',[])}:{}),
+      ...(this.get<unknown>('studyPlan',null)?{studyPlan:this.get('studyPlan',null)}:{}),
       bookmarks:this.get('bookmarks',[]),blueprints:this.get('blueprints',[]),
       exportedAt:new Date().toISOString(),readLessons:this.get<string[]>('readLessons',[]),
       fastTrackedLessons:this.get<string[]>('fastTrackedLessons',[]),runs,answers,evidence,legacyAnswerIds, ...(sweeps.length ? {sweeps} : {}) })

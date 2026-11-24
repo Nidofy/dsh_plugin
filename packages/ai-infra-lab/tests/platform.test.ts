@@ -4,10 +4,18 @@ import { overlapDefault,dualPipeLedger,completedOverlap } from '../src/sim-stage
 import { vectorDefault,vectorLedger,completedVectorIndex } from '../src/sim-stage-w.ts'
 import { powerDefault,powerEconomics,completedPower } from '../src/sim-stage-y.ts'
 import { cascadeDefault,cascadeTrace,completedCascade } from '../src/sim-stage-z.ts'
+import { reasoningTreeDefault,reasoningTreeLedger,completedReasoningTree } from '../src/sim-stage-aa.ts'
+import { rlRolloutDefault,rlRolloutLedger,completedRlRollout } from '../src/sim-stage-ab.ts'
+import { diffusionDefault,diffusionLedger,completedDiffusion } from '../src/sim-stage-ac.ts'
+import { storageDefault,storageLedger,completedStorage } from '../src/sim-stage-ad.ts'
+import { guardrailDefault,guardrailLedger,completedGuardrail } from '../src/sim-stage-ae.ts'
+import { fullstackCapstoneDefault,fullstackCapstoneLedger,completedFullStackCapstone } from '../src/sim-stage-af.ts'
 import { prerequisitePaths } from '../src/prereq-paths.ts'
 import { startDrill,drillQuestions,drillResults,finishDrill,validDrillSession } from '../src/drill.ts'
 import { benchmarkRows,benchmarkReport,filterBenchmarks } from '../src/benchmark-wall.ts'
-import { gradeBatches,parallelGrade } from '../src/grading-batches.ts'
+import { gradeBatches,parallelGrade,parallelGradeLimit } from '../src/grading-batches.ts'
+import { stageOf } from '../src/stage-id.ts'
+import { buildStudySprint } from '../src/study-plan.ts'
 import { askInfraTutor } from '../src/tutor-context.ts'
 import type {RunRecord} from '../src/types.ts'
 import assert from 'node:assert/strict'
@@ -17,7 +25,7 @@ import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {loadCatalog} from '../src/catalog.ts'
 import {Engine} from '../src/engine.ts'
-import {assessPlacement,placementQuestions,domainMastery,verifiedLevel} from '../src/diagnostics.ts'
+import {assessPlacement,placementQuestions,domainMastery,pillarMastery,verifiedLevel} from '../src/diagnostics.ts'
 import {completePython} from '../src/components/completions.ts'
 import {buildSearchIndex,searchIndex} from '../src/search.ts'
 import {hardwareProfiles,validHardware} from '../src/hardware-profiles.ts'
@@ -103,7 +111,7 @@ it('compares architecture plans, reads only local project imports and exports re
     assert.equal(Date.parse(nextReview({lessonId:'N01',exerciseId:'N01-code',...first,streak},true,'none',now).due)-now,hours*3600000)
   assert.equal(nextReview(undefined,true,'code',now).streak,0)
   assert.ok(weakPrerequisites(catalog,[]).every(r=>r.dependents>0))
-  for(const count of [8,12,16,20])assert.equal(assessPlacement(placementQuestions.slice(0,count).map(q=>q.key)).total,count)
+  for(const count of [8,12,16,20,24])assert.equal(assessPlacement(placementQuestions.slice(0,count).map(q=>q.key)).total,count)
   const run={id:'one',exerciseId:'N01-code',check_status:'passed',environment:'cpu',config:{chunk_size:8},seed:7,codeHash:'hash',resolvedImageId:'sha256:known',code:'b\nc',events:[{type:'metric',name:'cost',step:'tile',value:42,unit:'B'}]}
   const card=reproCard([run as never],'a\nc')
   for(const part of ['sha256:known','chunk_size','-a','+b','42 B','Seed','Submitted source'])assert.ok(card.includes(part),part)
@@ -112,9 +120,9 @@ it('compares architecture plans, reads only local project imports and exports re
 it('indexes every bilingual unit, summary, exercise, glossary term, simulator and historical sweep',()=>{
   const sweep={id:'history-test',exerciseId:'B05-code',paramName:'tile_size',hypothesis:'Unique controlled tile trial'}
   const index=buildSearchIndex(catalog,[sweep])
-  for(const [kind,total] of Object.entries({lesson:106,exercise:213,term:202,simulator:27,sweep:1,track:10}))
+  for(const [kind,total] of Object.entries({lesson:130,exercise:261,term:250,simulator:33,sweep:1,track:12}))
     assert.equal(index.filter(t=>t.kind===kind&&(kind!=='track'||t.track!=='all')).length,total)
-  assert.equal(tracks.length,10)
+  assert.equal(tracks.length,12)
   assert.ok(tracks.every(t=>trackLessons(catalog.lessons,t.id).length>0))
   assert.ok(index.some(t=>t.kind==='track'&&t.track==='all'))
   for(const l of catalog.lessons)for(const loc of ['zh','en'] as const)
@@ -132,12 +140,12 @@ it('completes qualified symbols and identifiers across files with exact replacem
   assert.equal(completePython('# torch.ex',10),undefined)
   assert.equal(completePython('"torch.ex',9),undefined)
 })
-it('keeps optional placement separate from graded mastery across all 106 units and twenty-two domains',async()=>{
+it('keeps optional placement separate from graded mastery across all 130 units and twenty-seven domains',async()=>{
   const dir=await mkdtemp(join(tmpdir(),'ail-placement-'))
   let e=await Engine.open(dir)
   try{
     const answers=placementQuestions.map(q=>q.key)
-    assert.equal(assessPlacement(answers).score,20)
+    assert.equal(assessPlacement(answers).score,24)
     const wrong=[...answers];wrong[0]=(wrong[0]!+1)%3
     assert.equal(assessPlacement(wrong).lesson,'A01')
     e.savePlacement(wrong,0);assert.throws(()=>e.savePlacement(answers,0),/refresh/)
@@ -146,10 +154,13 @@ it('keeps optional placement separate from graded mastery across all 106 units a
     assert.deepEqual(e.overview().placement,{revision:1,answers:wrong})
     assert.deepEqual(e.overview().evidence,[])
     const ev={exerciseId:'H01-code',kind:'implementation',result:'passed',source:'program',help:'code'} as Evidence
-    const rows=domainMastery(catalog,[ev,{...ev,help:'formula',exerciseId:'H02-code'},
-      {...ev,exerciseId:'H03-code',kind:'diagnosis'}, {...ev,exerciseId:'H04-code',help:'unknown'}])
-    assert.equal(rows.length,22);assert.equal(rows.reduce((s,r)=>s+r.total,0),106)
-    assert.deepEqual(rows.at(-1)!.lessons.map(l=>l.level),['assisted','independent',...Array(14).fill('incomplete')])
+    const evList=[ev,{...ev,help:'formula',exerciseId:'H02-code'},
+      {...ev,exerciseId:'H03-code',kind:'diagnosis'}, {...ev,exerciseId:'H04-code',help:'unknown'}]
+    const rows=domainMastery(catalog,evList)
+    assert.equal(rows.length,27);assert.equal(rows.reduce((s,r)=>s+r.total,0),130)
+    assert.deepEqual(rows.at(-1)!.lessons.map(l=>l.level),['assisted','independent',...Array(18).fill('incomplete')])
+    const pRows=pillarMastery(catalog,evList)
+    assert.equal(pRows.length,8);assert.equal(pRows.reduce((s,r)=>s+r.total,0),130)
     assert.equal(verifiedLevel({...ev,help:'none',result:'inconclusive'}),'incomplete')
     const data={id:'r',exerciseId:'H01-code',check_status:'passed',run_status:'completed',seed:42,config:{b:2,a:1},help:'code',dataSource:'cpu_measured',codeHash:'c'.repeat(64),resolvedImageId:'sha256:'+'e'.repeat(64),contentVersion:'1.0.0',testVersion:'1'} as const
     const report=learningReport(catalog,[],[data as never],[{id:'<svg>',exerciseId:'B05-code',paramName:'tile_size',values:[4,16],hypothesis:'<script>x</script> | test',runIds:['r']} as Sweep])
@@ -296,14 +307,47 @@ it('extracts matched container metrics, provenance and sweeps and keeps CSV cell
 
 it('keeps sensitive timing and multi-rank grading exclusive while running three safe scalar jobs',async()=>{
   let active=0,peak=0
-  const jobs=['T01-code','U01-code','W01-code','A04-code','Z02-code','W04-code','Y03-code'].map(id=>catalog.lessons.flatMap(l=>l.exercises).find(e=>e.id===id)!)
+  const jobs=['T01-code','U01-code','W01-code','AA01-code','A04-code','Z02-code','W04-code','Y03-code'].map(id=>catalog.lessons.flatMap(l=>l.exercises).find(e=>e.id===id)!)
   await gradeBatches(jobs,parallelGrade,async ex=>{
     if(!parallelGrade(ex))assert.equal(active,0,ex.id)
     peak=Math.max(peak,++active);await new Promise(r=>setTimeout(r,5))
     if(!parallelGrade(ex))assert.equal(active,1,ex.id)
     active--
   })
-  assert.equal(peak,3)
+  assert.equal(peak,parallelGradeLimit())
+})
+
+it('validates v5.0.0 stage helpers, six new simulator physics models, FP4/CP/EP blueprints and study plans',async()=>{
+  assert.equal(stageOf('A01'),'A');assert.equal(stageOf('AA01-code'),'AA');assert.equal(stageOf('AF04'),'AF')
+  assert.ok(reasoningTreeLedger({ ...reasoningTreeDefault, mode: 'cow_tree' }).kvGiB < reasoningTreeLedger(reasoningTreeDefault).kvGiB)
+  assert.ok(completedReasoningTree([reasoningTreeDefault, { ...reasoningTreeDefault, mode: 'cow_tree' }]))
+  assert.ok(rlRolloutLedger({ ...rlRolloutDefault, mode: 'partial_rollout' }).rolloutUtilPct > rlRolloutLedger(rlRolloutDefault).rolloutUtilPct)
+  assert.ok(completedRlRollout([rlRolloutDefault, { ...rlRolloutDefault, mode: 'partial_rollout' }]))
+  assert.ok(diffusionLedger({ ...diffusionDefault, mode: 'teacache' }).generateSec < diffusionLedger(diffusionDefault).generateSec)
+  assert.ok(completedDiffusion([diffusionDefault, { ...diffusionDefault, mode: 'teacache' }]))
+  assert.ok(storageLedger({ ...storageDefault, mode: 'async_3tier' }).goodputPct > storageLedger(storageDefault).goodputPct)
+  assert.ok(completedStorage([storageDefault, { ...storageDefault, mode: 'async_3tier' }]))
+  assert.ok(guardrailLedger({ ...guardrailDefault, mode: 'pipelined_shield' }).slaGoodputPct > guardrailLedger(guardrailDefault).slaGoodputPct)
+  assert.ok(completedGuardrail([guardrailDefault, { ...guardrailDefault, mode: 'pipelined_shield' }]))
+  assert.ok(fullstackCapstoneLedger({ ...fullstackCapstoneDefault, mode: 'fullstack_tuned' }).slaGoodputPct > fullstackCapstoneLedger(fullstackCapstoneDefault).slaGoodputPct)
+  assert.ok(completedFullStackCapstone([fullstackCapstoneDefault, { ...fullstackCapstoneDefault, mode: 'fullstack_tuned' }]))
+
+  assert.ok(validBlueprint(defaults))
+  const fp4Cfg={...defaults,architecture:'moe' as const,experts:16,precision:'fp4' as const,cp:2,ep:2,pdPrefillShare:40,powerWPerGpu:700,usdPerGpuHour:4}
+  assert.ok(validBlueprint(fp4Cfg))
+  const bp=blueprint(fp4Cfg)
+  assert.ok(bp.clusterPowerKw>0 && bp.costPerMTokens>0 && bp.cp===2 && bp.ep===2)
+
+  const dir=await mkdtemp(join(tmpdir(),'ail-study-plan-'))
+  const engine=await Engine.open(dir)
+  try{
+    const saved=engine.saveStudyPlan(10,0)
+    assert.equal(saved.hoursPerWeek,10);assert.equal(saved.revision,1)
+    assert.throws(()=>engine.saveStudyPlan(12,0),/refresh|conflict|revision/i)
+    assert.deepEqual(engine.overview().studyPlan,saved)
+    const sprint=buildStudySprint(catalog,[],[],'all',[],saved)
+    assert.equal(sprint.totalUnits,130);assert.ok(sprint.tasks.length>0 && sprint.tasks.length<=5 && sprint.estimatedWeeks>=1)
+  }finally{await engine.close();await rm(dir,{recursive:true,force:true})}
 })
 
 it('sends localized summaries, read-only contracts and bounded project edits to the tutor',async()=>{

@@ -1,5 +1,7 @@
-import {domainMastery,masteryLabels,passLevel,verifiedLevel} from './diagnostics.ts'
-import type {Catalog,Evidence,RunRecord,Sweep} from './types.ts'
+import {domainMastery,masteryLabels,passLevel,pillarMastery,verifiedLevel} from './diagnostics.ts'
+import {buildStudySprint,defaultStudyPlan,type StudyPlan} from './study-plan.ts'
+import type {TrackId} from './tracks.ts'
+import type {Catalog,Evidence,ReviewItem,RunRecord,Sweep} from './types.ts'
 
 const sourceLabels={cpu_measured:'CPU 实测 / CPU measurement',simulated:'架构模拟 / Architecture simulation',formula:'公式估算 / Formula estimate'}
 function cell(value:unknown):string {
@@ -7,10 +9,29 @@ function cell(value:unknown):string {
 }
 function row(...values:unknown[]) {return '| '+values.map(cell).join(' | ')+' |'}
 const named=(s:keyof typeof masteryLabels)=>masteryLabels[s].zh+' / '+masteryLabels[s].en
-export function learningReport(catalog:Catalog,evidence:Evidence[],runs:RunRecord[],sweeps:Sweep[]):string {
+export function learningReport(
+  catalog:Catalog,
+  evidence:Evidence[],
+  runs:RunRecord[],
+  sweeps:Sweep[],
+  studyPlan:StudyPlan = defaultStudyPlan,
+  activeTrack:TrackId = 'all',
+  reviews:ReviewItem[] = [],
+  fastTracked:string[] = [],
+):string {
+  const sprint=buildStudySprint(catalog,evidence,reviews,activeTrack,fastTracked,studyPlan)
   const lines=['# 学习与实验履历 / Learning and experiment record','', '课程版本 / Content version '+catalog.version,'',
-    '## 能力域 / Verified domains','',row('能力域 / Domain','未完成 / Incomplete','辅助通过 / Assisted','独立掌握 / Independent'),'|---|---:|---:|---:|']
+    '## 工程支柱总览 / Engineering pillars','',row('工程支柱 / Pillar','未完成 / Incomplete','辅助通过 / Assisted','独立掌握 / Independent'),'|---|---:|---:|---:|']
+  for(const p of pillarMastery(catalog,evidence))lines.push(row(p.name.zh+' / '+p.name.en,p.incomplete,p.assisted,p.independent))
+  lines.push('','## 能力域 / Verified domains','',row('能力域 / Domain','未完成 / Incomplete','辅助通过 / Assisted','独立掌握 / Independent'),'|---|---:|---:|---:|')
   for(const d of domainMastery(catalog,evidence))lines.push(row(d.name.zh+' / '+d.name.en,d.incomplete,d.assisted,d.independent))
+  lines.push('','## 周学习冲刺与就绪度 / Weekly study sprint & readiness','',
+    row('当前路径 / Track','就绪度 / Readiness','已完成 / Completed','每周目标学时 / Weekly hours','预计周数 / Est. weeks'),'|---|---:|---:|---:|---:|',
+    row(sprint.trackId,sprint.readinessPct+'%',sprint.completedUnits+'/'+sprint.totalUnits,studyPlan.hoursPerWeek+' h',sprint.estimatedWeeks))
+  if(sprint.tasks.length){
+    lines.push('',row('优先单元 / Priority unit','练习 / Exercise','优先级原因 / Reason'),'|---|---|---|')
+    for(const t of sprint.tasks)lines.push(row(t.lessonId+' · '+t.title.zh+' / '+t.title.en,t.exerciseId,t.reasonLabel.zh+' / '+t.reasonLabel.en))
+  }
   lines.push('','## 评测证据 / Graded evidence','',row('练习 / Exercise','证据 / Evidence','结果 / Result','掌握度 / Mastery','数据来源 / Source','关联记录 / Linked record'),'|---|---|---|---|---|---|')
   const ordered=<T extends {id:string}>(items:T[])=>[...items].sort((a,b)=>a.id.localeCompare(b.id,'en'))
   for(const e of ordered(evidence))lines.push(row(e.exerciseId,e.kind+' · '+e.concept,e.result,named(verifiedLevel(e)),e.dataSource?sourceLabels[e.dataSource]:e.source,e.runId??e.answerId??e.sweepId??e.id))

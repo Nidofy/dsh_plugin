@@ -15,7 +15,7 @@ let original, runId, archivedSweep, oldestEngine
 try {
   for (const [version,revision,contentVersion = version] of [
     ['0.1.0','145f85e'], ['0.2.0','58492c3'], ['0.3.0','3d0f63b'],
-    ['0.4.0','e689c13'], ['0.5.0','f88bad2'], ['0.6.0','31d3a4b'], ['0.6.1','47dd1c6','0.6.0'], ['0.7.0','93ca5df'], ['0.8.0','9fff27f'], ['0.9.0','44df5f4'], ['1.0.0','4671267'], ['1.0.1','4ad4ee5','1.0.0'], ['2.0.0','8294e91'], ['2.0.1','315de2d','2.0.0'], ['3.0.0','9c0e5f3'], ['4.0.0',null],
+    ['0.4.0','e689c13'], ['0.5.0','f88bad2'], ['0.6.0','31d3a4b'], ['0.6.1','47dd1c6','0.6.0'], ['0.7.0','93ca5df'], ['0.8.0','9fff27f'], ['0.9.0','44df5f4'], ['1.0.0','4671267'], ['1.0.1','4ad4ee5','1.0.0'], ['2.0.0','8294e91'], ['2.0.1','315de2d','2.0.0'], ['3.0.0','9c0e5f3'], ['4.0.0','c80ac1f'], ['5.0.0',null],
   ]) {
     let Engine=Candidate
     if (revision) {
@@ -112,6 +112,12 @@ try {
         assert.equal(result.history[0].session.score,1)
         original=snapshot(engine)
       }
+      if(version==='5.0.0'){
+        assert.equal(engine.overview().placement.answers.length,16)
+        engine.savePlacement([1,1,2,1,0,2,1,0,0,2,0,1,0,1,2,1,1,0,2,1,0,1,2,0],3)
+        engine.saveStudyPlan(8,0)
+        original=snapshot(engine)
+      }
       if (archivedSweep) assert.deepEqual(engine.store.sweep(archivedSweep.id),archivedSweep)
       archives.set(version,{raw:engine.exportData(),contentVersion})
       console.log('PASS '+version+' opened the same v0.1.0 database and preserved every learner row')
@@ -134,11 +140,12 @@ try {
     assert.equal(latest.workspace('H01-code').draft,latest.exercise('H01-code').reference)
     assert.equal(latest.workspace('H01-code').runs[0].check_status,'passed')
     assert.deepEqual(latest.store.sweep(archivedSweep.id),archivedSweep)
-    assert.deepEqual(latest.overview().placement.answers,[1,1,2,1,0,2,1,0,0,2,0,1,0,1,2,1]);assert.equal(latest.overview().placement.revision,3)
+    assert.deepEqual(latest.overview().placement.answers,[1,1,2,1,0,2,1,0,0,2,0,1,0,1,2,1,1,0,2,1,0,1,2,0]);assert.equal(latest.overview().placement.revision,4)
+    assert.equal(latest.overview().studyPlan.hoursPerWeek,8);assert.equal(latest.overview().studyPlan.revision,1);assert.ok(Date.parse(latest.overview().studyPlan.updatedAt)>0)
     assert.equal(latest.drillStatus().history[0].session.score,1)
     assert.deepEqual(latest.overview().bookmarks,['M04']);assert.equal(latest.overview().blueprints[0].name,'legacy-study');assert.equal(latest.overview().activeTrack,'incident')
   }finally{await latest.close()}
-  console.log('PASS 0.1.0 wrote the final database; 4.0.0 retained the new note revision, projects, placement and sweep')
+  console.log('PASS 0.1.0 wrote the final database; 5.0.0 retained the new note revision, projects, placement, study plan and sweep')
   const ordered = items => items.slice().sort((a,b)=>a.id.localeCompare(b.id))
   for (const [version,{raw,contentVersion}] of archives) {
     const restored=await Candidate.open(join(root,'restore-'+version))
@@ -153,6 +160,7 @@ try {
       }
       assert.deepEqual(copy.drillSessions??[],source.drillSessions??[])
       assert.deepEqual(copy.bookmarks,source.bookmarks??[]);assert.deepEqual(copy.blueprints,source.blueprints??[])
+      assert.deepEqual(copy.studyPlan??null,source.studyPlan??null)
       assert.deepEqual(copy.readLessons,source.readLessons)
       assert.deepEqual(copy.fastTrackedLessons,source.fastTrackedLessons ?? [])
       assert.deepEqual(restored.importData(raw),{importedRuns:0,importedEvidence:0})

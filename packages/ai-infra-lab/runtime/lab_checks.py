@@ -13,8 +13,13 @@ import oracle_w
 import oracle_y
 import oracle_z
 import oracle_t, oracle_u, oracle_v
+import oracle_aa, oracle_ab, oracle_ac, oracle_ad, oracle_ae, oracle_af
 
-ADVANCED = (oracle_i, oracle_j, oracle_k, oracle_l, oracle_m, oracle_n, oracle_o, oracle_p, oracle_q, oracle_r, oracle_s, oracle_t, oracle_u, oracle_v, oracle_w, oracle_y, oracle_z)
+ADVANCED = (
+    oracle_i, oracle_j, oracle_k, oracle_l, oracle_m, oracle_n, oracle_o, oracle_p,
+    oracle_q, oracle_r, oracle_s, oracle_t, oracle_u, oracle_v, oracle_w, oracle_y, oracle_z,
+    oracle_aa, oracle_ab, oracle_ac, oracle_ad, oracle_ae, oracle_af,
+)
 
 STEPS = {
     **oracle_c.STEPS,

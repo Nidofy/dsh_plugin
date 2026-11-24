@@ -1,5 +1,6 @@
 import { useEffect,useMemo,useState } from 'react'
 import { benchmarkReport,filterBenchmarks,type BenchmarkRow } from '../benchmark-wall.ts'
+import { stageOf } from '../stage-id.ts'
 import type { InfraLabApi,Locale } from '../types.ts'
 import { DataSourceBadge } from './DataSourceBadge.tsx'
 import { downloadText } from './download.ts'
@@ -16,7 +17,7 @@ export function BenchmarkWall({api,locale,revision}:{api:Pick<InfraLabApi,'bench
   for(const r of filtered)if(r.sweep){const key=[r.sweep,r.step??'',r.name,r.unit].join('/');const series=curves.get(key)??[];series.push(r);curves.set(key,series)}
   return <section className="ail-card ail-benchmark"><h3>{tr(locale,'实测基准对标墙','Benchmark wall')}</h3>
     <div className="ail-controls">
-      <label>{tr(locale,'阶段','Stage')} <select value={stage} onChange={e=>{setStage(e.target.value);setPage(0)}}><option value="">{tr(locale,'全部','All')}</option>{[...new Set(rows.map(r=>r.exercise[0]))].sort().map(s=><option key={s}>{s}</option>)}</select></label>
+      <label>{tr(locale,'阶段','Stage')} <select value={stage} onChange={e=>{setStage(e.target.value);setPage(0)}}><option value="">{tr(locale,'全部','All')}</option>{[...new Set(rows.map(r=>stageOf(r.exercise)))].sort().map(s=><option key={s}>{s}</option>)}</select></label>
       <label>{tr(locale,'来源','Source')} <select value={source} onChange={e=>{setSource(e.target.value);setPage(0)}}><option value="">{tr(locale,'全部','All')}</option><option value="cpu_measured">{tr(locale,'CPU 实测','CPU measured')}</option><option value="simulated">{tr(locale,'架构模拟','Architecture simulation')}</option><option value="formula">{tr(locale,'公式','Formula')}</option></select></label>
       <label>{tr(locale,'指标搜索','Metric search')} <input value={term} onChange={e=>{setTerm(e.target.value);setPage(0)}}/></label>
       <label>{tr(locale,'排序','Order')} <select value={order} onChange={e=>setOrder(e.target.value)}><option value="time">{tr(locale,'最近运行','Latest run')}</option><option value="name">{tr(locale,'指标名','Metric name')}</option><option value="value">{tr(locale,'数值降序','Largest value')}</option></select></label>

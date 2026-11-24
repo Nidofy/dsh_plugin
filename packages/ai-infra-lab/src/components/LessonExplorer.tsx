@@ -1,4 +1,10 @@
 import { VectorIndexExplorer } from './VectorIndexExplorer.tsx'
+import { ReasoningTreeExplorer } from './ReasoningTreeExplorer.tsx'
+import { RlRolloutExplorer } from './RlRolloutExplorer.tsx'
+import { DiffusionPipelineExplorer } from './DiffusionPipelineExplorer.tsx'
+import { StoragePipelineExplorer } from './StoragePipelineExplorer.tsx'
+import { GuardrailServingExplorer } from './GuardrailServingExplorer.tsx'
+import { FullStackCapstoneExplorer } from './FullStackCapstoneExplorer.tsx'
 import { PowerEconomicsExplorer } from './PowerEconomicsExplorer.tsx'
 import { CascadeFaultExplorer } from './CascadeFaultExplorer.tsx'
 import { HybridAttentionExplorer } from './HybridAttentionExplorer.tsx'
@@ -30,6 +36,12 @@ import { RooflineExplorer } from './RooflineExplorer.tsx'
 export function LessonExplorer({ widget, measuredPoints, ...props }: ExplorerProps &
   { widget: SimulatorWidgetKind; measuredPoints: Overview['measuredRooflinePoints'] }) {
   switch (widget) {
+    case 'reasoning-tree': return <ReasoningTreeExplorer {...props}/>
+    case 'rl-rollout': return <RlRolloutExplorer {...props}/>
+    case 'diffusion-pipeline': return <DiffusionPipelineExplorer {...props}/>
+    case 'storage-pipeline': return <StoragePipelineExplorer {...props}/>
+    case 'guardrail-serving': return <GuardrailServingExplorer {...props}/>
+    case 'fullstack-capstone': return <FullStackCapstoneExplorer {...props}/>
     case 'cascade-timeline': return <CascadeFaultExplorer {...props}/>
     case 'finops-power': return <PowerEconomicsExplorer {...props}/>
     case 'ann-index': return <VectorIndexExplorer {...props}/>

@@ -4,6 +4,8 @@ import { isDeepStrictEqual } from 'node:util'
 import { validateRunEvent } from './runner.ts'
 import { canonicalProject } from './projects.ts'
 import {validSavedBlueprint,type SavedBlueprint} from './blueprint.ts'
+import { stageOf } from './stage-id.ts'
+import { validStudyPlan, type StudyPlan } from './study-plan.ts'
 import { checkedSweep } from './sweeps.ts'
 import type { Store } from './store.ts'
 import type { AnswerRecord, Catalog, Evidence, Exercise, RunEvent, RunRecord } from './types.ts'
@@ -23,10 +25,10 @@ const oneOf = (v: unknown, values: readonly string[]) => typeof v === 'string' &
 const helpLevels = ['unknown','none','concept','steps','formula','code','answer']
 const bilingual = (v: unknown) => object(v) && string(v.zh,4000) && !!v.zh && string(v.en,4000) && !!v.en
 const beforeAnswerIndex = ['0.1.0','0.2.0','0.3.0','0.4.0']
-const versions = [...beforeAnswerIndex,'0.5.0','0.6.0','0.7.0','0.8.0','0.9.0','1.0.0','1.1.0','1.2.0','1.3.0','1.4.0','2.0.0','2.1.0','2.2.0','2.3.0','2.4.0','2.5.0','3.0.0','3.1.0','3.2.0','3.3.0','3.4.0','3.5.0','4.0.0']
-const firstRelease: Record<string,string> = {A:'0.1.0',B:'0.2.0',C:'0.3.0',D:'0.4.0',E:'0.5.0',X:'0.5.0',F:'0.7.0',G:'0.8.0',H:'0.9.0',I:'1.1.0',J:'1.2.0',K:'1.3.0',L:'1.4.0',M:'2.0.0',N:'2.1.0',O:'2.2.0',P:'2.3.0',Q:'2.4.0',R:'2.5.0',S:'3.0.0',T:'3.1.0',U:'3.2.0',V:'3.3.0',W:'3.4.0',Y:'3.5.0',Z:'4.0.0'}
+const versions = [...beforeAnswerIndex,'0.5.0','0.6.0','0.7.0','0.8.0','0.9.0','1.0.0','1.1.0','1.2.0','1.3.0','1.4.0','2.0.0','2.1.0','2.2.0','2.3.0','2.4.0','2.5.0','3.0.0','3.1.0','3.2.0','3.3.0','3.4.0','3.5.0','4.0.0','4.1.0','4.2.0','4.3.0','4.4.0','4.5.0','5.0.0']
+const firstRelease: Record<string,string> = {A:'0.1.0',B:'0.2.0',C:'0.3.0',D:'0.4.0',E:'0.5.0',X:'0.5.0',F:'0.7.0',G:'0.8.0',H:'0.9.0',I:'1.1.0',J:'1.2.0',K:'1.3.0',L:'1.4.0',M:'2.0.0',N:'2.1.0',O:'2.2.0',P:'2.3.0',Q:'2.4.0',R:'2.5.0',S:'3.0.0',T:'3.1.0',U:'3.2.0',V:'3.3.0',W:'3.4.0',Y:'3.5.0',Z:'4.0.0',AA:'4.1.0',AB:'4.2.0',AC:'4.3.0',AD:'4.4.0',AE:'4.5.0',AF:'5.0.0'}
 function released(v: unknown, lesson: string, ceiling: string) {
-  const first = firstRelease[lesson[0]!]
+  const first = firstRelease[stageOf(lesson)]
   return first !== undefined && typeof v === 'string' && versions.includes(v) && versions.indexOf(v) <= versions.indexOf(ceiling) &&
     versions.indexOf(v) >= versions.indexOf(first)
 }
@@ -84,7 +86,7 @@ export function importArchive(raw: string, catalog: Catalog, store: Store) {
   try { archive = JSON.parse(raw) } catch { throw Error('归档需为有效 JSON / Expected a JSON archive') }
   requireField(object(archive) && archive.format==='ai-infra-lab-archive/1' && archive.schemaVersion===1 &&
     released(archive.contentVersion,'A',catalog.version) && stamp(archive.exportedAt),'header')
-  onlyFields(archive,'format schemaVersion contentVersion exportedAt readLessons fastTrackedLessons runs evidence answers legacyAnswerIds sweeps bookmarks blueprints drillSessions')
+  onlyFields(archive,'format schemaVersion contentVersion exportedAt readLessons fastTrackedLessons runs evidence answers legacyAnswerIds sweeps bookmarks blueprints drillSessions studyPlan')
   const version = String(archive.contentVersion)
   const lessons = new Set(catalog.lessons.map(l=>l.id))
   const exercises = new Map(catalog.lessons.flatMap(l=>l.exercises.map(e=>[e.id,e] as const)))
@@ -94,8 +96,13 @@ export function importArchive(raw: string, catalog: Catalog, store: Store) {
   })
   const read = readIds(archive.readLessons)
   const sessions=rows(archive.drillSessions??[],drillLimit,'drillSessions').map(s=>{
-    requireField(version==='4.0.0' && validDrillSession(s,catalog),'drill session');return s as DrillSession
+    requireField(versions.indexOf(version)>=versions.indexOf('4.0.0') && validDrillSession(s,catalog),'drill session');return s as DrillSession
   })
+  let importedPlan: StudyPlan | undefined
+  if (archive.studyPlan !== undefined) {
+    requireField(versions.indexOf(version) >= versions.indexOf('5.0.0') && validStudyPlan(archive.studyPlan), 'studyPlan')
+    importedPlan = archive.studyPlan
+  }
   requireField(new Set(sessions.map(s=>s.id)).size===sessions.length,'duplicate drill session')
   const bookmarks=readIds(archive.bookmarks??[])
   requireField(new Set(bookmarks).size===bookmarks.length,'duplicate bookmark')
@@ -117,6 +124,11 @@ export function importArchive(raw: string, catalog: Catalog, store: Store) {
   const kindMap = {code:'implementation',quiz:'quiz',estimate:'estimate',simulator:'simulation',explanation:'explanation'} as const
 
   return store.transaction(()=>{
+    if (importedPlan) {
+      const prior = store.get<StudyPlan | null>('studyPlan', null)
+      requireField(!prior || isDeepStrictEqual(prior, importedPlan), 'conflicting studyPlan')
+      if (!prior) store.set('studyPlan', importedPlan)
+    }
     if(sessions.length){
       const merged=new Map(store.get<DrillSession[]>('drillSessions',[]).map(s=>[s.id,s]))
       for(const s of sessions){const prior=merged.get(s.id);requireField(!prior||isDeepStrictEqual(prior,s),'conflicting drill session');merged.set(s.id,s)}
